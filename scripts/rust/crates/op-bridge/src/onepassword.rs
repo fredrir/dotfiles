@@ -12,12 +12,10 @@ pub fn read(reference: &str) -> Result<Zeroizing<String>, String> {
     Ok(Zeroizing::new(text.to_owned()))
 }
 
-// Unlocks 1Password once, so a batch of reads costs one prompt
 pub fn authorize(vault: &str) -> Result<(), String> {
     op(&["vault", "get", vault, "--format", "json"]).map(drop)
 }
 
-// Ends the daemon's session, so 1Password prompts for the next read
 pub fn sign_out() -> Result<(), String> {
     op(&["signout", "--all"]).map(drop)
 }

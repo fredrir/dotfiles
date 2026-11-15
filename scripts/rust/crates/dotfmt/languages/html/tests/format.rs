@@ -563,7 +563,6 @@ fn deeply_nested_markup_is_rejected_without_overflowing_the_stack() {
     let allowed = format!("{}x{}", "<div>".repeat(100), "</div>".repeat(100));
     assert!(format(Path::new("deep.html"), &allowed, &Config::default(), Dialect::Html).is_ok());
 
-    // Text and raw script/style content are not markup nesting.
     let script = format!(
         "<script>const s = \"{}\";</script>",
         "<div>".repeat(500)

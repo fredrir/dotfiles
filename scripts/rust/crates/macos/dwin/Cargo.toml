@@ -8,7 +8,6 @@ license.workspace = true
 [lints]
 workspace = true
 
-# Spawned per keypress: fat LTO's smaller binary starts measurably faster.
 [package.metadata.dotfile]
 profile = "release"
 os      = "macos"

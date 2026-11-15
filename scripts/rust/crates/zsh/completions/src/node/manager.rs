@@ -28,7 +28,6 @@ pub enum Role {
     Dlx,
 }
 
-// The subcommand behind each role, with the aliases a tool may leave out of its help.
 type RoleTable = &'static [(Role, &'static str, &'static [&'static str])];
 
 const NPM: RoleTable = &[
@@ -86,7 +85,6 @@ impl Manager {
         }
     }
 
-    // Every command that runs this manager, and whether it runs packages instead.
     pub fn commands(self) -> &'static [(&'static str, bool)] {
         match self {
             Manager::Npm => &[("npm", false), ("npx", true)],

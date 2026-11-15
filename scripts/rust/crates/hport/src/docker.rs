@@ -5,7 +5,6 @@ use crate::listener::Listener;
 
 const PROXY: &str = "docker-proxy";
 
-// docker-proxy runs as root, so only its world-readable argv names the port
 pub fn proxies() -> Vec<Listener> {
     let Ok(entries) = fs::read_dir("/proc") else {
         return Vec::new();

@@ -38,7 +38,6 @@ impl Source for Counter {
         self.ttl
     }
 
-    // No job, so a stale value is never handed to a background process.
     fn job(&self) -> Vec<String> {
         Vec::new()
     }

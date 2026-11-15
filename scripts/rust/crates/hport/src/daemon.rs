@@ -261,7 +261,6 @@ impl Forwards {
     }
 }
 
-// Linux refuses a specific bind under a listening wildcard on the same port
 fn wildcard(listener: &Listener) -> bool {
     listener.address.is_unspecified()
 }

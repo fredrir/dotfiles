@@ -11,7 +11,6 @@ use workstation::path;
 use super::bulk_decode::{self, Entry, decode};
 use super::{Link, Measure, Options, Row, Walked, count_lines_in};
 
-// `enum vtype`, from <sys/vnode.h>. Anything else is an "other" to us.
 const VREG: u32 = 1;
 const VDIR: u32 = 2;
 const VLNK: u32 = 5;
@@ -82,8 +81,6 @@ fn attributes() -> libc::attrlist {
 #[allow(unsafe_code)]
 fn next_batch(dir: &Dir, list: &mut libc::attrlist, buffer: &mut [u8]) -> Option<usize> {
     // SAFETY: Dir owns a readable directory fd; list is fully initialized.
-    // The kernel receives exclusive access to exactly buffer.len() writable
-    // bytes. Borrowed entries are consumed before this buffer is reused.
     let count = unsafe {
         libc::getattrlistbulk(
             dir.0.as_raw_fd(),
@@ -126,8 +123,6 @@ fn read(
             break;
         }
 
-        // Decode the batch first. The names borrow the buffer, so everything
-        // below must finish with them before the next call overwrites it.
         let mut batch = Vec::with_capacity(count.min(buffer.len() / 24));
         let mut entry = buffer.as_slice();
         for _ in 0..count {
@@ -136,9 +131,6 @@ fn read(
             batch.push(found);
         }
 
-        // Settle what is out before anything reads a file: an entry that is
-        // out stays out of the line counting too. The device each entry
-        // reports came back with the batch, so `-x` costs nothing extra here.
         let skipped: Vec<bool> = if options.ignore.is_empty() && options.device.is_none() {
             Vec::new()
         } else {
@@ -161,13 +153,8 @@ fn read(
                 .collect()
         };
         let is_skipped = |index: usize| skipped.get(index).copied().unwrap_or(false);
-        // Built once per batch rather than per link: a tree of build output can
-        // be almost all hardlinks, and each one would otherwise cost a PathBuf
-        // and a String to say where it sits.
         let here = relative.to_string_lossy();
 
-        // Counting lines means reading every file through, and file reads do
-        // parallelise — unlike the metadata lookups the walk itself makes.
         let counted: Vec<Option<u64>> = if options.lines {
             batch
                 .par_iter()
@@ -195,8 +182,6 @@ fn read(
                 children.push(Child {
                     name: found.name.to_owned(),
                     visible,
-                    // A hidden directory keeps its children out of the listing
-                    // even with depth left over, so spend the budget here.
                     depth: if visible {
                         depth + 1
                     } else {
@@ -234,9 +219,6 @@ fn read(
         }
     }
 
-    // Subdirectories in parallel: separate directories do not contend the way
-    // repeated lookups inside one of them do, and in line mode this is what
-    // keeps every core busy reading files.
     let below: Vec<Walked> = children
         .par_iter()
         .map(|child| {
@@ -244,9 +226,6 @@ fn read(
             let child_relative = relative.join(name);
             let child_full = full.join(name);
             let handle = dir.open_child(&child.name);
-            // One `fstat` on a descriptor we already hold, and only per
-            // directory: no path to resolve, so none of the contention that
-            // made a `stat` per entry worth avoiding in the first place.
             let opened = handle.as_ref().and_then(Dir::status);
             if let Some(status) = &opened
                 && options.skips_device(status.device)
@@ -256,7 +235,6 @@ fn read(
             let mut child_walked = match handle {
                 Some(handle) => {
                     read(options, &handle, &child_full, &child_relative, child.depth)
-                        // This directory will not answer; the portable walk can.
                         .unwrap_or_else(|| {
                             super::walk_directory(
                                 options,

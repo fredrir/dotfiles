@@ -104,7 +104,7 @@ fn table_aligns_every_column() {
         text,
         "USER             PID   CPU        MEM        GPU  TIME  COMMAND\n\
          fredrir         2804  1.4% 0.2c  6.7% 1.6G  8.2%    1h  Zen ×3\n\
-         fredrir        51080  6.6% 1.0c  1.5% 376M     —   34m  shucked-server\n\
+         fredrir        51080  6.6% 1.0c  1.5% 376M 34m  shucked-server\n\
          _windowserver    431  2.0% 0.3c  0.4%  93M  3.1%    1h  WindowServer\n"
     );
 }

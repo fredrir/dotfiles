@@ -270,7 +270,6 @@ fn plain_default_and_full_modes_preserve_compact_selection() {
 }
 #[test]
 fn branded_rendering_is_complete_borderless_and_respects_terminal_cells() {
-    // The default `-p` dashboard stays borderless and width-safe at every size.
     for width in [1, 2, 3, 10, 20, 36, 45, 70, 80, 93, 94, 120, 132] {
         let text = pretty(&desktop(), width, false, false, &[]);
         assert!(!text.is_empty(), "{width}");
@@ -286,7 +285,6 @@ fn branded_rendering_is_complete_borderless_and_respects_terminal_cells() {
     let dashboard = pretty(&desktop(), 80, false, false, &[]);
     assert!(dashboard.contains("CPU"), "{dashboard}");
     assert!(dashboard.contains('█'), "{dashboard}");
-    // `-p --full` retains the detailed branded inventory.
     let full = pretty(&desktop(), 120, true, false, &[]);
     for expected in [
         "TESTER   WORKSTATION",

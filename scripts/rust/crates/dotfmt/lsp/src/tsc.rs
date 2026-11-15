@@ -302,9 +302,6 @@ impl Tsc {
         self.invalidate_path_except(path, &HashSet::new())
     }
 
-    /// Reruns the project checks that cover `path` after a debounced edit. Cached
-    /// results are dropped so the check reruns, and the work coalesces into the
-    /// pending check of each affected root.
     pub fn recheck(&self, path: PathBuf, root: PathBuf, settings: Settings) {
         let root = crate::workspace::normalize(&root);
         self.settings

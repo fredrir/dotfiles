@@ -79,8 +79,6 @@ fn protocol(run: &Run) -> String {
             )
         })
         .collect::<BTreeSet<_>>();
-    // Tuples of strings always serialize; using debug formatting also keeps this
-    // internal partition deterministic without introducing a fallible API.
     let revision = if run
         .metrics
         .iter()

@@ -91,7 +91,6 @@ fn rejects_truncated_fields_and_records() {
         if length >= 4 {
             let mut short = bytes[..length].to_vec();
             short[..4].copy_from_slice(&(length as u32).to_ne_bytes());
-            // Only the final alignment padding may be absent.
             if length < bytes.len() - 3 {
                 assert!(decode(&short).is_none(), "declared {length}");
             }

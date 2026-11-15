@@ -32,22 +32,16 @@ use serde_json::{Value, json};
 
 pub type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
-/// Client-side command that starts an inline rename at a position.
 pub const RENAME_COMMAND: &str = "dotCode.rename";
 
-/// Resolves the next or previous file in Explorer order.
 pub const SIBLING_FILE: &str = "dotCode/siblingFile";
 
-/// Detects the package manager and directory to install from.
 pub const PACKAGE_MANAGER: &str = "dotCode/packageManager";
 
-/// Converts the case of editor selections or text taken from other inputs.
 pub const TRANSFORM_CASE: &str = "dotCode/transformCase";
 
-/// Renders a file as a fenced Markdown block under its workspace-relative path.
 pub const FILE_MARKDOWN: &str = "dotCode/fileMarkdown";
 
-/// Purges comments, doc strings and typographic glyphs from a buffer with doc-purge.
 pub const PURGE_COMMENTS: &str = "dotCode/purgeComments";
 
 pub fn features() -> Vec<Box<dyn Feature>> {
@@ -129,7 +123,6 @@ impl Server {
         }
     }
 
-    /// Hands each feature its section of the `dotCode` settings.
     fn configure(&mut self, settings: &Value) -> Vec<Notification> {
         let root = settings.get("dotCode").unwrap_or(settings);
         self.features

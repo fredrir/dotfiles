@@ -113,8 +113,6 @@ fn selected_packages_pass_through_fzf_tab_without_opening_another_picker() {
     assert_eq!(ran.stdout, format!("\n\n{rows}"));
 }
 
-// Exercise insertion through a real ZLE completion widget. The picker triggers its
-// actual reload command deterministically, without timing network requests or keys.
 fn complete_in_shell(query: &str, picker: &str) -> (String, String) {
     complete_word_in_shell("", query, picker)
 }
@@ -154,7 +152,6 @@ fn complete_word_in_shell(prefix: &str, query: &str, picker: &str) -> (String, S
         )
         .unwrap();
     }
-    // Help comes from fixtures, never a package manager on the test machine.
     fs::write(
         root.path().join("bun.txt"),
         include_str!("fixtures/bun.txt"),

@@ -9,7 +9,6 @@ const MODELS: &str = "provider  model   context  max-out  thinking  images\n\
                       deepseek  pro     1M       384K     no        no\n\
                       openai    gpt     1M       128K     yes       yes\n";
 
-// A pi install: the package with its catalog and tools, and a `pi` that answers from the fixtures.
 fn install() -> testkit::TempDir {
     let fixtures = format!("{}/tests/fixtures", env!("CARGO_MANIFEST_DIR"));
     let root = tree(&[

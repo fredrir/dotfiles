@@ -29,7 +29,6 @@ pub static TOKENS: LazyLock<Vec<(&'static str, Regex)>> = LazyLock::new(|| {
 });
 
 pub static VALUE: LazyLock<Regex> = LazyLock::new(|| {
-    // Sensitive key names provide the signal; short values still need review.
     Regex::new(
     r#"(?i)\b(api[_-]?key|access[_-]?token|auth[_-]?token|refresh[_-]?token|client[_-]?secret|secret[_-]?key|password|passwd)\b([ \t]*[:=][ \t]*)("[^"\r\n]+"?|'[^'\r\n]+'?|[^\s"'][^\s]*)"#
 ).expect("valid value pattern")

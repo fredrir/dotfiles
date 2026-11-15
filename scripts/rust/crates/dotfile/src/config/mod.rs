@@ -155,7 +155,6 @@ impl Configuration {
         write_atomic(&context.overrides_file, content.as_bytes())
     }
 
-    /// `None` when no rule covers the path: undeclared packages stay in the repository.
     pub fn map_destination(&self, full: &str) -> Option<PathBuf> {
         let best = self
             .targets

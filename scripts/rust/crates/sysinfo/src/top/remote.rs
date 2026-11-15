@@ -1,4 +1,3 @@
-//! `--target`: the peer samples itself and returns its report as JSON.
 
 use super::{Options, Report, SCHEMA};
 use hostkit::Host;

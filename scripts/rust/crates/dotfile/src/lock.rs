@@ -58,8 +58,6 @@ impl SyncLock {
     }
 }
 
-/// Serializes toolchain installation. Unlike a mutation, a second setup wants
-/// exactly the result the first is producing, so it waits instead of failing.
 pub struct SetupLock {
     _state: SyncLock,
 }
@@ -76,7 +74,6 @@ impl SetupLock {
     }
 }
 
-/// Advisory lock files stay in place: unlinking would let waiters lock different inodes.
 pub struct MutationLock {
     _repository: Option<SyncLock>,
     _state: SyncLock,

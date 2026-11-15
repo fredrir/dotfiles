@@ -9,7 +9,6 @@ use workstation::{Completable, Completions};
     about = "Language server behind the dot-code VS Code extension"
 )]
 pub struct Cli {
-    // `ArgAction::Version` exits while parsing, so the unit field never holds a value.
     #[arg(
         short = 'v',
         long = "version",
@@ -18,7 +17,6 @@ pub struct Cli {
     )]
     version: (),
 
-    // LSP clients pass `--stdio`; it is the only transport, so the flag changes nothing.
     #[arg(long, hide = true)]
     stdio: bool,
 

@@ -3,9 +3,6 @@ pub fn canonical(literal: &str) -> Option<String> {
     let digits = Digits::read(literal)?;
     match digits.write() {
         Some(written) => Some(written),
-        // An exponent too large to place on a point is kept as it was written:
-        // guessing at it would change the value and break the promise that
-        // laying the text out again leaves it alone.
         None if strict(literal.as_bytes()) => Some(literal.to_string()),
         None => None,
     }
@@ -14,7 +11,6 @@ pub fn canonical(literal: &str) -> Option<String> {
 struct Digits {
     negative: bool,
     digits: String,
-    /// `None` when the literal named an exponent wider than this type holds.
     exponent: Option<i128>,
 }
 
@@ -84,8 +80,6 @@ impl Digits {
     fn write(&self) -> Option<String> {
         let exponent = self.exponent?;
         let sign = if self.negative { "-" } else { "" };
-        // Widened on purpose: the exponent is whatever the literal named, all
-        // the way past `i64::MAX`, and `places + exponent` must not overflow.
         let places = self.digits.len() as i128;
         let point = places.checked_add(exponent)?;
         let adjusted = point.checked_sub(1)?;

@@ -108,7 +108,6 @@ impl Style {
         self.paint(Role::Theirs, text)
     }
 
-    /// Apply external SGR parameters (e.g. LS_COLORS); use `paint` for semantic roles.
     pub fn code(&self, code: &str, text: &str) -> String {
         if !self.colored
             || text.is_empty()

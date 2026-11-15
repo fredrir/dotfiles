@@ -180,7 +180,6 @@ fn walk(root: &Path, dir: &Path, files: &mut Vec<PathBuf>) -> Result<(), String>
             ) {
                 continue;
             }
-            // Yazi plugins are vendored defaults, not local keymap declarations.
             if name == "plugins"
                 && path
                     .strip_prefix(root)

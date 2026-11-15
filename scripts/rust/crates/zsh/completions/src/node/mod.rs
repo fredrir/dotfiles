@@ -216,7 +216,6 @@ fn flag_value(ctx: &Context, flag: &Flag, prefix: &str, reply: &mut Reply) {
     shared::generic_value(flag, reply);
 }
 
-// A bare word lists popular packages: commands for global installs and runners, libraries otherwise.
 fn packages(ctx: &Context, prefix: &str, commands: bool, reply: &mut Reply) {
     if prefix.starts_with(['.', '/', '~']) || prefix.starts_with("file:") {
         reply.files();
@@ -255,7 +254,6 @@ fn popular_packages(ctx: &Context, commands: bool, reply: &mut Reply) {
     reply.group(found(Group::new("popular", label), hits));
 }
 
-// Search hits replace the typed word, so names that only contain it are offered too.
 pub fn found(group: Group, hits: Vec<registry::Hit>) -> Group {
     group
         .unsorted()
@@ -277,7 +275,6 @@ pub fn compact(count: u64) -> String {
     }
 }
 
-// Versions and dist-tags of `name`, completed after `skip`.
 pub fn versions(ctx: &Context, registry: &str, name: &str, skip: &str, reply: &mut Reply) {
     reply.skip(skip);
     let Some(versions) = registry::versions(ctx, registry, name) else {

@@ -180,9 +180,6 @@ pub struct Resolved {
     pub route: Route,
 }
 
-// The ordered `Match exec` probes in ~/.ssh/config.d/05-* through 07-* run
-// during config resolution, so asking ssh to resolve a host is the same
-// decision the next connection to it will make, without opening one.
 pub fn resolve(host: &str) -> Result<Resolved, String> {
     let output = Command::new("ssh")
         .args(["-G", "--"])

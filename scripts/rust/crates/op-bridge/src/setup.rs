@@ -108,7 +108,6 @@ pub fn sign_args(identity: &str, app: &Path) -> Vec<String> {
     .collect()
 }
 
-// launchd keeps the plist it loaded, so a changed plist needs bootout, not kickstart
 fn restart(domain: &str, service: &str, plist: &Path) -> Result<(), String> {
     if quiet(Command::new("launchctl").args(["print", service])) {
         checked(Command::new("launchctl").args(["bootout", service]))?;
@@ -192,7 +191,6 @@ fn quiet(command: &mut Command) -> bool {
         .is_ok_and(|status| status.success())
 }
 
-// Inherits the terminal, so a keychain prompt from codesign can be answered
 fn checked(command: &mut Command) -> Result<(), String> {
     let program = command.get_program().to_string_lossy().into_owned();
     let status = command

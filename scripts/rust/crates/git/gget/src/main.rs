@@ -67,11 +67,8 @@ fn main() -> ExitCode {
 }
 
 fn get(cli: Cli) -> Result<ExitCode, String> {
-    // clap has already refused a run with neither this nor --completions.
     let input = cli.target.as_deref().unwrap_or_default();
     let mut target = target::parse(input, cli.fredrir.then_some(OWNER))?;
-    // A `tree/<branch>` URL and `--branch` answer the same question, and the
-    // one that was typed just now wins.
     if cli.branch.is_some() {
         target.reference = cli.branch.clone();
     }
@@ -97,7 +94,6 @@ fn get(cli: Cli) -> Result<ExitCode, String> {
                 println!("{PROGRAM}: cancelled");
                 return Ok(ExitCode::SUCCESS);
             }
-            // The answers ran out; leave the prompt's line and stop.
             None => {
                 println!();
                 return Ok(ExitCode::FAILURE);
@@ -106,7 +102,6 @@ fn get(cli: Cli) -> Result<ExitCode, String> {
     }
 
     match fetch::fetch(&target, &here)? {
-        // git has said what was wrong with it; its status is the answer.
         fetch::Outcome::Refused(code) => Ok(workstation::exit_code(code)),
         fetch::Outcome::Ready(fetched) => {
             let source = describe(&target, fetched.branch());

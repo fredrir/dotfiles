@@ -1,4 +1,3 @@
-//! Port of the VS Code Explorer's file sorter, see `explorerViewer.ts` and `comparers.ts`.
 
 use std::cmp::Ordering;
 use std::io;
@@ -9,7 +8,6 @@ use icu_collator::{Collator, CollatorBorrowed, CollatorPreferences};
 use icu_locale_core::Locale;
 use serde::Deserialize;
 
-/// The `explorer.sortOrder*` settings.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Explorer {
@@ -20,7 +18,6 @@ pub struct Explorer {
 
 pub struct Entry {
     pub name: String,
-    /// Milliseconds since the Unix epoch.
     pub modified: u128,
 }
 
@@ -111,7 +108,6 @@ fn collator(locale: &str, strength: Strength) -> io::Result<CollatorBorrowed<'st
     Collator::try_new(preferences, options).map_err(io::Error::other)
 }
 
-/// Numeric collation treats `a1` and `a01` as equal, so the shorter name goes first.
 fn collate(collator: &CollatorBorrowed, a: &str, b: &str) -> Ordering {
     collator
         .compare(a, b)
@@ -130,7 +126,6 @@ fn upper_first(a: &str, b: &str) -> Ordering {
     }
 }
 
-/// `Some(true)` when the name starts with an uppercase letter, `Some(false)` for lowercase.
 fn case_of(name: &str) -> Option<bool> {
     let first = name.chars().next()?;
     if !first.to_lowercase().eq([first]) {
@@ -142,7 +137,6 @@ fn case_of(name: &str) -> Option<bool> {
     }
 }
 
-/// Dotfiles such as `.eslintrc.json` count as having no extension.
 fn extension(name: &str) -> &str {
     match name.rsplit_once('.') {
         Some((stem, extension)) if !stem.is_empty() && !stem.starts_with('.') => extension,

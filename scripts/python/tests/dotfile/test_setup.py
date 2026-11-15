@@ -1,8 +1,3 @@
-"""setup.sh is a bootstrap: build `dotfile`, install it, hand over to `dotfile sync`.
-
-Everything it used to do itself now lives in sync, covered by
-scripts/rust/crates/dotfile/tests/tooling_install.rs and sync_selection.rs.
-"""
 
 import os
 import subprocess
@@ -21,10 +16,6 @@ printf 'cargo %s\\n' "$*" >> "$DOTFILE_TEST_LOG"
 exit 0
 """
 
-# setup.sh runs under `/usr/bin/env bash` and shells out to these. They are
-# linked into the sandbox PATH so that PATH holds nothing but the sandbox: a
-# real cargo anywhere else on this machine must never stand in for the missing
-# one the last test removes.
 UTILITIES = ("bash", "mkdir", "cmp", "install", "mktemp", "mv", "rm")
 
 
@@ -50,7 +41,6 @@ def link_utilities(path):
 
 
 def repository(tmp_path, *, cargo: str = CARGO_STUB, built: str | None = DOTFILE_STUB):
-    """A repository whose `cargo` has already produced the installed binary."""
     root = tmp_path / "dotfiles"
     log = tmp_path / "dotfile.log"
     path = tmp_path / "path"

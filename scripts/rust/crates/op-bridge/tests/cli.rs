@@ -26,7 +26,6 @@ impl Fixture {
         self.dir.path().join("op-bridge.sock")
     }
 
-    // Answers one request with `reply` and hands back the request line
     fn serve_once(&self, reply: &'static str) -> thread::JoinHandle<String> {
         let listener = UnixListener::bind(self.socket()).unwrap();
         thread::spawn(move || {

@@ -142,8 +142,6 @@ struct Backup {
     mode: u32,
 }
 
-/// Restores an interrupted transaction before another writer can proceed.
-/// The journal contains only originals, so recovery always rolls back safely.
 pub fn recover(context: &Context) -> Result<(), String> {
     let directory = context.root_config.join("secret-transaction");
     let manifest = directory.join("manifest.json");
@@ -277,7 +275,6 @@ pub(super) fn commit_inner(
             return Err(error);
         }
     }
-    // Removing the manifest commits the transaction; leftovers are then disposable.
     fs::remove_file(directory.join("manifest.json")).map_err(|e| e.to_string())?;
     sync_directory(&directory)?;
     fs::remove_dir_all(directory).map_err(|e| e.to_string())?;
@@ -304,7 +301,6 @@ pub fn stage(context: &Context, paths: &[PathBuf]) -> Result<(), String> {
     Ok(())
 }
 
-/// Rewrites copies and verifies every result before committing any live file.
 pub fn rewrite(
     context: &Context,
     recipients: &Recipients,

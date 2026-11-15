@@ -2,14 +2,12 @@ use ui_terminal::text::width;
 use ui_theme::Role;
 use workstation::Style;
 
-/// Column alignment; numeric columns read best right-aligned.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Align {
     Left,
     Right,
 }
 
-/// A run of text with one presentation, part of a styled cell.
 #[derive(Clone, Debug)]
 pub struct Span {
     text: String,
@@ -37,7 +35,6 @@ impl Span {
     }
 }
 
-/// A cell: one or more styled spans laid out as a single column value.
 #[derive(Clone, Debug, Default)]
 pub struct Cell {
     spans: Vec<Span>,
@@ -80,7 +77,6 @@ impl Cell {
     }
 }
 
-/// A table column: a muted header and an alignment for its data.
 pub struct Column<'a> {
     title: &'a str,
     align: Align,
@@ -133,7 +129,6 @@ fn widths(columns: &[Column], rows: &[Vec<Cell>]) -> Vec<usize> {
         .collect()
 }
 
-/// Render a table with muted headers and per-cell semantic color.
 pub fn styled(style: &Style, columns: &[Column], rows: &[Vec<Cell>]) -> String {
     let widths = widths(columns, rows);
     let mut out = header(style, columns, &widths);
@@ -156,7 +151,6 @@ pub fn styled(style: &Style, columns: &[Column], rows: &[Vec<Cell>]) -> String {
     out
 }
 
-/// Render a plain, uncolored table; kept for callers without a `Style`.
 pub fn render(headers: &[&str], rows: &[Vec<String>]) -> String {
     let columns = headers
         .iter()

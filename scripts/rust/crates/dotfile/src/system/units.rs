@@ -22,8 +22,6 @@ impl Unit {
     }
 }
 
-/// `enable` lines of tracked `systemd/system-preset/*.preset` files, applied one unit at a
-/// time: `systemctl preset-all` would also apply Arch's `disable *` to everything else.
 pub fn wanted<'a>(files: impl Iterator<Item = (&'a Path, &'a [u8])>) -> Vec<String> {
     let mut units = BTreeSet::new();
     for (_, content) in files.filter(|(destination, _)| is_preset(destination)) {
@@ -66,7 +64,6 @@ pub fn counted(units: &[Unit]) -> String {
     format!("{counts} unit(s)")
 }
 
-/// A unit whose file is about to be installed is not known to systemd yet.
 pub fn provided_by(unit: &Unit, destination: &Path) -> bool {
     unit.missing()
         && destination
@@ -77,7 +74,6 @@ pub fn provided_by(unit: &Unit, destination: &Path) -> bool {
             .is_some_and(|parent| parent.ends_with("systemd/system"))
 }
 
-/// Runs `prepare` first: units read what the same install wrote, such as modules to load.
 pub fn enable(context: &Context, names: &[&str], prepare: &[&[&str]]) -> Result<bool, String> {
     for arguments in prepare {
         if !sudo_systemctl(context, arguments)? {

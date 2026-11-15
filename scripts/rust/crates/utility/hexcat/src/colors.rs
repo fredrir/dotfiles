@@ -3,7 +3,6 @@ use std::sync::LazyLock;
 use memchr::memchr;
 use regex::Regex;
 
-// Kept apart: one alternation of all three searches about ten times slower.
 static CODES: LazyLock<[Code; 3]> = LazyLock::new(|| {
     [
         Code::new(
@@ -28,7 +27,6 @@ impl Code {
         }
     }
 
-    // A byte scan is far cheaper than a regex search that finds nothing.
     fn may_match(&self, text: &str) -> bool {
         self.marks
             .iter()
@@ -68,7 +66,6 @@ fn rgb(code: &str) -> Option<[u8; 3]> {
     Some([r, g, b])
 }
 
-// `rgb`, `rgba`, `rrggbb` or `rrggbbaa`; alpha has no place on a swatch.
 fn hex(digits: &str) -> Option<[u8; 3]> {
     let value = u32::from_str_radix(digits, 16).ok()?;
     let nibble = |index: u32| ((value >> (4 * index)) & 0xf) as u8 * 0x11;
@@ -82,7 +79,6 @@ fn hex(digits: &str) -> Option<[u8; 3]> {
     }
 }
 
-// `#123` is far more often an issue or PR than a color; `#333` stays a color.
 fn reads_as_issue_number(digits: &str) -> bool {
     let bytes = digits.as_bytes();
     bytes.len() <= 4

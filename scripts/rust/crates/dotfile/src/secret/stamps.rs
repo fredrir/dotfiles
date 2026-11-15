@@ -1,4 +1,3 @@
-//! Proof a secret destination is current without decrypting: ciphertext digests and file metadata only.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -23,7 +22,6 @@ struct Stamp {
     file: File,
 }
 
-/// ctime moves on every write, chmod, rename, or replacement, and cannot be set back.
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 struct File {
     device: u64,
@@ -34,7 +32,6 @@ struct File {
     changed: (i64, i64),
 }
 
-/// Everything a destination's content is derived from, shared by every entry.
 pub struct Inputs {
     identity: Option<String>,
     variables: Option<[u8; 32]>,
@@ -54,7 +51,6 @@ impl Inputs {
         }
     }
 
-    /// None when the destination cannot be vouched for without producing it.
     pub fn of(&self, entry: &SecretEntry) -> Option<String> {
         let identity = self.identity.as_ref()?;
         let mut hash = Sha256::new();
@@ -111,7 +107,6 @@ impl Stamps {
     }
 }
 
-/// A rolled key or moved 1Password item must not vouch for output from the old one.
 fn identity(context: &Context) -> Option<String> {
     let (_, reference) = super::identity::this(context).ok()?;
     let key = super::identity::enrolled_key(context).ok()?;
@@ -122,7 +117,6 @@ fn path(context: &Context) -> PathBuf {
     context.root_config.join("sync/secrets")
 }
 
-/// A timestamp without sub-second precision cannot tell two writes in one second apart.
 #[cfg(unix)]
 fn file(path: &Path) -> Option<File> {
     use std::os::unix::fs::MetadataExt;

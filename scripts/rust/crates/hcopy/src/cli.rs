@@ -118,7 +118,6 @@ impl Completable for Pull {
     }
 }
 
-// What the two parsers agree on once their one asymmetric flag is read off.
 pub struct Request {
     pub direction: Direction,
     pub path: Option<String>,

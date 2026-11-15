@@ -1,4 +1,3 @@
-"""Keep private-value matching in the native secret service."""
 
 import json
 import os

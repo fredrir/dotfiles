@@ -39,7 +39,6 @@ pub fn run(policy: Policy) -> Result<(), String> {
     Ok(())
 }
 
-// Silent values kept until the daemon stops; everything else is macie's to answer
 struct Memory {
     policy: Policy,
     kept: HashMap<String, Zeroizing<String>>,
@@ -60,7 +59,6 @@ impl Memory {
         self.generation += 1;
     }
 
-    // A fetch that straddled a forget may carry the value it was meant to drop
     fn keep(&mut self, reference: &str, value: &Zeroizing<String>, generation: u64) {
         if generation == self.generation && self.policy.tier(reference) == Ok(Tier::Silent) {
             self.kept.insert(reference.to_string(), value.clone());
@@ -84,7 +82,6 @@ fn forward(tunnel: &Path, request: &Request) -> Result<Response, String> {
         .map_err(|error| format!("macie did not answer: {error}"))
 }
 
-// Holds no lock while macie answers, so a Touch ID prompt never stalls a kept read
 fn answer(
     memory: &Mutex<Memory>,
     request: &Request,

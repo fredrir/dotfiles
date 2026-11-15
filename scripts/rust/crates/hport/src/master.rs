@@ -9,7 +9,6 @@ use hostkit::{Host, Route};
 
 use crate::forward::Forward;
 
-// Unresolvable, so a session whose socket is gone fails instead of dialing another host
 const CONTROL_HOST: &str = "hport.invalid";
 
 const READY: Duration = Duration::from_secs(20);
@@ -108,7 +107,6 @@ fn control(socket: &Path, operation: &str, forward: Option<&Forward>) -> Result<
     ))
 }
 
-// A daemon killed without unwinding leaves its master holding every forward.
 fn clear(socket: &Path) {
     if socket.exists() {
         let _ = control(socket, "exit", None);

@@ -14,7 +14,6 @@ use crate::paths::{SOCKET_NAME, TUNNEL_NAME};
 const RETRY: Duration = Duration::from_secs(10);
 const PREPARE_TIMEOUT: Duration = Duration::from_secs(15);
 
-// sshd will not replace a socket left by a dropped connection, so clear it first
 fn prepare_script() -> String {
     format!(
         "socket=\"${{XDG_RUNTIME_DIR:?}}/{TUNNEL_NAME}\"; rm -f -- \"$socket\"; printf '%s\\n' \"$socket\""
@@ -82,10 +81,8 @@ pub fn remote_socket(stdout: &[u8]) -> Result<PathBuf, String> {
     }
 }
 
-// `-R` carries archie's reads to the broker; `-L` carries macie's reloads to archie's daemon
 pub fn tunnel_args(peer: Host, remote: &Path, local: &Path, reverse: &Path) -> Vec<OsString> {
     let mut args = ["-N", "-T"].map(OsString::from).to_vec();
-    // Our own connection, so the broker can tell tunnel traffic by its pid
     for option in [
         "ExitOnForwardFailure=yes",
         "ControlMaster=no",

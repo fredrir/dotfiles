@@ -112,9 +112,6 @@ impl Matcher {
             return Ok(ranges);
         }
 
-        // Project only matched endpoints, so metadata stays bounded even for large Unicode input.
-        // Full-string lowercasing has contextual sigma forms, but their byte lengths agree with
-        // char::to_lowercase. Expanded characters map back to the entire original character.
         let mut endpoints = ranges
             .iter()
             .enumerate()

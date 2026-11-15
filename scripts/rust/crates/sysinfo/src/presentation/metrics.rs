@@ -6,7 +6,6 @@ use crate::model::{DiskGauge, Gauge, Snapshot};
 use serde_json::Value;
 use std::collections::HashSet;
 
-/// Compact CPU/GPU/RAM metrics for the default `-p` dashboard.
 pub fn gauges(snapshot: &Snapshot) -> Vec<Gauge> {
     [
         cpu_gauge(snapshot),
@@ -84,12 +83,6 @@ fn memory_gauge(snapshot: &Snapshot) -> Option<Gauge> {
     })
 }
 
-/// Aggregate filesystem usage onto physical disks so each row names a real device.
-///
-/// Linux exposes partition device paths (`/dev/nvme0n1p2`), so usage is summed
-/// per matching physical disk. macOS reports volume names for APFS volumes and
-/// shares container space, so a single physical disk inherits its largest volume.
-/// When no physical disk is available the filesystem rows are used as-is.
 pub fn disks(snapshot: &Snapshot) -> Vec<DiskGauge> {
     let volumes = list(snapshot.result("Disk"))
         .iter()

@@ -131,7 +131,6 @@ fn boost_role(value: &str) -> Role {
     }
 }
 
-/// Governor at a glance: performance is the hot end, powersave the cool end.
 fn governor_role(value: &str) -> Role {
     match value {
         "performance" => Role::Danger,
@@ -140,7 +139,6 @@ fn governor_role(value: &str) -> Role {
     }
 }
 
-/// Power cap at a glance: a low cap is efficient, a high cap runs hot.
 fn power_cap_role(cap: &str) -> Role {
     match cap.parse::<f32>() {
         Ok(watts) if watts <= 250.0 => Role::Success,
@@ -157,7 +155,6 @@ fn pad(width: usize, text: &str) -> String {
     " ".repeat(width.saturating_sub(text.chars().count()))
 }
 
-/// Widest governor and energy preference across the profiles.
 #[derive(Default)]
 struct CpuLayout {
     governor: usize,
@@ -200,7 +197,6 @@ fn cpu_cell(values: &BTreeMap<String, String>, layout: &CpuLayout) -> table::Cel
             pad(layout.governor, governor)
         )))
         .push(table::Span::new(epp).role(Role::Info));
-    // Boost on is the default, so it stays out of the way.
     if label != "on" {
         cell = cell
             .push(table::Span::new(format!("{} boost ", pad(layout.epp, epp))))
@@ -212,7 +208,7 @@ fn cpu_cell(values: &BTreeMap<String, String>, layout: &CpuLayout) -> table::Cel
 fn gpu_cell(gpu: &Gpu) -> table::Cell {
     match &gpu.power_cap {
         Some(cap) => table::Cell::paint(power_cap_role(cap), format!("{cap} W")),
-        None => table::Cell::paint(Role::Muted, "—"),
+        None => table::Cell::paint(Role::Muted, ""),
     }
 }
 

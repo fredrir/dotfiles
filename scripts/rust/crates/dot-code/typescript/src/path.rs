@@ -5,7 +5,6 @@ use oxc_ast::ast::{Program, Statement};
 use oxc_ast_visit::Visit;
 use oxc_span::GetSpan;
 
-/// Statement lists a declaration can be inserted into.
 pub fn statements<'a>(kind: AstKind<'a>) -> Option<&'a [Statement<'a>]> {
     match kind {
         AstKind::Program(program) => Some(&program.body),
@@ -17,7 +16,6 @@ pub fn statements<'a>(kind: AstKind<'a>) -> Option<&'a [Statement<'a>]> {
     }
 }
 
-/// The chain of nodes enclosing `selection`, outermost first.
 pub fn enclosing<'a>(program: &Program<'a>, selection: &Range<usize>) -> Vec<AstKind<'a>> {
     let mut walker = Walker {
         selection: selection.clone(),

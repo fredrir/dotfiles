@@ -12,7 +12,6 @@ pub fn output(
     hostkit::process::output_cancellable(command, limits, timeout, &crate::cancel::requested)
 }
 
-/// Run an interactive tool in the foreground, restoring terminal ownership on every exit.
 pub fn status(command: &mut Command) -> io::Result<std::process::ExitStatus> {
     #[cfg(unix)]
     {

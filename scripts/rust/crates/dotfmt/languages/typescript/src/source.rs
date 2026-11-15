@@ -29,12 +29,9 @@ pub(crate) fn syntax_diagnostic(text: &str, error: &OxcDiagnostic) -> Diagnostic
 
 const NESTING_LIMIT: usize = 1024;
 const MAX_ANGLE_LOOKAHEAD: usize = 4 * 1024 * 1024;
-/// Total bytes the `<` heuristics may inspect per input byte, per call.
 const ANGLE_SCAN_PER_BYTE: usize = 8;
 const MIN_ANGLE_SCAN_BUDGET: usize = 64 * 1024;
 
-/// Bounds the lookahead spent on `<` disambiguation so adversarial input stays
-/// linear instead of rescanning the rest of the file for every `<`.
 struct AngleBudget {
     remaining: usize,
     scanned: usize,
@@ -854,8 +851,6 @@ mod tests {
 
     #[test]
     fn pathological_angle_scans_are_bounded_per_input_byte() {
-        // Every `<` used to rescan the rest of the file because nothing closes or
-        // terminates the angle: 121 KB took 0.19s and 480 KB took 4.66s.
         let comparisons = "if(a0<b0){a0++}".repeat(32_000);
         assert!(comparisons.len() > 400 * 1024);
         let (exceeded, scanned) = nesting_exceeded_scanned(&comparisons);
@@ -877,8 +872,6 @@ mod tests {
 
     #[test]
     fn closing_tag_lookahead_is_bounded() {
-        // `<b>` keeps looking for a matching closing tag; a long tail without a
-        // statement terminator used to be rescanned once per angle.
         let input = "a<b>c".repeat(40_000);
         let (_, scanned) = nesting_exceeded_scanned(&input);
         assert!(

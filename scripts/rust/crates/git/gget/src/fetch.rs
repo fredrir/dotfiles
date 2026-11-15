@@ -31,7 +31,6 @@ impl Fetched {
         }
         fs::rename(&self.source, destination)
             .map_err(|error| format!("{}: {error}", destination.display()))?;
-        // Only so the clone is not still around while the rename happens.
         drop(self.temp);
         Ok(())
     }
@@ -45,8 +44,6 @@ pub fn fetch(target: &Target, beside: &Path) -> Result<Outcome, String> {
     let clone = temp.path().join("clone");
     let at = text(&clone)?;
     let url = target.url();
-    // Without a path it is the repository itself that is wanted, and then a
-    // plain shallow clone is both the fewest steps and the whole answer.
     let whole = target.path.is_empty();
 
     let mut arguments = vec!["clone", "--quiet", "--depth", "1"];
@@ -74,8 +71,6 @@ pub fn fetch(target: &Target, beside: &Path) -> Result<Outcome, String> {
         }
     }
 
-    // Read before the repository is taken apart, since this is the only place
-    // that knows which branch the server called its default.
     let branch = branch(&clone);
     let source = if whole {
         clone.clone()
@@ -90,8 +85,6 @@ pub fn fetch(target: &Target, beside: &Path) -> Result<Outcome, String> {
         ));
     }
     if whole {
-        // What is wanted is the files, not a repository to work in — and
-        // certainly not one shallow clone's worth of history.
         fs::remove_dir_all(clone.join(".git"))
             .map_err(|error| format!("{}: {error}", clone.join(".git").display()))?;
     }
@@ -116,8 +109,6 @@ pub fn run(arguments: &[&str]) -> Result<Option<Outcome>, String> {
         .map_err(|error| format!("git: {error}"))?;
     Ok(match status.code() {
         Some(0) => None,
-        // A step killed by a signal has no status of its own; call it a
-        // failure.
         code => Some(Outcome::Refused(code.unwrap_or(1))),
     })
 }

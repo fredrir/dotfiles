@@ -128,7 +128,6 @@ fn a_name_two_entries_want_is_asked_about_one_at_a_time() {
         "pack/b/notes.txt=from-b",
     ]);
 
-    // Take the first, decline the second, then start.
     let output = Bin::new(env!("CARGO_BIN_EXE_flatten"))
         .arg("-d")
         .arg(at(&root, "pack"))
@@ -145,7 +144,6 @@ fn a_name_two_entries_want_is_asked_about_one_at_a_time() {
         fs::read_to_string(root.path().join("pack/notes.txt")).unwrap(),
         "from-a"
     );
-    // The one declined is still where it was, and so is what held it.
     assert!(root.path().join("pack/b/notes.txt").exists());
 }
 
@@ -165,7 +163,6 @@ fn answering_all_takes_every_name_without_asking_again() {
         .output();
     assert!(output.status.success());
     assert_eq!(names(&root.path().join("pack")), ["notes.txt"]);
-    // The last one settled is the one left there.
     assert_eq!(
         fs::read_to_string(root.path().join("pack/notes.txt")).unwrap(),
         "from-b"

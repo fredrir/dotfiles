@@ -62,7 +62,6 @@ fn embedded_script_and_style_use_their_language_settings() {
         html.contains("<script lang='ts'>\n  const arr = [\n    'aaaa',"),
         "{html}"
     );
-    // Semicolons are as-needed and lines wrap at the TypeScript width.
     assert!(html.contains("    'ffff',\n  ]\n</script>"), "{html}");
     assert!(
         html.contains(".a {\n    content: 'x y';\n    color: #ABCDEF;\n  }"),
@@ -73,9 +72,7 @@ fn embedded_script_and_style_use_their_language_settings() {
 #[test]
 fn javascript_scripts_without_a_language_fall_back_to_typescript() {
     for config in [
-        // The opt-in javascript block is absent, so the typescript block applies.
         EMBEDDED_CONFIGURATION.to_owned(),
-        // A disabled javascript block keeps the embedded script on typescript options.
         format!("{EMBEDDED_CONFIGURATION}javascript {{\n  enabled = false\n}}\n"),
     ] {
         let root = tree_pairs(&[

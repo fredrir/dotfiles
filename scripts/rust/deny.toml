@@ -1,4 +1,3 @@
-# Run with: cargo deny --manifest-path scripts/rust/Cargo.toml check
 [licenses]
 version = 2
 confidence-threshold = 0.8

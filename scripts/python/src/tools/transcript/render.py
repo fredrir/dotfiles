@@ -94,7 +94,7 @@ def _round_turns(round_, include_tools):
 def render_session(session, include_tools=False):
     if session.degraded and not session.rounds:
         fence = fence_for(session.raw_text)
-        return "> [!agent]- Degraded import — format not recognized\n" + prefix_quote(
+        return "> [!agent]- Degraded import format not recognized\n" + prefix_quote(
             f"{fence}\n{session.raw_text.strip()}\n{fence}"
         )
     headings = []
@@ -106,7 +106,7 @@ def render_session(session, include_tools=False):
             continue
         label = clean_inline(round_.label or "Response")
         if round_.timestamp is not None:
-            text = f"{round_.timestamp:%H:%M} — {label}"
+            text = f"{round_.timestamp:%H:%M} {label}"
         else:
             text = label
         count = used.get(text, 0)

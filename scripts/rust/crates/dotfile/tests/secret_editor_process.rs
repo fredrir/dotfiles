@@ -149,8 +149,6 @@ fn cancelled_real_sops_editor_preserves_ciphertext_and_removes_private_staging()
                 );
             };
             if terminal_interrupt {
-                // SOPS versions differ in their status for an interrupted editor.
-                // Preserve the tool's failure instead of inferring a parent signal.
                 assert!(!status.success(), "{}", String::from_utf8_lossy(&output));
             } else {
                 assert_eq!(

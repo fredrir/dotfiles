@@ -39,7 +39,7 @@ pub fn cascade(
     let selected = ui_picker::cascade(title, expand)?;
     if let Some(picks) = &selected {
         println!(
-            "  {title} — {}",
+            "  {title} {}",
             picks
                 .iter()
                 .map(|pick| pick.option.as_str())

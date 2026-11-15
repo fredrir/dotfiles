@@ -63,7 +63,6 @@ pub fn content_matches(path: &Path, bytes: &[u8]) -> Result<bool, String> {
     equals(&file, &metadata, bytes).map_err(|e| format!("read {}: {e}", path.display()))
 }
 
-/// Replace one file on its own filesystem; unchanged bytes preserve its mtime.
 pub fn write_atomic(path: &Path, bytes: &[u8], policy: Permissions) -> Result<bool, String> {
     let existing = open_regular(path)?;
     if let Some((file, metadata)) = &existing
@@ -145,7 +144,6 @@ pub fn write_private(path: &Path, bytes: &[u8]) -> Result<bool, String> {
 
 pub mod transaction;
 
-/// Resolve existing ancestors without requiring a not-yet-created leaf to exist.
 pub fn resolved(path: &Path) -> Result<PathBuf, String> {
     let mut current = path;
     let mut suffix = Vec::new();

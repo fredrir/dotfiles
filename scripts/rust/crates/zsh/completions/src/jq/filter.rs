@@ -3,17 +3,11 @@ use super::lexer::{self, Kind, Part, Token};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Want {
     Nothing,
-    // `.na`
     Field,
-    // `."na`
     QuotedField,
-    // `["na`
     Index,
-    // `{na`
     ObjectKey,
-    // A new term: `.key`, functions and keywords.
     Term,
-    // After a complete term, where only operators spelled as words fit.
     Operator,
     Variable,
     Format,
@@ -21,7 +15,6 @@ pub enum Want {
     ModuleFunction { module: String },
 }
 
-// The filter with a hole at the cursor: `before`, then the probe, then `after`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Program {
     pub before: String,
@@ -38,10 +31,8 @@ pub struct Import {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Analysis {
     pub want: Want,
-    // Bytes of the filter before the text the candidates replace.
     pub skip: usize,
     pub partial: String,
-    // What the keys are read from, such as `.items[]` in `.items[].na`.
     pub base: String,
     pub program: Option<Program>,
     pub keywords: Vec<&'static str>,
@@ -177,7 +168,6 @@ pub fn analyze(text: &str) -> Analysis {
     analysis
 }
 
-// What starts at `tokens[index]`, which is either the word being typed or the end of the filter.
 fn position(text: &str, tokens: &[Token], index: usize, analysis: &mut Analysis) {
     let before = &tokens[..index];
     let previous = before.last();
@@ -213,7 +203,6 @@ fn position(text: &str, tokens: &[Token], index: usize, analysis: &mut Analysis)
     });
 }
 
-// Keys are read from what comes before the dot or bracket at `unit`, in the context around it.
 fn path(text: &str, tokens: &[Token], unit: usize, analysis: &mut Analysis) {
     let chained = unit > 0 && ends_term_at(tokens, unit - 1);
     let start = if chained {
@@ -222,7 +211,6 @@ fn path(text: &str, tokens: &[Token], unit: usize, analysis: &mut Analysis) {
         unit
     };
     let mut base = text[tokens[start].start..tokens[unit].start].trim_end();
-    // `.a.[` and `.a."b"` continue `.a`; a lone `.` before `[` is the input itself.
     if base.len() > 1 && base.ends_with('.') && !base.ends_with("..") {
         base = &base[..base.len() - 1];
     }
@@ -247,7 +235,6 @@ fn ends_term_at(tokens: &[Token], index: usize) -> bool {
     token.ends_term() || token.is_ident("end")
 }
 
-// The first token of the term ending at `index`, following postfixes such as `.a`, `[0]` and `?`.
 fn chain_start(tokens: &[Token], mut index: usize) -> usize {
     loop {
         let token = &tokens[index];
@@ -308,7 +295,6 @@ fn chain_start(tokens: &[Token], mut index: usize) -> usize {
     }
 }
 
-// The opener paired with the closer at `close`, or the first token when it is missing.
 fn matching(
     tokens: &[Token],
     close: usize,
@@ -418,7 +404,6 @@ fn close(stack: &mut Vec<Frame>, opened_by: impl Fn(&Frame) -> bool) {
     }
 }
 
-// Text that completes every construct still open, so the filter compiles.
 fn closers(frames: &[Frame]) -> String {
     let mut text = String::new();
     for frame in frames.iter().rev() {
@@ -431,7 +416,6 @@ fn closers(frames: &[Frame]) -> String {
             Frame::If(Branch::Then) => text.push_str(" else empty end"),
             Frame::If(Branch::Else) => text.push_str(" end"),
             Frame::Reduce { bound: false } => text.push_str(" as $__zcomp (.; .)"),
-            // A definition is only run when called; one without parameters is called right away.
             Frame::Def {
                 name,
                 params: false,
@@ -459,7 +443,6 @@ fn operator_keywords(tokens: &[Token], frames: &[Frame]) -> Vec<&'static str> {
     keywords
 }
 
-// Only module directives come before the cursor.
 fn at_program_start(tokens: &[Token], frames: &[Frame]) -> bool {
     tokens.is_empty()
         || (frames.is_empty()
@@ -469,7 +452,6 @@ fn at_program_start(tokens: &[Token], frames: &[Frame]) -> bool {
                 .is_some_and(|token| token.is_ident("import") || token.is_ident("include")))
 }
 
-// The cursor sits in the parameter list of `def name(`.
 fn in_parameters(tokens: &[Token]) -> bool {
     let Some(open) = tokens.iter().rposition(|token| token.is_punct("(")) else {
         return false;
@@ -478,7 +460,6 @@ fn in_parameters(tokens: &[Token]) -> bool {
     !closed && open >= 2 && tokens[open - 2].is_ident("def")
 }
 
-// The cursor follows `as` before the pattern ends at `|`, `;` or the `(` of `reduce`.
 fn in_pattern(tokens: &[Token]) -> bool {
     tokens
         .iter()
@@ -490,7 +471,6 @@ fn in_pattern(tokens: &[Token]) -> bool {
         })
 }
 
-// Variables the filter reads but never binds, such as `$name` for `--arg name`.
 pub fn free_variables(text: &str) -> Vec<String> {
     let tokens = lexer::lex(text);
     let bound = variables(&tokens);
@@ -514,7 +494,6 @@ pub fn free_variables(text: &str) -> Vec<String> {
     free
 }
 
-// Variables bound before the cursor: `as` patterns, parameters, labels and data imports.
 fn variables(tokens: &[Token]) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     let mut add = |name: String| {
@@ -557,7 +536,6 @@ fn variables(tokens: &[Token]) -> Vec<String> {
     found
 }
 
-// Functions defined in the filter, with their arity, and its module directives.
 pub fn definitions(text: &str, tokens: &[Token]) -> (Vec<(String, usize)>, Vec<Import>) {
     let mut functions = Vec::new();
     let mut imports = Vec::new();

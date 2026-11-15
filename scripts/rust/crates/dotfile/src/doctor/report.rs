@@ -1,5 +1,3 @@
-//! Doctor report model and rendering: non-package issues, then the packages
-//! to install grouped by the manager that provides them.
 use std::collections::{BTreeMap, BTreeSet};
 use ui_theme::{Role, Style};
 use unicode_width::UnicodeWidthStr;
@@ -158,8 +156,6 @@ struct Issue<'a> {
     hint: String,
 }
 
-/// Failing rows without packages become one line per finding; package rows are
-/// covered by the install section.
 fn collect_issues(rows: &[Row], show_all: bool) -> Vec<Issue<'_>> {
     let mut issues = Vec::new();
     for row in rows {

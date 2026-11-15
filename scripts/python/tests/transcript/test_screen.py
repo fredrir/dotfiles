@@ -12,7 +12,6 @@ from tools.transcript.menu import Column
 
 @contextlib.contextmanager
 def terminal_pair():
-    """A raw pty, so the reader can be exercised the way it runs against /dev/tty."""
     reader, writer = os.openpty()
     tty.setraw(writer)
     try:

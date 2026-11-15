@@ -145,7 +145,6 @@ fn a_conflicted_merge_is_committed_as_it_stands() {
         sandbox.git(&work, &["log", "-1", "--format=%s"]),
         "commit from here"
     );
-    // The merge concluded: `HEAD` has a second parent to resolve.
     sandbox.git(&work, &["rev-parse", "--verify", "HEAD^2"]);
 }
 

@@ -26,8 +26,6 @@ impl Target {
 }
 
 pub fn parse(input: &str, owner: Option<&str>) -> Result<Target, String> {
-    // A browser hands over the lines it is scrolled to and the file view adds
-    // `?plain=1`; neither says anything about which file it is.
     let text = input.split(['#', '?']).next().unwrap_or(input).trim();
     let own = owner.is_some();
     let rest = match owner {
@@ -53,17 +51,11 @@ pub fn parse(input: &str, owner: Option<&str>) -> Result<Target, String> {
     if parts.is_empty() {
         return Err(expected(text, own));
     }
-    // `git@github.com:owner/repo.git` is the same repository as the one the
-    // browser shows without the suffix.
     let repo = parts.remove(0);
     let repo = repo.strip_suffix(".git").unwrap_or(repo);
     if repo.is_empty() || owner.is_empty() {
         return Err(expected(text, own));
     }
-    // `tree` and `blob` are GitHub's own markers for "a commit comes next",
-    // so the segment behind one is a branch, a tag or a commit rather than a
-    // folder. One segment, since a branch name may hold slashes and only the
-    // repository could say where such a name ends: `-b` is for those.
     let mut reference = None;
     if parts.len() > 1 && matches!(parts[0], "tree" | "blob") {
         parts.remove(0);
@@ -85,8 +77,6 @@ fn addressed(text: &str) -> bool {
 }
 
 fn locate(text: &str) -> Result<Option<&str>, String> {
-    // The scp-like form a clone box offers for ssh, with a colon where the
-    // path would otherwise start.
     if let Some(rest) = text.strip_prefix("git@") {
         let (authority, path) = rest.split_once(':').ok_or_else(|| elsewhere(text))?;
         return github(authority, path, text).map(Some);
@@ -97,14 +87,9 @@ fn locate(text: &str) -> Result<Option<&str>, String> {
         .unwrap_or(text);
     let (authority, path) = match rest.split_once('/') {
         Some(split) => split,
-        // A scheme and nothing else is still an address, and a bare word with
-        // no scheme is still shorthand.
         None if rest == text => return Ok(None),
         None => (rest, ""),
     };
-    // A GitHub account name cannot hold a dot and a host cannot do without
-    // one, which is the whole difference between `github.com/user/repo` and
-    // `user/repo`.
     if rest == text && !authority.contains('.') {
         return Ok(None);
     }

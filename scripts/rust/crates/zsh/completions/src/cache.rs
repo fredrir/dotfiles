@@ -23,7 +23,6 @@ pub trait Source {
     fn key(&self) -> String;
     fn stamp(&self, ctx: &Context) -> String;
     fn ttl(&self) -> Option<Duration>;
-    // Arguments to `zcomp refresh` that rebuild this source.
     fn job(&self) -> Vec<String>;
     fn build(&self, ctx: &Context) -> Option<Self::Value>;
 
@@ -60,7 +59,6 @@ pub fn load<S: Source>(ctx: &Context, source: &S) -> Option<S::Value> {
     stored.map(|stored| stored.value)
 }
 
-// Starts a background rebuild when the stored value is missing or stale.
 pub fn warm<S: Source>(ctx: &Context, source: &S) {
     let stored = read::<S::Value>(ctx, &source.key());
     if !is_fresh(ctx, source, stored.as_ref()) {
@@ -91,7 +89,6 @@ pub fn peek<T: DeserializeOwned>(ctx: &Context, key: &str) -> Option<T> {
     read(ctx, key).map(|stored: Envelope<T>| stored.value)
 }
 
-// The stored value with its age in seconds.
 pub fn peek_aged<T: DeserializeOwned>(ctx: &Context, key: &str) -> Option<(T, u64)> {
     read(ctx, key)
         .map(|stored: Envelope<T>| (stored.value, ctx.now_secs().saturating_sub(stored.at)))
@@ -176,7 +173,6 @@ fn lock_path(ctx: &Context, key: &str) -> PathBuf {
     ctx.cache_dir().join(format!("{}.lock", file_name(key)))
 }
 
-// Keys stay readable on disk and distinct keys never share a file.
 fn file_name(key: &str) -> String {
     let mut name = String::with_capacity(key.len());
     for byte in key.bytes() {

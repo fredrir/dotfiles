@@ -50,7 +50,7 @@ fn fixture() -> tempfile::TempDir {
     fs::write(at("visible/deeper/deep.txt"), "deep\n").unwrap();
     fs::write(at(".hidden/deeper/buried.txt"), "buried\n").unwrap();
     fs::write(at("spaced name.txt"), "space\n").unwrap();
-    fs::write(at("üni—code.txt"), "unicode\n").unwrap();
+    fs::write(at("ünicode.txt"), "unicode\n").unwrap();
     let runnable = at("run.sh");
     fs::write(&runnable, "#!/bin/sh\n").unwrap();
     let mut mode = fs::metadata(&runnable).unwrap().permissions();
@@ -134,8 +134,6 @@ fn one_file_system_agrees_with_the_portable_walk() {
         ));
         assert_eq!(bulk, portable, "device={device:?}");
     }
-    // The fixture is all on one device, so only a device it is not on can
-    // show that anything is being dropped at all.
     let elsewhere = Options {
         display_depth: usize::MAX,
         device: Some(here.wrapping_add(1)),

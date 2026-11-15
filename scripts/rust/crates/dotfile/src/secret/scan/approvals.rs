@@ -55,7 +55,6 @@ impl Store {
         let parent = path.parent().ok_or("scan approval path has no parent")?;
         prepare_directory(parent)?;
         let _lock = lock(&parent.join("scan-approvals.lock"))?;
-        // Reload after locking: another reviewed scan may have saved meanwhile.
         let mut current = Self::read(&path)?;
         for approval in pending {
             current.insert(approval);
@@ -95,7 +94,6 @@ impl Store {
         let file = match options.open(path) {
             Ok(file) => file,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                // A dangling symlink must not be treated as an absent store.
                 if fs::symlink_metadata(path).is_ok() {
                     return Err("scan approvals must be a regular file".into());
                 }
@@ -171,8 +169,6 @@ fn validate(approval: &Approval) -> Result<(), String> {
 }
 
 fn storage_path(context: &Context) -> Result<PathBuf, String> {
-    // --git-path resolves existing symlinks; retain a literal path under Git's
-    // own directory so neither the store nor its parent can escape through one.
     let git = super::git(context, &["rev-parse", "--absolute-git-dir"])?;
     let git = super::path_from_bytes(git.strip_suffix(b"\n").unwrap_or(&git));
     if !git.is_absolute() {

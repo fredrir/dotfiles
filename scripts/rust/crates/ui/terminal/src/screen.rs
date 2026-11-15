@@ -182,8 +182,6 @@ mod imp {
     #[allow(unsafe_code)]
     fn set_action(signal: Signal, action: &SigAction) -> nix::Result<SigAction> {
         // SAFETY: Private callers use our handler, SIG_DFL, or a disposition
-        // returned by the OS. Our handler only uses atomics and signal-safe
-        // sigaction/sigemptyset calls; it never locks or allocates.
         unsafe { signal::sigaction(signal, action) }
     }
 
@@ -191,7 +189,6 @@ mod imp {
     extern "C" fn terminal_signal(signal: i32) {
         let cancellation = CANCELLATION.load(Ordering::Acquire);
         // SAFETY: publish only stores pointers from shared 'static references.
-        // Replacing a guard cannot invalidate a flag already loaded here.
         if let Some(flag) = unsafe { cancellation.as_ref() } {
             flag.store(true, Ordering::Release);
         }
@@ -230,9 +227,6 @@ mod imp {
             };
             let signals = SignalGuard::new()?;
 
-            // OPOST stays on, so a newline still returns the carriage and the
-            // frames below need no \r of their own. ISIG goes off so ctrl-c
-            // arrives as a byte and the terminal is restored on the way out.
             let mut raw = saved.clone();
             raw.local_modes.remove(
                 LocalModes::ICANON | LocalModes::ECHO | LocalModes::ISIG | LocalModes::IEXTEN,
@@ -266,7 +260,6 @@ mod imp {
                 frame.push_str(line);
                 frame.push('\n');
             }
-            // Anything left over from a taller frame goes with it.
             frame.push_str("\x1b[0J");
             self.drawn = lines.len();
             self.put(&frame)
@@ -434,8 +427,6 @@ mod imp {
             }
         }
 
-        // An escape byte is either a key on its own or the start of a
-        // sequence, and only the pause after it tells the two apart.
         fn waited(&mut self) -> io::Result<Option<u8>> {
             self.read_byte(true)
         }

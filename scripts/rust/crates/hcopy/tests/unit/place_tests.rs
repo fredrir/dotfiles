@@ -1,7 +1,5 @@
 use super::*;
 
-// Nowhere real, so that resolving never reaches this machine's own
-// filesystem and the lexical rules are what is under test.
 fn home_path() -> PathBuf {
     PathBuf::from("/nowhere/fredrir")
 }

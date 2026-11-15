@@ -65,9 +65,6 @@ pub fn format(
             crate::tailwind::sort_class_attributes(&output, sorter, &config.tailwind.attributes);
         if sorted != output {
             output = sorted;
-            // Sorting can shorten a class attribute enough for the markup layout
-            // to reflow. Re-run the layout on the sorted output until the pair
-            // settles so a single pass returns the final layout.
             for _ in 0..MAX_TAILWIND_LAYOUT_PASSES {
                 let laid_out = format_markup(&output).map_err(|_| invalid_markup())?;
                 let mut laid_out = laid_out;
@@ -121,10 +118,6 @@ const VOID: &[&str] = &[
 ];
 const RAW: &[&str] = &["script", "style", "textarea", "title"];
 
-/// Rejects markup nested deeper than the formatter's recursion budget. The
-/// parser previously overflowed the stack on a few thousand nested elements,
-/// which aborts the whole process (and the language server) instead of
-/// producing a diagnostic.
 fn nesting_exceeded(source: &str) -> bool {
     let bytes = source.as_bytes();
     let mut depth = 0usize;
@@ -168,15 +161,9 @@ enum Tag {
     Closing,
 }
 
-/// Parses one tag starting at `start` and returns its name, the offset after
-/// `>`, and whether it closed itself. Comments, declarations and processing
-/// instructions are skipped without counting.
 fn tag_at(bytes: &[u8], start: usize) -> Option<(Tag, String, usize, bool)> {
     let next = *bytes.get(start + 1)?;
     if next == b'!' {
-        // Comments, CDATA and declarations are skipped as a whole: a `>` inside
-        // a comment must not end it early and expose commented-out tags to the
-        // nesting counter.
         if bytes[start..].starts_with(b"<!--") {
             let end = find_seq(bytes, start + 4, b"-->")?;
             return Some((Tag::Opening, String::new(), end + 3, true));
@@ -233,7 +220,6 @@ fn tag_at(bytes: &[u8], start: usize) -> Option<(Tag, String, usize, bool)> {
     Some((if closing { Tag::Closing } else { Tag::Opening }, name, bytes.len(), true))
 }
 
-/// Skips the contents of a raw-text element to just after its closing tag.
 fn raw_end(bytes: &[u8], start: usize, name: &str) -> usize {
     let needle = format!("</{name}");
     let lowered = String::from_utf8_lossy(&bytes[start..]).to_ascii_lowercase();
@@ -244,7 +230,6 @@ fn raw_end(bytes: &[u8], start: usize, name: &str) -> usize {
     find(bytes, close, b'>').map_or(bytes.len(), |end| end + 1)
 }
 
-/// Skips a `{ ... }` template expression, respecting nested braces and strings.
 fn expression_end(bytes: &[u8], start: usize) -> usize {
     let mut depth = 1usize;
     let mut quote = None;
@@ -361,10 +346,6 @@ fn fallback(code: &str, config: &Config) -> Option<String> {
 const PRESERVED_OPEN: char = '\u{e000}';
 const PRESERVED_CLOSE: char = '\u{e001}';
 
-/// Replaces `<script>` and `<style>` blocks that the embedded formatter declines with
-/// opaque tokens. markup_fmt re-indents raw snippets even when the external formatter
-/// leaves them untouched, which changes authored indentation and grows it on every
-/// pass, so those blocks are restored byte-for-byte instead.
 fn protect<'a>(
     source: &'a str,
     dialect: Dialect,
@@ -432,8 +413,6 @@ fn restore(mut output: String, preserved: &[(String, &str)]) -> String {
 
 fn preserves(element: &Embedded<'_>, dialect: Dialect, config: &Config) -> bool {
     match element.kind {
-        // JSON scripts are already byte-preserved by markup_fmt and keeping them
-        // as text tokens would join adjacent blocks onto one line.
         Kind::Script if is_json_script(element.tag) => false,
         Kind::Script => script_extension(element.tag, dialect)
             .is_none_or(|extension| embedded_format(element.content, extension, config).is_none()),
@@ -453,8 +432,6 @@ fn is_json_script(tag: &str) -> bool {
     })
 }
 
-/// Mirrors markup_fmt's script dispatch: only JavaScript types (and no type) reach the
-/// external formatter, so JSON and template scripts are always preserved.
 fn script_extension(tag: &str, dialect: Dialect) -> Option<&str> {
     if let Some(kind) = attribute(tag, "type")
         && !matches!(
@@ -529,7 +506,6 @@ fn embedded_at<'a>(
 ) -> Option<Embedded<'a>> {
     let open_end = tag_end(source, start)?;
     let tag = &source[start..=open_end];
-    // A self-closing tag has no content to preserve.
     if tag[..tag.len() - 1].trim_end().ends_with('/') {
         return None;
     }
@@ -571,7 +547,6 @@ fn close_tag(source: &str, from: usize, name: &str) -> Option<(usize, usize)> {
     None
 }
 
-/// Reads the raw value of the first `name` attribute in a start tag.
 fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     let mut rest = &tag[tag.find(char::is_whitespace)?..];
     loop {

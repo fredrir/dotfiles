@@ -1,4 +1,3 @@
-//! The `files.exclude` setting, matched like the VS Code Explorer.
 
 use std::collections::HashSet;
 
@@ -11,7 +10,6 @@ pub struct Exclude {
 
 struct Rule {
     matcher: GlobMatcher,
-    /// Sibling clause such as `$(basename).ts`.
     when: Option<String>,
 }
 
@@ -34,7 +32,6 @@ impl Exclude {
         Self { rules }
     }
 
-    /// `path` is relative to the workspace folder and `siblings` holds every name in its directory.
     pub fn matches(&self, path: &str, siblings: &HashSet<&str>) -> bool {
         let name = path.rsplit('/').next().unwrap_or(path);
         let stem = match name.rfind('.') {

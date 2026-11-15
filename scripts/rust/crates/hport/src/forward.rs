@@ -51,7 +51,6 @@ fn literal(address: IpAddr) -> String {
     }
 }
 
-// SO_REUSEADDR skips TIME_WAIT, but on macOS allows binds under a wildcard, so probe those too
 pub fn mirror_free(port: u16) -> bool {
     probes()
         .into_iter()

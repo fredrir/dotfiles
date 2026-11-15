@@ -1,4 +1,3 @@
-//! Two process readings around the window: CPU time spent between them is the load.
 
 use super::{Process, Sample, gpu, ps};
 use std::collections::HashMap;
@@ -18,7 +17,6 @@ pub fn sample(window: Duration) -> Sample {
         .iter()
         .map(|(pid, process)| (*pid, process.accumulated_cpu_time()))
         .collect();
-    // Unreadable processes start at the epoch; `ps` reads them while the window is idle.
     let hidden: Vec<u32> = system
         .processes()
         .values()
@@ -109,7 +107,6 @@ fn file_name(path: &str) -> String {
     path.rsplit('/').next().unwrap_or(path).into()
 }
 
-/// Refresh every process; the pass's midpoint stands for when it was read.
 fn refresh(system: &mut System) -> Instant {
     let kind = ProcessRefreshKind::nothing()
         .without_tasks()

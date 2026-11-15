@@ -72,7 +72,6 @@ impl CatFlags {
         .collect()
     }
 
-    // None when a flag needs cat itself; `-u` is ignored, as bat does.
     pub fn highlight(&self) -> Option<Highlight> {
         let cat_only = [
             self.number_nonblank,

@@ -13,7 +13,6 @@ fn system_jq() -> PathBuf {
         .expect("jq on PATH")
 }
 
-// A working directory with `data.json` and the system jq on PATH.
 fn install(files: &[&str]) -> testkit::TempDir {
     let mut specs = vec!["bin/", DATA];
     specs.extend_from_slice(files);
@@ -27,7 +26,6 @@ fn context(root: &Path) -> Context {
     Context::testing(root, root, &[("PATH", &path)])
 }
 
-// `words` as zsh passes them, quotes included; the cursor is on the word at `current`.
 fn completed_at(root: &Path, words: &[&str], current: usize, prefix: &str) -> Reply {
     let words = words.iter().map(|word| (*word).to_string()).collect();
     complete(

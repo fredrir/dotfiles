@@ -21,8 +21,6 @@ pub(crate) fn lines(
             || Scales::new(&repos, index, root),
             |scales, entry| match scales {
                 Ok(scales) => scales.of(entry, root),
-                // The failure belongs to the thread, not to this entry, so it
-                // is restated rather than moved out of the shared slot.
                 Err(error) => Err(error.clone()),
             },
         )
@@ -77,8 +75,6 @@ impl Scales {
     }
 
     fn diff(&mut self, entry: &Entry) -> Result<Counts, String> {
-        // A submodule, a device, or anything else without content to read is
-        // reported without a number rather than opened to find out.
         let Some(worktree) = entry.worktree else {
             return Ok(Counts::None);
         };
@@ -97,11 +93,6 @@ impl Scales {
                 &self.repo.objects,
             )
             .map_err(message)?;
-        // A null id with a working-tree root set means "read it from disk",
-        // and a path that is not there reads as nothing at all. A path that is
-        // there but is not readable content — a tracked file whose name a
-        // directory has taken, say — is counted from the `HEAD` side alone,
-        // since all of that side is what is going away.
         if self
             .cache
             .set_resource(
@@ -117,8 +108,6 @@ impl Scales {
         }
         let prepared = match self.cache.prepare_diff() {
             Ok(prepared) => prepared,
-            // Neither side exists: a file that was staged and then deleted
-            // has nothing left to count.
             Err(prepare_diff::Error::SourceAndDestinationRemoved) => {
                 return Ok(Counts::Lines {
                     added: 0,
@@ -136,8 +125,6 @@ impl Scales {
                     removed: diff.count_removals(),
                 })
             }
-            // Binary content, or content only an external program can read:
-            // either way there are no lines to count.
             prepare_diff::Operation::ExternalCommand { .. }
             | prepare_diff::Operation::SourceOrDestinationIsBinary => Ok(Counts::Binary),
         }
@@ -181,8 +168,6 @@ fn files_in(directory: &Path) -> usize {
     };
     let mut found = 0;
     for entry in entries.flatten() {
-        // The kind comes from the directory listing, which describes a
-        // symlink itself rather than what it points at.
         match entry.file_type() {
             Ok(kind) if kind.is_dir() => {
                 let path = entry.path();

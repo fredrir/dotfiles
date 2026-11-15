@@ -1,7 +1,3 @@
-//! Rows: one per app by default, one per process when split.
-//!
-//! A process joins its parent when both are the same app, and siblings of the
-//! same app and user share a row, so helpers and workers fold into their app.
 
 use super::{Process, Row, Sample, Sort};
 use std::collections::HashMap;
@@ -25,7 +21,6 @@ impl Identity {
     }
 }
 
-/// Outermost `.app` bundle holding `exe`, so nested helper apps count as their host app.
 pub fn bundle(exe: &str) -> Option<&str> {
     let end = exe.find(".app/")? + ".app".len();
     Some(&exe[..end])
@@ -44,7 +39,6 @@ pub fn rows(sample: &Sample, split: bool) -> Vec<Row> {
     members.iter().map(|members| row(sample, members)).collect()
 }
 
-/// Parent of the chain's root, the app, and the owner.
 type Key<'a> = (Option<u32>, &'a Identity, Option<u32>);
 
 pub fn groups(processes: &[Process]) -> Vec<Vec<&Process>> {
@@ -67,7 +61,6 @@ fn root<'a>(
     by_pid: &HashMap<u32, &'a Process>,
     identities: &HashMap<u32, Identity>,
 ) -> &'a Process {
-    // Bounded so reused pids that form a parent cycle still terminate.
     const DEPTH: usize = 64;
     let identity = &identities[&process.pid];
     let mut current = process;
@@ -117,7 +110,6 @@ fn row(sample: &Sample, members: &[&Process]) -> Row {
     }
 }
 
-/// Group name: the app bundle, else the program.
 pub fn label(process: &Process) -> String {
     match Identity::of(process) {
         Identity::App(app) => Path::new(&app)
@@ -127,7 +119,6 @@ pub fn label(process: &Process) -> String {
     }
 }
 
-/// Program name and any arguments folded into `argv[0]`.
 fn program(process: &Process) -> (String, String) {
     let Some(first) = process.command.first() else {
         return (bare_name(process), String::new());

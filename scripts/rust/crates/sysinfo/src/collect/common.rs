@@ -3,7 +3,6 @@ use sysinfo_backend::{Disks, MemoryRefreshKind, RefreshKind, System};
 
 use crate::Module;
 
-/// Kinds [`collect`] always produces; enrichment never asks for them again.
 pub const KINDS: &[&str] = &["Memory", "Swap", "Disk", "Uptime"];
 
 pub fn collect(out: &mut Vec<Module>) {
@@ -44,8 +43,6 @@ pub fn collect(out: &mut Vec<Module>) {
     out.push(("Uptime", json!({"uptime": System::uptime() * 1000})));
 }
 
-// fastfetch reports macOS swap as one flat entry and Linux swap as entries
-// with a nested bytes object; retain both platform shapes in the module contract.
 fn swap(system: &System) -> serde_json::Value {
     let total = system.total_swap();
     let used = system.used_swap();

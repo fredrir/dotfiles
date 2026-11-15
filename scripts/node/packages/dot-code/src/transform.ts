@@ -3,7 +3,13 @@ import { TRANSFORM_CASE } from "./lib/constants";
 import type { Server } from "./server";
 
 export type Case =
-  "camel" | "kebab" | "lower" | "pascal" | "snake" | "title" | "upper";
+  | "camel"
+  | "kebab"
+  | "lower"
+  | "pascal"
+  | "snake"
+  | "title"
+  | "upper";
 
 export type Target = "editor" | "input" | "fileName";
 

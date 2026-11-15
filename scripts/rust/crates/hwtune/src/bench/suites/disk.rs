@@ -111,8 +111,6 @@ pub fn parameters(tier: &str) -> Option<(&'static str, BTreeMap<String, String>)
     ))
 }
 pub fn retry_before_writes(directory: &Path, payload: &[u8]) -> bool {
-    // fio lays out files before it can write. Only an engine rejected before
-    // layout is safe to retry without consuming a second disk budget.
     let empty = fs::read_dir(directory).is_ok_and(|entries| {
         entries
             .into_iter()

@@ -1,4 +1,3 @@
-# zcomp: the binary decides what to offer; this only hands its answer to the completion system.
 typeset -gA _zcomp_orig
 
 _zcomp_search() {
@@ -16,7 +15,6 @@ _zcomp_search() {
     esac
   done
   args=("$commands[zcomp]" complete --picker --color --command="$service" --current="$CURRENT")
-  # fzf quotes {q}; quote every original shell word before building its reload command.
   reload="${(j: :)${(@q)args}} --prefix={q} -- ${(j: :)${(@q)words}}"
   answer=$({ ((${#rows})) && print -rl -- "${rows[@]}"; } | FZF_DEFAULT_OPTS='' SHELL=$commands[zsh] command fzf \
     --ansi --disabled --no-sort --delimiter=$'\t' --with-nth=2.. \
@@ -29,7 +27,6 @@ _zcomp_search() {
   for line in "${(@f)answer}"; do
     selected+=("${line%%$'\t'*}")
   done
-  # fzf-tab still captures the chosen specs so it can apply them normally.
   compadd -U -V packages -- "${selected[@]}"
   compstate[list]=''
   compstate[insert]=all
@@ -44,7 +41,6 @@ _zcomp_fzf() {
   local -i i
   rows=("${(@f)$(command cat)}")
   if (( ${_zcomp_picked:-0} )); then
-    # Multiple specs were already selected in the live picker.
     local option
     for option in "$@"; do
       [[ $option == --header-lines=* ]] && rows[1,${option#*=}]=()
@@ -60,8 +56,6 @@ _zcomp_fzf() {
   local ret=$?
   [[ -n $answer ]] || return ret
   selected=("${(@f)answer}")
-  # fzf --ansi strips SGR codes from its answer; fzf-tab looks up the original display.
-  # The first two lines are the query and expect key, not selected rows.
   for ((i = 3; i <= ${#selected}; i++)); do
     row=$selected[i]
     selected[i]=${originals[$row]:-$row}
@@ -72,7 +66,7 @@ _zcomp_fzf() {
 
 _zcomp_add() {
   ((${#_zcomp_values})) || return 1
-  local -a group_flags compadd_flags expl # shucked: ignore=C001
+  local -a group_flags compadd_flags expl
   local option
   for option in "${_zcomp_options[@]}"; do
     case $option in
@@ -95,21 +89,18 @@ _zcomp_complete() {
   typeset -g _zcomp_picked=0
   local -a _zcomp_lines _zcomp_values _zcomp_displays _zcomp_options fields
   local _zcomp_tag _zcomp_label line orig=${_zcomp_orig[$service]:-} ret=1
-  # Colors only where they render: fzf-tab passes display strings to fzf with --ansi.
-  local color=${${functions[fzf-tab-complete]:+--color}:-} # shucked: ignore=C001
+  local color=${${functions[fzf-tab-complete]:+--color}:-}
   local -a initial buffer
   if (( IN_FZF_TAB && $+commands[fzf] )); then
     case $service in
-    bun|bunx|npm|npx|pnpm|pn|pnpx|pnx|yarn) initial=(--cached) ;; # shucked: ignore=C001
+    bun|bunx|npm|npx|pnpm|pn|pnpx|pnx|yarn) initial=(--cached) ;;
     esac
   fi
-  # jq reads keys from whatever the line pipes or redirects into it.
-  [[ $service == jq ]] && buffer=(--lbuffer="$LBUFFER" --rbuffer="$RBUFFER") # shucked: ignore=C001
+  [[ $service == jq ]] && buffer=(--lbuffer="$LBUFFER" --rbuffer="$RBUFFER")
   _zcomp_lines=("${(@f)$(command zcomp complete --command="$service" --current="$CURRENT" \
     --prefix="$PREFIX" $color "${initial[@]}" "${buffer[@]}" -- "${words[@]}" 2>/dev/null)}")
 
   if (( IN_FZF_TAB && $+commands[fzf] )) && (( ${_zcomp_lines[(Ie)search]} )); then
-    # Cancellation must not fall through to another completion attempt.
     _zcomp_search && return 0
     compstate[list]=''
     compstate[insert]=''
@@ -159,17 +150,14 @@ _zcomp_register() {
   local command=$1 fn
   (($+commands[$command])) || return 0
   fn=${_comps[$command]:-}
-  # Loading an autoloaded completer first lets it claim its command before zcomp takes over.
   if [[ -n $fn && $fn != _zcomp_complete && ${functions[$fn]:-} == *autoload* ]]; then
     { "$fn"; } 2>/dev/null
     fn=${_comps[$command]:-$fn}
   fi
   [[ $fn == _zcomp_complete ]] || _zcomp_orig[$command]=$fn
   compdef _zcomp_complete "$command"
-  # Ranked candidates keep the order zcomp gives them, fzf-tab included.
   zstyle ":completion:*:*:$command:*:(registry|popular|dist-tags|versions|sessions|gallery|thinking|values|scripts|schemes|keys|variables|keywords|formats)" sort false
   zstyle ":fzf-tab:complete:$command:*" prefix ''
-  # The query is the typed word; a shared prefix of the colored display lines is only escape codes.
   zstyle ":fzf-tab:complete:$command:*" query-string input
   zstyle ":fzf-tab:complete:$command:*" fzf-command _zcomp_fzf
 }

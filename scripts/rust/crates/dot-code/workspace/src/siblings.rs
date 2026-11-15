@@ -1,4 +1,3 @@
-//! Next and previous file in the same directory, in Explorer order.
 
 use std::collections::HashSet;
 use std::fs;
@@ -17,12 +16,9 @@ use crate::sort::{Entry, Sorter};
 #[serde(rename_all = "camelCase")]
 pub struct Params {
     pub path: PathBuf,
-    /// `1` for the next file, `-1` for the previous one.
     pub offset: isize,
-    /// Workspace folder that `files.exclude` patterns are relative to.
     #[serde(default)]
     pub root: Option<PathBuf>,
-    /// BCP 47 tag of the VS Code display language.
     #[serde(default)]
     pub locale: String,
     #[serde(default)]
@@ -31,7 +27,6 @@ pub struct Params {
     pub exclude: Map<String, Value>,
 }
 
-/// The file `offset` steps away from `path`, wrapping around; `None` when there is no other file.
 pub fn sibling(params: &Params) -> io::Result<Option<PathBuf>> {
     let (Some(dir), Some(current)) = (
         params.path.parent(),

@@ -9,9 +9,7 @@ pub const GRANT: Duration = Duration::from_secs(4 * 60 * 60);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tier {
-    // Served from memory until macie sleeps
     Silent,
-    // 1Password's prompt per reference, then a grant that each use renews
     Prompt,
 }
 
@@ -158,12 +156,10 @@ impl Broker {
         self.stale = true;
     }
 
-    // True once after startup or a sleep, so the first fetch refills the rest
     pub fn take_stale(&mut self) -> bool {
         std::mem::take(&mut self.stale)
     }
 
-    // Silent references used before but not in memory, e.g. after a sleep
     pub fn missing(&self) -> Vec<String> {
         self.known
             .iter()

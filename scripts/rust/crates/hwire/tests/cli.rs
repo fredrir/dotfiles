@@ -122,8 +122,6 @@ fn the_json_carries_every_measurement() {
     assert!(document.contains("\"route\":\"direct\""), "{document}");
     assert!(number(&document, "samples") >= 20.0, "{document}");
     assert!(number(&document, "min") > 0.0, "{document}");
-    // Loopback is memory, so the only claim worth making is that bytes moved
-    // and that they took some time to do it.
     assert!(number(&document, "bits_per_second") > 0.0, "{document}");
     assert!(number(&document, "bytes") > 0.0, "{document}");
     assert!(number(&document, "seconds") > 0.0, "{document}");
@@ -223,7 +221,6 @@ fn the_settings_have_to_make_sense() {
         let ran = hwire(arguments).run();
         assert_eq!(ran.code(), Some(1), "{ran:?}");
     }
-    // A route cannot be asked for and left to the tool at the same time.
     assert_eq!(hwire(&["--both", "--route", "cable"]).run().code(), Some(2));
     assert_eq!(hwire(&["--all", "--route", "cable"]).run().code(), Some(2));
     assert_eq!(hwire(&["--all", "--both"]).run().code(), Some(2));

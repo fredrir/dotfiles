@@ -21,7 +21,6 @@ enum Reply {
     TooLarge,
 }
 
-// One long-lived remote `sh`: a question costs a round trip, not an ssh process.
 pub struct Shell {
     child: Child,
     stdin: ChildStdin,
@@ -61,7 +60,6 @@ impl Shell {
         })
     }
 
-    // The whole batch is written before any reply is awaited: one round trip.
     pub fn ask(&mut self, scripts: &[String], timeout: Duration) -> Result<Vec<Vec<u8>>, Failure> {
         let mut request = String::new();
         for script in scripts {

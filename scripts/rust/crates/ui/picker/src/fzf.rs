@@ -94,7 +94,7 @@ pub fn choose_plain(
 ) -> io::Result<Option<usize>> {
     writeln!(
         output,
-        "{} — fzf unavailable; enter a number or search text\n",
+        "{} fzf unavailable; enter a number or search text\n",
         sanitize(title)
     )?;
     let index = SearchIndex::new(rows.iter().map(|row| row.label));

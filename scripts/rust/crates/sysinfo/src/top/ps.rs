@@ -1,5 +1,3 @@
-//! macOS hides other users' processes from unprivileged readers; the setuid
-//! `ps` still reports them, so two of its readings inside the window fill those rows.
 
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -49,7 +47,6 @@ fn parse_line(line: &str) -> Option<(u32, Entry)> {
     ))
 }
 
-/// Seconds in a `[dd-][hh:]mm:ss[.cc]` clock.
 pub fn clock(text: &str) -> Option<f64> {
     let (days, time) = match text.split_once('-') {
         Some((days, time)) => (days.parse::<f64>().ok()?, time),
@@ -68,7 +65,6 @@ pub fn clock(text: &str) -> Option<f64> {
     Some(days * 86_400.0 + seconds)
 }
 
-/// Entries of `after`, with CPU time since `before` rescaled to `window`.
 pub fn deltas(before: &Reading, after: &Reading, window: Duration) -> HashMap<u32, Entry> {
     let elapsed = after.at.saturating_duration_since(before.at).as_secs_f64();
     let scale = if elapsed > 0.0 {
@@ -93,7 +89,6 @@ pub fn deltas(before: &Reading, after: &Reading, window: Duration) -> HashMap<u3
         .collect()
 }
 
-/// One reading of `pids`; `None` off macOS or when none of them is alive.
 #[cfg(target_os = "macos")]
 pub fn read(pids: &[u32]) -> Option<Reading> {
     if pids.is_empty() {

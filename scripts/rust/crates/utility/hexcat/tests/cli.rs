@@ -19,7 +19,6 @@ fn highlighted() -> Bin {
         .args(["--color", "always"])
 }
 
-// Drops the `ESC [ … m` color codes.
 fn visible(output: &str) -> String {
     let mut visible = String::new();
     let mut rest = output;

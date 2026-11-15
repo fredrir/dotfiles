@@ -30,14 +30,11 @@ static PER_CORE: LazyLock<Regex> = LazyLock::new(|| {
 
 #[derive(Subcommand)]
 pub enum Command {
-    /// Per-core offsets, stress evidence, throughput drift, and the next step.
     Status {
         #[arg(long)]
         json: bool,
     },
-    /// Per-core single-thread throughput, stored as clock-stretch evidence.
     Bench {
-        /// Workload iterations per core.
         #[arg(long, default_value_t = DEFAULT_ITERATIONS)]
         iterations: u64,
     },

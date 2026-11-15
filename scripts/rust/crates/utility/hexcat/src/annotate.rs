@@ -16,7 +16,6 @@ pub struct Annotator {
     parser: Parser,
     scan: Scan,
     swatches: Vec<Swatch>,
-    // What each CSI sequence does to the foreground: highlighters repeat a few dozen.
     sequences: FxHashMap<Box<[u8]>, Option<Foreground>>,
 }
 
@@ -27,12 +26,10 @@ struct Scan {
     offset: usize,
     foreground: Foreground,
     set: Option<Foreground>,
-    // vte may be partway through a sequence or character, so bytes go through it one by one.
     mid_sequence: bool,
     ended: bool,
 }
 
-// Visible text from `text` on starts at `origin` in the raw line.
 #[derive(Clone, Copy)]
 struct Span {
     text: usize,
@@ -79,7 +76,6 @@ impl Annotator {
         }
     }
 
-    // Valid UTF-8 up to the next escape is exactly what vte would print.
     fn text(&mut self, line: &[u8], utf8: Option<&str>, start: usize) -> usize {
         let end = memchr(ESC, &line[start..]).map_or(line.len(), |length| start + length);
         let text = utf8
@@ -90,7 +86,6 @@ impl Annotator {
         start + text.len()
     }
 
-    // A plain CSI sequence holds no text, so it can go through vte in one piece.
     fn sequence(&mut self, line: &[u8], start: usize) -> usize {
         let Some(length) = csi_length(&line[start..]) else {
             self.scan.mid_sequence = true;
@@ -116,7 +111,6 @@ impl Annotator {
         self.scan.ended = false;
         self.parser
             .advance(&mut self.scan, std::slice::from_ref(&byte));
-        // Only an ASCII byte that ends a sequence or character leaves vte with nothing pending.
         if self.scan.ended && byte.is_ascii() && byte != ESC {
             self.scan.mid_sequence = false;
         }
@@ -124,7 +118,6 @@ impl Annotator {
     }
 }
 
-// vte replaces invalid or cut-off characters itself.
 fn valid_prefix(bytes: &[u8]) -> &str {
     match std::str::from_utf8(bytes) {
         Ok(text) => text,

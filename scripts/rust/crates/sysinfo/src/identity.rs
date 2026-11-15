@@ -10,8 +10,6 @@ fn probe_hostnames() -> Vec<String> {
     crate::inventory::local_hostnames_with(sysinfo_backend::System::host_name().as_deref(), lookup)
 }
 
-/// Resolve a documented hostname probe in process where the platform exposes
-/// the same value without a subprocess.
 fn lookup(args: &[&str]) -> Option<String> {
     #[cfg(target_os = "macos")]
     if let ["scutil", "--get", key] = args {

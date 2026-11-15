@@ -192,8 +192,6 @@ pub fn run() -> Result<(), String> {
         full: matches.get_flag("full"),
         health: matches.get_flag("health"),
     };
-    // The dashboard renders gauges, disks, and health, so it skips the identity
-    // probes and the enrichment only the detail views show.
     let scope = if options.full {
         collect::Scope::Full
     } else if matches.get_flag("pretty") {

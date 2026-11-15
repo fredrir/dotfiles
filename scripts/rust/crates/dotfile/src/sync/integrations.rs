@@ -196,7 +196,6 @@ fn zsh_bundle(
             changed: target.changed,
         });
     }
-    // About 2s: two interactive shells, only for a bundle just written
     if changed && !dry_run {
         crate::cancel::check()?;
         match zsh_build::verify::verify(&context.root, false) {
@@ -263,7 +262,6 @@ fn bat_themes(
     Ok(())
 }
 
-// Where delta reads bat's cache from; unlike bat, it ignores BAT_CACHE_PATH.
 fn bat_cache_dir(context: &Context) -> PathBuf {
     context
         .env("XDG_CACHE_HOME")
@@ -273,7 +271,6 @@ fn bat_cache_dir(context: &Context) -> PathBuf {
         .join("bat")
 }
 
-// The directory's own time covers themes that were removed.
 fn newest_change(directory: &Path) -> Result<Option<SystemTime>, String> {
     let Some(mut newest) = modified(directory)? else {
         return Ok(None);
@@ -299,7 +296,6 @@ fn modified(path: &Path) -> Result<Option<SystemTime>, String> {
     }
 }
 
-/// A warning per state the new bundle's shell reaches unlike the sources'.
 fn verify_warnings(differences: &[Difference]) -> Vec<(String, Option<String>)> {
     differences
         .iter()

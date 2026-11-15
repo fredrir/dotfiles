@@ -87,7 +87,6 @@ pub fn channel() -> (Client, Server) {
     channel_for(true)
 }
 
-/// `promptable` is false when no interface can ask a question, only answer it safely.
 pub fn channel_for(promptable: bool) -> (Client, Server) {
     let (request_sender, request_receiver) = crossbeam_channel::bounded(1);
     let (response_sender, response_receiver) = crossbeam_channel::bounded(1);
@@ -155,7 +154,6 @@ impl Server {
 }
 
 impl Prompt {
-    /// The answer used when nobody can be asked.
     pub fn safe_default(&self) -> Choice {
         match self {
             Self::Merge { .. } => Choice::Ignore,
@@ -196,7 +194,6 @@ impl Prompt {
         }
     }
 
-    /// Answers that settle every remaining prompt of the same subject.
     pub fn batched(choice: Choice) -> Option<bool> {
         match choice {
             Choice::OverwriteAll => Some(true),

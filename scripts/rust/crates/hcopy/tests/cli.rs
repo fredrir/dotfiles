@@ -95,7 +95,6 @@ fn at_most_two_positional_arguments_are_taken() {
     assert_eq!(output.status.code(), Some(2));
 
     let output = push(&["one", "two"]);
-    // Parsing succeeds, but local source "one" does not exist
     assert_eq!(output.status.code(), Some(1));
 }
 

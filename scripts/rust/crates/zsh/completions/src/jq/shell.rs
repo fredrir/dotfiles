@@ -1,4 +1,3 @@
-// Just enough zsh syntax to see what feeds a command's standard input, without running anything.
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Token {
@@ -98,7 +97,6 @@ pub fn tokens(text: &str) -> Vec<Token> {
                     .find(|op| rest.starts_with(**op))
                     .copied()
                     .unwrap_or(";");
-                // A number right before a redirection names a file descriptor.
                 if matches!(c, '<' | '>') && !quoted && word.chars().all(|c| c.is_ascii_digit()) {
                     word.clear();
                 }
@@ -115,7 +113,6 @@ pub fn tokens(text: &str) -> Vec<Token> {
     tokens
 }
 
-// One shell word with its quoting removed; an unterminated quote ends with the word.
 pub fn unquote(raw: &str) -> String {
     tokens(raw)
         .into_iter()
@@ -127,7 +124,6 @@ pub fn unquote(raw: &str) -> String {
         .join(" ")
 }
 
-// Inputs piped or redirected into the command whose words end `before` and continue in `after`.
 pub fn stdin(before: &str, after: &str) -> Vec<Input> {
     let before = tokens(before);
     let mut stages: Vec<&[Token]> = before

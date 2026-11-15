@@ -10,7 +10,6 @@ use crate::names;
 use crate::path::statements;
 use crate::settings::{Export, Extract};
 
-// Sub-kinds keep these apart from the built-in TypeScript extract refactors.
 pub const INTERFACE: &str = "refactor.extract.interface.dotCode";
 pub const TYPE: &str = "refactor.extract.type.dotCode";
 
@@ -43,8 +42,6 @@ pub fn actions<'a>(
     actions
 }
 
-/// The type to extract and its ancestors: the innermost object type around a cursor,
-/// the innermost type around a selection, or the object type of the parameter under the cursor.
 fn target<'p, 'a>(
     path: &'p [AstKind<'a>],
     empty: bool,
@@ -150,7 +147,6 @@ impl<'s> Extraction<'s> {
             .enumerate()
             .filter_map(|(index, kind)| statements(*kind).map(|list| (index, list)))
             .collect();
-        // Innermost scope declaring something the type uses, else the module.
         let &(level, list) = containers
             .iter()
             .rev()
@@ -302,7 +298,6 @@ impl<'s> Extraction<'s> {
     }
 }
 
-/// Where a statement starts once the comments directly above it are counted in.
 fn leading_comments_start(program: &Program, source: &str, statement: Span) -> usize {
     let mut comments: Vec<Span> = program
         .comments

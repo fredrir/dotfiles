@@ -81,7 +81,6 @@ fn filled_labels_use_the_configured_canvas_and_no_color_stays_unpainted() {
             );
         }
 
-        // Partially filled gauge has theme background on unfilled cells when color is enabled
         let mut partial_buffer = Buffer::empty(area);
         ui_progress::ProgressBar {
             progress: Progress {
@@ -100,7 +99,6 @@ fn filled_labels_use_the_configured_canvas_and_no_color_stays_unpainted() {
             assert_eq!(last_cell.bg, Color::Reset);
         }
 
-        // Indeterminate loader has theme background when color is enabled
         let mut indeterminate_buffer = Buffer::empty(area);
         ui_progress::ProgressBar {
             progress: Progress {

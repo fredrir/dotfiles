@@ -1,4 +1,3 @@
-//! A file as a fenced Markdown block under its workspace-relative path.
 
 use std::path::PathBuf;
 
@@ -10,7 +9,6 @@ use crate::siblings::slash_separated;
 #[serde(rename_all = "camelCase")]
 pub struct Params {
     pub path: PathBuf,
-    /// Workspace folder the header path is relative to.
     #[serde(default)]
     pub root: Option<PathBuf>,
     pub text: String,

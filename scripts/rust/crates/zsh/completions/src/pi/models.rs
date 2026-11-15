@@ -12,7 +12,6 @@ use crate::pi::spec::Pi;
 use crate::process;
 
 const LIST_TIMEOUT: Duration = Duration::from_secs(15);
-// Levels a model only supports when its catalog entry maps them explicitly.
 const EXPLICIT_LEVELS: [&str; 2] = ["xhigh", "max"];
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -21,7 +20,6 @@ pub struct Model {
     pub id: String,
     pub name: String,
     pub reasoning: bool,
-    // Explicit per-level mapping from the catalog; a `None` value marks an unsupported level.
     pub levels: Option<HashMap<String, Option<String>>>,
 }
 
@@ -70,7 +68,6 @@ impl Source for ModelsSource<'_> {
         "pi-models".into()
     }
 
-    // Which models are listed depends on the catalog, custom models, and stored credentials.
     fn stamp(&self, _ctx: &Context) -> String {
         [
             self.binary.clone(),
@@ -126,7 +123,6 @@ pub fn load(ctx: &Context, pi: &Pi) -> Vec<Model> {
         .unwrap_or_default()
 }
 
-// Rows of `pi --list-models`: provider, model, and whether it thinks when that column exists.
 pub fn parse_list(text: &str) -> Vec<(String, String, Option<bool>)> {
     let mut lines = text.lines().filter(|line| !line.trim().is_empty());
     let Some(header) = lines.next() else {

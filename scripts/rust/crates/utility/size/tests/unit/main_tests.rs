@@ -265,7 +265,6 @@ fn a_file_with_two_names_counts_once() {
         ..logical()
     };
     let (total, _) = walk_and_dedupe(&options, root.path());
-    // 6 for the linked file, counted once, and 3 for the other.
     assert_eq!(total.bytes, 6 + 3);
 }
 
@@ -287,8 +286,6 @@ fn the_lowest_path_is_the_one_that_counts() {
         };
         assert_eq!(bytes("apples/one.txt"), 6);
         assert_eq!(bytes("bananas/two.txt"), 0);
-        // The directory the repeat sat in loses the bytes with it, so the
-        // rows still agree with the total.
         assert_eq!(bytes("apples"), 6);
         assert_eq!(bytes("bananas"), 0);
     }
@@ -331,7 +328,6 @@ fn ignored_entries_leave_the_totals_as_well_as_the_rows() {
         ..logical()
     };
     let walked = walk_directory(&options, root.path(), Path::new(""), 0);
-    // assets/a.bin is 2500 of the tree's bytes, and goes with it.
     assert_eq!(walked.measure.bytes, 14 + 7 + 100);
     assert!(!walked.rows.iter().any(|row| row.name == "assets"));
 }
@@ -361,8 +357,6 @@ fn a_pattern_with_a_slash_matches_the_relative_path() {
     let walked = walk_directory(&by_path, root.path(), Path::new(""), 0);
     assert_eq!(walked.measure.bytes, 14 + 7 + 100);
 
-    // The same text as a bare name matches nothing, since no entry is
-    // called "assets/a.bin".
     let by_name = Options {
         display_depth: usize::MAX,
         ignore: Ignore::new(&["a.bin".to_string()]),
@@ -379,7 +373,6 @@ fn extension_colours_come_from_the_table() {
         palette.color(&row("main.rs", "file"), "main.rs"),
         Some("rust")
     );
-    // The table's case should not decide whether a file matches.
     assert_eq!(
         palette.color(&row("README.md", "file"), "readme.md"),
         Some("doc")

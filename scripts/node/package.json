@@ -10,7 +10,7 @@
     "lint": "oxlint && bun check",
     "build": "bun run --cwd packages/dot-code build && bun run --cwd packages/dotfmt build",
     "deploy": "bun run --cwd packages/dot-code deploy && bun run --cwd packages/dotfmt deploy",
-    "format": "prettier -w . && dotfmt -l md -l json ."
+    "format": "dotfmt ."
   },
   "devDependencies": {
     "@ianvs/prettier-plugin-sort-imports": "^4.7.1",

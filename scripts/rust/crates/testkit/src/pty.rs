@@ -18,8 +18,6 @@ pub fn open_pty(rows: u16, cols: u16) -> (File, File, libc::termios) {
     let state = terminal_state(&pair.slave);
     let flags = OFlag::from_bits_retain(fcntl(&pair.master, FcntlArg::F_GETFL).unwrap());
     fcntl(&pair.master, FcntlArg::F_SETFL(flags | OFlag::O_NONBLOCK)).unwrap();
-    // A child inheriting the master keeps its own terminal alive, so closing
-    // the parent's copy would never hang the pty up.
     fcntl(&pair.master, FcntlArg::F_SETFD(FdFlag::FD_CLOEXEC)).unwrap();
     (File::from(pair.master), File::from(pair.slave), state)
 }
@@ -84,8 +82,6 @@ pub fn stdio(slave: &File) -> (Stdio, Stdio, Stdio) {
 #[allow(unsafe_code)]
 pub fn take_controlling_terminal(command: &mut Command) {
     // SAFETY: The child only calls setsid, ioctl and last_os_error between fork
-    // and exec. No locks, allocation or borrowed parent resources are involved;
-    // Command has already installed the child's stdin at descriptor 0.
     unsafe {
         command.pre_exec(|| {
             if libc::setsid() < 0 || libc::ioctl(0, libc::TIOCSCTTY as _, 0) < 0 {

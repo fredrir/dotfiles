@@ -3,7 +3,6 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
 use serde::{Deserialize, Serialize};
 
-// Forwards are ssh-owned, so skipping ssh stops the two daemons re-exporting each other's imports
 const LOOP_GUARD: &str = "ssh";
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -66,7 +65,6 @@ pub struct Service {
     pub target: SocketAddr,
 }
 
-// Prefer IPv4; only a port listening on IPv6 alone is reached over ::1
 pub fn services(listeners: &[Listener]) -> Vec<Service> {
     listeners
         .iter()

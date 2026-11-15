@@ -104,8 +104,6 @@ fn write_profile(root: &Path, profile: &Profile) -> Result<(), String> {
     let mut values = profile.values.iter().collect::<Vec<_>>();
     values.sort_by_key(|(path, _)| (controls::order(path), *path));
     let mut errors = Vec::new();
-    // Governors precede EPP during both application and restoration: a governor
-    // change may itself change EPP, so reverse-order rollback is incorrect.
     for (path, value) in values {
         match controls::read(root, path) {
             Ok(actual) if &actual == value => {}
@@ -128,7 +126,6 @@ fn write_profile(root: &Path, profile: &Profile) -> Result<(), String> {
 }
 
 impl Guard {
-    /// The caller holds the machine's measurement lock for this guard's lifetime.
     pub fn begin(root: &Path, controls: Vec<Control>) -> Result<Self, String> {
         let expected = controls::original_profile(&controls);
         validate_profile(&controls, &expected)?;

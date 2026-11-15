@@ -1,4 +1,3 @@
-//! Adopt and release tracked configuration with rollback on failure.
 use crate::artifacts::packages;
 use crate::config::{Configuration, never_fold};
 use crate::context::Context;

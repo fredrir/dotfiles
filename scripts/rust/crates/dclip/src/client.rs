@@ -97,7 +97,6 @@ fn attempt(
 ) -> Option<Ready> {
     let address = endpoint::dial(peer, route);
     let mut tcp = hostkit::socket::connect(None, address, left(budget)?).ok()?;
-    // A local relay accepts whether or not the peer is up, so only a direct answer earns more time.
     let deadline = if address.ip().is_loopback() {
         budget
     } else {

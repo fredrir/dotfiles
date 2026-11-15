@@ -73,8 +73,6 @@ impl App {
         }
     }
 
-    /// Whether older commits are still streaming in, so the commit list does
-    /// not yet reach the end of the history.
     pub(super) fn history_incomplete(&self) -> bool {
         self.view.workspace == Workspace::History
             && self.history_commit.is_none()
@@ -84,7 +82,6 @@ impl App {
                 .is_some_and(|stream| !stream.is_finished())
     }
 
-    /// Selects the oldest commit once the remaining history has streamed in.
     fn finish_history_end(&mut self) {
         if !self.history_end {
             return;

@@ -31,7 +31,6 @@ pub struct Params {
     pub targets: Vec<Target>,
 }
 
-/// `text` replaces the selection, or for a cursor the last `before` and first `after` UTF-16 units around it.
 #[derive(Debug, PartialEq, Eq, Serialize)]
 pub struct Replacement {
     pub text: String,
@@ -39,7 +38,6 @@ pub struct Replacement {
     pub after: usize,
 }
 
-/// Words behind the last transform's results, so `someThing` lowered to `something` comes back as `SomeThing`.
 #[derive(Debug, Default)]
 pub struct Memory {
     words: HashMap<String, String>,
@@ -83,7 +81,6 @@ impl Converter<'_> {
         }
     }
 
-    /// Converts the word touching the cursor, or its whole line when there is none.
     fn around_cursor(&mut self, before: &str, after: &str) -> Replacement {
         let mut start = before.trim_end_matches(is_word).len();
         let mut end = after.len() - after.trim_start_matches(is_word).len();
@@ -99,7 +96,6 @@ impl Converter<'_> {
         }
     }
 
-    /// Converts the name up to its first extension; a leading dot is part of the name.
     fn file_name(&mut self, name: &str) -> String {
         let dot = name
             .char_indices()
@@ -110,7 +106,6 @@ impl Converter<'_> {
         format!("{}{extensions}", self.convert(stem))
     }
 
-    /// Line breaks and punctuation other than `_`, `-` and whitespace stay in place.
     fn convert(&mut self, text: &str) -> String {
         phrases(text)
             .map(|(phrase, run)| {

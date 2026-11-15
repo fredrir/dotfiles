@@ -157,7 +157,6 @@ fn render(text: &str, shell: &str, terminal: &str) -> String {
 pub(super) fn output_file(context: &Context) -> Result<Output, String> {
     let path = context.root.join("README.md");
     let previous = super::plan::read(&path)?;
-    // Check markers before starting external collection.
     super::markdown::replace_block(&previous, "fastfetch", "")?;
     let result = output(
         context

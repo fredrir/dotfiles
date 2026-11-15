@@ -17,12 +17,10 @@ pub fn broker() -> Result<PathBuf, String> {
     Ok(state()?.join("broker.sock"))
 }
 
-// Macie's end of the forward to archie's daemon
 pub fn peer() -> Result<PathBuf, String> {
     Ok(state()?.join("archie.sock"))
 }
 
-// Silent references to refill after a sleep; never values
 pub fn known() -> Result<PathBuf, String> {
     Ok(state()?.join("known.json"))
 }
@@ -37,7 +35,6 @@ pub fn client() -> Result<PathBuf, String> {
     Ok(runtime().join(SOCKET_NAME))
 }
 
-// Archie's end of the tunnel to macie's broker
 pub fn tunnel() -> PathBuf {
     runtime().join(TUNNEL_NAME)
 }

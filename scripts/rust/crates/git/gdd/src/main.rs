@@ -63,7 +63,6 @@ fn discard(cli: Cli) -> Result<ExitCode, String> {
         program: PROGRAM,
         style: Style::for_stdout(),
         rows: if cli.all { usize::MAX } else { ROWS },
-        // A terminal too narrow to hold a row is not worth laying out for.
         width: workstation::terminal_width()
             .filter(|width| *width >= 40)
             .unwrap_or(WIDTH),
@@ -73,7 +72,6 @@ fn discard(cli: Cli) -> Result<ExitCode, String> {
     if cli.dry_run {
         return Ok(ExitCode::SUCCESS);
     }
-    // A plan of nothing but nested repositories has nothing to do.
     if survey.with(Fate::Keep).count() == survey.entries.len() {
         println!("{PROGRAM}: nothing to discard");
         return Ok(ExitCode::SUCCESS);
@@ -85,7 +83,6 @@ fn discard(cli: Cli) -> Result<ExitCode, String> {
                 println!("{PROGRAM}: cancelled");
                 return Ok(ExitCode::SUCCESS);
             }
-            // The answers ran out; leave the prompt's line and stop.
             None => {
                 println!();
                 return Ok(ExitCode::FAILURE);

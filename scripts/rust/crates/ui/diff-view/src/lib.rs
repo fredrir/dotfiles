@@ -198,7 +198,6 @@ impl ViewState {
         self.layout
     }
 
-    /// Call on resize and before input/render; adapts rows without changing the requested mode.
     pub fn fit_width(&mut self, document: &DiffDocument, width: u16, height: u16) {
         self.narrow = width < 44;
         self.settle(document, height);

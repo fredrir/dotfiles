@@ -97,7 +97,6 @@ fn run(cli: &Cli) -> Result<bool, String> {
         return Ok(true);
     }
 
-    // Display in path order; delete in the walk's post-order below.
     let mut listed: Vec<&PathBuf> = empty.iter().collect();
     listed.sort();
     let rows: Vec<Row> = listed
@@ -114,8 +113,6 @@ fn run(cli: &Cli) -> Result<bool, String> {
         Decision::Proceed => {}
     }
 
-    // Post-order from the walk, so a directory is only reached once the
-    // directories inside it are already gone.
     let failures = run.apply(&empty, |path| {
         fs::remove_dir(path).map_err(|error| format!("{}: {error}", path.display()))
     });

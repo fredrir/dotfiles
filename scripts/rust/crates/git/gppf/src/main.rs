@@ -37,15 +37,10 @@ fn main() -> ExitCode {
 }
 
 fn publish(message: &str) -> Result<ExitCode, String> {
-    // `:/` is the pathspec for the working tree's top, so everything is
-    // staged from the repository root no matter which subdirectory this runs
-    // in — and outside a repository, git still gets to say so itself.
     let added = gitkit::git(&["add", ":/"])?;
     if added != 0 {
         return Ok(workstation::exit_code(added));
     }
-    // Only now: staging is what git had to be in the repository to do, so a
-    // repository that isn't there has already reported itself.
     if Repo::here()?.index_matches_head()? {
         return Ok(workstation::fail(PROGRAM, "nothing to commit"));
     }

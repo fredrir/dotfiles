@@ -63,7 +63,7 @@ def test_save_creates_note_with_frontmatter(tmp_path, monkeypatch):
     assert "status: inbox" in text
     assert "obsidianUIMode: preview" in text
     assert "cssclasses: transcript" in text
-    assert "### 16:32 — fix it" in text
+    assert "### 16:32 fix it" in text
 
 
 def test_filename_conflicts_get_suffix(tmp_path, monkeypatch):

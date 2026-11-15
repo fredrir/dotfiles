@@ -27,7 +27,6 @@ fn main() {
     let mut cached = Vec::new();
     let mut rebuilt = Vec::new();
     for sample in 0..7 {
-        // Alternate order to reduce systematic warm-cache bias.
         let mut run = |cached_first| {
             if cached_first {
                 let (duration, checksum) = timed(|| queries(&index));

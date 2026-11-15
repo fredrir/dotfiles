@@ -105,7 +105,6 @@ fn shared_atomic_writes_refuse_symlinks_and_preserve_modes_and_noop_mtime() {
         fs::metadata(&target).unwrap().permissions().mode() & 0o777,
         0o600
     );
-    // A sparse multi-gigabyte existing file must not be read into memory to replace three bytes.
     fs::OpenOptions::new()
         .write(true)
         .open(&target)

@@ -5,7 +5,6 @@ use crate::context::Context;
 use crate::node::npmrc::Npmrc;
 use crate::node::registry::{self, Hit};
 
-// npm packages tagged the way the pi.dev gallery finds them, most downloaded first.
 pub struct Gallery;
 
 impl Source for Gallery {

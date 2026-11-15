@@ -22,9 +22,6 @@ struct Item {
     item_start: usize,
     item_end: usize,
     text: String,
-    /// Comments that stay at this item's slot even when the item moves or is removed:
-    /// the comments of a removed import, and a comment block separated from its import
-    /// by a blank line.
     orphan: String,
     lead_blank: bool,
     trail_blank: bool,
@@ -75,10 +72,6 @@ pub(crate) fn plan<'a, 'p>(context: &Context<'a, 'p>, changes: &[ImportChange]) 
     plan
 }
 
-/// The ordering and partitioning options shared with `sort_imports`.
-///
-/// `Config::sort_imports_options` builds the same set for the formatter; it is private to
-/// `config`, so the values are assembled here from the same fields and tsconfig aliases.
 fn sort_options(context: &Context<'_, '_>) -> SortImportsOptions {
     let config = context.config;
     let mut options = SortImportsOptions {
@@ -106,10 +99,6 @@ fn sort_options(context: &Context<'_, '_>) -> SortImportsOptions {
     options
 }
 
-/// Group the declarations of one import run into the chunks that are sorted separately.
-///
-/// Mirrors `sort_imports`: blank lines partition when `import_partition_by_newline` is set,
-/// comment-only lines partition when `import_partition_by_comment` is set.
 fn partition<'a>(
     context: &Context<'a, '_>,
     options: &SortImportsOptions,
@@ -191,8 +180,6 @@ fn organize_run<'a, 'p>(
             || context.text[decl_start..decl_end].to_owned(),
             |change| change.edit.new_text.clone(),
         );
-        // A rewritten import that is no longer an `import` statement is a module marker
-        // (`export {};`); it keeps its slot instead of being sorted as an import.
         let marker = change
             .is_some_and(|change| !change.delete && !rewritten.trim_start().starts_with("import"));
         let specifiers = declaration.specifiers.as_deref();
@@ -200,13 +187,10 @@ fn organize_run<'a, 'p>(
         let side_effect = change.map_or(specifiers.is_empty(), |_| {
             rewritten.trim_start().starts_with("import \"")
         });
-        // A rewritten import that lost every specifier behaves like a side-effect import.
         let specifiers = if side_effect { &[][..] } else { specifiers };
         let type_import =
             declaration.import_kind.is_type() || rewritten.trim_start().starts_with("import type");
         let blank_after = has_blank_after(leading);
-        // A comment block separated from its declaration by a blank line is a section
-        // marker: it stays where it was written while the imports around it are sorted.
         let detached = !deleted && blank_after;
         let mut item = Item {
             decl_start,
@@ -316,7 +300,6 @@ fn organize_run<'a, 'p>(
     Some((Edit::replace(start, end, output), covered))
 }
 
-/// The comments of a deleted import, which stay in the file even though the statement goes away.
 fn deleted_comments(leading: &str, trailing: &str) -> String {
     let leading = leading.trim();
     let trailing = trailing.trim();
@@ -327,7 +310,6 @@ fn deleted_comments(leading: &str, trailing: &str) -> String {
     }
 }
 
-/// Whether a blank line separates the last leading comment from its declaration.
 fn has_blank_after(leading: &str) -> bool {
     if leading.trim().is_empty() {
         return false;
@@ -351,8 +333,6 @@ fn compare(left: &Item, right: &Item, options: &SortImportsOptions) -> Ordering 
     })
 }
 
-/// Natural ordering, matching the `natord::compare` oxc uses to sort import sources:
-/// runs of digits compare by value, everything else by character.
 fn natural_cmp(left: &str, right: &str) -> Ordering {
     let (left, right) = (left.as_bytes(), right.as_bytes());
     let (mut index, mut other) = (0, 0);
@@ -369,7 +349,6 @@ fn natural_cmp(left: &str, right: &str) -> Ordering {
             let run = &left[left_start..index];
             let other_run = &right[right_start..other];
             let ordering = if run[0] == b'0' || other_run[0] == b'0' {
-                // Left-aligned matching, like `015` < `12`.
                 run.cmp(other_run)
                     .then_with(|| run.len().cmp(&other_run.len()))
             } else {
@@ -398,8 +377,6 @@ fn render(
     order: &[usize],
     options: &SortImportsOptions,
 ) -> String {
-    // Comments that stay at their slot: the import that occupied the slot may move or
-    // disappear, the comment does not.
     let mut anchored: Vec<Vec<usize>> = vec![Vec::new(); order.len() + 1];
     for (index, item) in items.iter().enumerate() {
         if item.orphan.is_empty() {
@@ -467,14 +444,12 @@ fn render(
     output
 }
 
-/// The block written before the current one, used to choose the separator.
 #[derive(Clone, Copy)]
 enum Last {
     Item { slot: usize, group: usize },
     Orphan(usize),
 }
 
-/// Everything that survives when every import of a run is removed: only their comments.
 fn residues(items: &[Item]) -> String {
     let mut output = String::new();
     let mut written = false;
@@ -505,7 +480,6 @@ impl Groups {
                 match entry {
                     GroupEntry::Predefined(name) => predefined.push((name.clone(), index)),
                     GroupEntry::Unknown => unknown = Some(index),
-                    // `import_groups` cannot define custom groups, so `Custom` never resolves.
                     GroupEntry::Custom(_) => {}
                 }
             }
@@ -648,7 +622,6 @@ fn is_builtin(source: &str) -> bool {
     NODE_BUILTINS.binary_search(&name).is_ok()
 }
 
-/// Node's core modules that resolve without the `node:` prefix.
 const NODE_BUILTINS: &[&str] = &[
     "assert",
     "async_hooks",

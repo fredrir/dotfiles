@@ -1,5 +1,3 @@
-//! Read-only workstation diagnostics. Independent probes run concurrently;
-//! rendering always follows the same section order.
 use crate::config::{Configuration, blocks, profiles};
 use crate::context::Context;
 use crate::event::{Event, VecSink};
@@ -18,7 +16,6 @@ pub mod report;
 #[derive(Debug, ClapArgs)]
 pub struct Args {
     pub profile: Option<String>,
-    /// Include optional packages and list every detail
     #[arg(long = "all")]
     pub show_all: bool,
 }
@@ -142,7 +139,6 @@ pub fn run(args: Args, context: &Context) -> Result<ExitCode, String> {
     })
 }
 
-/// The profile names its platform first; the host platform and PATH are fallbacks.
 fn default_manager(profile: &str, platform: &str, probes: &Probes<'_>) -> Option<Manager> {
     Manager::for_platform(profile.split('/').next().unwrap_or_default())
         .or_else(|| Manager::for_platform(platform))
@@ -282,7 +278,6 @@ fn environment_rows(
             .env("XDG_DATA_HOME")
             .map(PathBuf::from)
             .unwrap_or_else(|| context.home.join(".local/share"));
-        // setup.sh installs into ~/dotfiles/.uv; an explicit UV_TOOL_DIR is honored too.
         let uv_dirs = [
             context.home.join("dotfiles/.uv"),
             context
@@ -444,7 +439,6 @@ fn requirement_rows(
         } else {
             package
         };
-        // Later blocks refine earlier ones: platform groups rename shared packages.
         let previous = requirements.remove(&(kind.to_string(), name.to_string()));
         requirements.insert(
             (kind.to_string(), name.to_string()),
@@ -788,7 +782,6 @@ fn package_rows(
     let mut cached = BTreeMap::<&str, Result<BTreeSet<String>, String>>::new();
     let mut skipped = BTreeSet::new();
     for (label, manager, wanted) in sources {
-        // AUR packages show up in pacman's database like any other.
         let inventory = if manager == Manager::Brew {
             "brew"
         } else {
@@ -848,7 +841,6 @@ fn package_rows(
     Ok(rows)
 }
 
-/// Brew lists versioned formulae like `python@3.14` for a Brewfile entry `python`.
 fn inventory_has(installed: &BTreeSet<String>, name: &str, manager: Manager) -> bool {
     installed.contains(name)
         || manager == Manager::Brew

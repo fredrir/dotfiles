@@ -261,8 +261,6 @@ fn inspect_buffer(
     }
 }
 
-/// Runs one job and contains a panic so it becomes a diagnostic for that file
-/// instead of aborting the whole run.
 fn guarded<T>(path: &Path, work: impl FnOnce() -> Result<T, Diagnostic>) -> Result<T, Diagnostic> {
     let result = catch_unwind(AssertUnwindSafe(work)).unwrap_or_else(|_| Err(worker_panic()));
     result.map_err(|error| attach_path(error, path))

@@ -46,9 +46,6 @@ pub fn detect_code_removal(
     (before_signature != after_signature).then_some(removal)
 }
 
-/// Rewrites string literals through the Tailwind sorter so the removal guard
-/// compares class lists after the same reordering, deduplication and merging
-/// that formatting applies. Non-class strings are left untouched.
 fn normalize_class_strings(
     source: &str,
     source_type: SourceType,

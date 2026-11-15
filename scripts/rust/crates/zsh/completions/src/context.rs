@@ -9,10 +9,8 @@ pub struct Context {
     pub cwd: PathBuf,
     pub home: PathBuf,
     pub now: SystemTime,
-    // Refreshes run in the foreground instead of in a detached process.
     pub foreground: bool,
     pub offline: bool,
-    // The initial picker frame must not wait for package registry requests.
     pub cached_packages: bool,
     vars: BTreeMap<String, String>,
 }
@@ -46,7 +44,6 @@ impl Context {
         }
     }
 
-    // Offline, in the foreground, with HOME and the cache inside `home`.
     #[cfg(test)]
     pub fn testing(home: &Path, cwd: &Path, vars: &[(&str, &str)]) -> Context {
         let mut all: BTreeMap<String, String> = [
@@ -126,7 +123,6 @@ pub fn is_executable(path: &Path) -> bool {
     fs::metadata(path).is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
 }
 
-// Changes whenever the file is replaced or rewritten, without reading it.
 pub fn fingerprint(path: &Path) -> String {
     let resolved = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     match fs::metadata(&resolved) {

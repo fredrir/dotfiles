@@ -264,7 +264,6 @@ fn report_conflicts(planner: &Planner<'_>, asked: bool, events: &dyn EventSink) 
     format!("{total} unmanaged path{plural} kept")
 }
 
-/// Only paths owned by this user, below home, may be discarded for a link.
 fn replaceable(context: &Context, path: &Path) -> bool {
     path.starts_with(&context.home) && path != context.home
 }
@@ -394,7 +393,6 @@ fn collect_desired(
         .map_err(|error| format!("read {}: {error}", source.display()))?;
     let is_directory = metadata.is_dir() && !metadata.file_type().is_symlink();
     let Some(destination) = scan.configuration.map_destination(full) else {
-        // Undeclared, but a descendant may be declared: descend without recording this node.
         if is_directory && scan.configuration.has_target_under(full) {
             collect_children(scan, package, relative, source, full, desired)?;
         }
@@ -493,7 +491,6 @@ impl Planner<'_> {
             .map_err(|error| format!("read {}: {error}", source.display()))?;
         let is_directory = metadata.is_dir() && !metadata.file_type().is_symlink();
         let Some(destination) = self.configuration.map_destination(full) else {
-            // Undeclared, but a descendant may be declared: descend without linking this node.
             if is_directory && self.configuration.has_target_under(full) {
                 self.walk_children(package, relative, source, full)?;
             }

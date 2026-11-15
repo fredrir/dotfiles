@@ -13,7 +13,6 @@ pub(super) const BUILD_TIMEOUT: Duration = Duration::from_secs(20 * 60);
 
 pub struct Options {
     pub languages: Vec<Language>,
-    /// `uv sync` of the project venv; command installation does not need it.
     pub venv: bool,
     pub rebuild: bool,
 }
@@ -27,7 +26,6 @@ impl Options {
         }
     }
 
-    /// Compiled binaries only: no interpreter, no project venv.
     pub fn native() -> Self {
         Self {
             languages: vec![Language::Rust, Language::Go],
@@ -63,9 +61,6 @@ pub fn binary_dir(context: &Context) -> PathBuf {
     context.root.join(".bin")
 }
 
-/// Builds every stale language in parallel, then installs all of their binaries
-/// and staleness stamps in one transaction: either this machine has the whole
-/// new toolchain or it still has the whole old one.
 pub fn ensure(
     context: &Context,
     options: &Options,
@@ -112,8 +107,6 @@ pub fn ensure(
     Ok(report)
 }
 
-/// Completions describe the installed commands, so they are rewritten whenever
-/// those change and whenever the cache they live in has gone missing.
 pub fn completions_current(context: &Context) -> bool {
     completions_dir(context).is_dir()
 }
@@ -158,8 +151,6 @@ fn is_executable(path: &Path) -> bool {
     path.is_file()
 }
 
-/// A missing Rust or Python toolchain is fatal; Go is newer than most of the
-/// machines this runs on, so its absence only costs the Go commands.
 fn missing_driver(language: Language) -> Result<(), String> {
     if language == Language::Go {
         eprintln!("dotfile: go is not on PATH; skipping {}", language.source());
@@ -172,7 +163,6 @@ fn missing_driver(language: Language) -> Result<(), String> {
     ))
 }
 
-/// Where each binary was built, by name.
 type Built = BTreeMap<String, PathBuf>;
 type Artifacts = BTreeMap<Language, Built>;
 
@@ -211,7 +201,6 @@ fn build_all(
             Ok(artifacts) => {
                 built.insert(language, artifacts);
             }
-            // Only Rust builds dotfile itself; the rest can wait for a sync that can build them, e.g. online.
             Err(error) if language != Language::Rust && !crate::cancel::requested() => {
                 events.emit(Event::Warning {
                     message: format!("{language}: {error}; kept the installed commands"),
@@ -249,7 +238,6 @@ fn build(
         .collect())
 }
 
-/// One Cargo invocation per profile, side by side: fat-LTO links overlap the rest of the build.
 fn build_rust(context: &Context, crates: &[Crate]) -> Result<Built, String> {
     let workspace = context.root.join("scripts/rust");
     let mut profiles: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
@@ -315,8 +303,6 @@ fn build_go(context: &Context, output: &Path) -> Result<PathBuf, String> {
     Ok(output.to_path_buf())
 }
 
-/// `uv tool install` writes launchers with absolute interpreter paths, so they
-/// are built in a staging directory and moved into `.bin` with everything else.
 fn build_python(context: &Context, options: &Options, output: &Path) -> Result<PathBuf, String> {
     let project = context.root.join("scripts/python");
     if options.venv {
@@ -444,7 +430,6 @@ fn install(
     Ok(report)
 }
 
-/// Binaries and entry points this repository used to install.
 const RETIRED: [&str; 15] = [
     "doc-keybinds",
     "sysinfo-collect",

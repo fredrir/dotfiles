@@ -15,7 +15,6 @@ pub enum Event {
     Ended(String),
 }
 
-// The peer's watcher exits on stdin EOF: when this child dies or the link drops
 pub struct Stream {
     child: Child,
 }

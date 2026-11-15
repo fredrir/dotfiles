@@ -94,7 +94,6 @@ pub fn bind(socket: &Path) -> Result<UnixListener, String> {
     Ok(listener)
 }
 
-// An orphaned ssh would keep the peer's socket pointing at a dead broker
 fn stop_on_signal(tunnel: Arc<AtomicU32>, socket: PathBuf) -> Result<(), String> {
     let mut signals =
         Signals::new([SIGHUP, SIGINT, SIGTERM]).map_err(|error| format!("signals: {error}"))?;
@@ -126,7 +125,6 @@ fn watch(broker: &Mutex<Broker>) {
     }
 }
 
-// Holds the broker so no prompted fetch signs out mid-refill
 fn refill(broker: &Mutex<Broker>) -> Result<(usize, usize), String> {
     let mut broker = broker.lock().map_err(|_| POISONED)?;
     let missing = broker.missing();
@@ -177,7 +175,6 @@ fn serve(
         }
     };
     protocol::send(stream, &response)?;
-    // Rides the 1Password session the fetch just unlocked, so it costs no prompt
     if refill_due {
         refill(broker)?;
     }
@@ -208,7 +205,6 @@ fn read(
     Ok((response, refill_due))
 }
 
-// Archie's own reload clears archie before it reaches here
 fn reload(origin: Origin, broker: &Mutex<Broker>, reverse: &Path) -> Response {
     forget(broker);
     eprintln!("op-bridge: {} reload: cache cleared", origin.name());

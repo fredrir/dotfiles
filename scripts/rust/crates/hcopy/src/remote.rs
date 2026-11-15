@@ -129,7 +129,6 @@ impl Peer {
         self.load_with(target, false, Peer::fetch)
     }
 
-    // The nearby listings ride along in the same round trip and only warm the cache.
     pub fn list_and_warm(&self, target: &Target, nearby: &[Target]) -> Result<Listing, String> {
         let scripts: Vec<String> = std::iter::once(target).chain(nearby).map(script).collect();
         let mut replies = self.ask(&scripts)?.into_iter();
@@ -286,7 +285,6 @@ impl Peer {
         parse_reply(&self.host, &reply)
     }
 
-    // A shell that was already open may have died since; it is replaced once.
     fn ask(&self, scripts: &[String]) -> Result<Vec<Vec<u8>>, String> {
         let mut slot = lock(&self.shell);
         loop {

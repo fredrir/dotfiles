@@ -3,11 +3,8 @@ use crate::help::{Flag, Help};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Line {
     pub words: Vec<String>,
-    // Index of the word under the cursor.
     pub current: usize,
-    // The current word up to the cursor.
     pub prefix: String,
-    // The whole command line left and right of the cursor, when the shell passed it.
     pub buffer: Option<(String, String)>,
 }
 
@@ -21,7 +18,6 @@ pub struct Scan<'a> {
 }
 
 impl Line {
-    // `current` counts from one, as `$CURRENT` does in zsh.
     pub fn new(mut words: Vec<String>, current: usize, prefix: Option<String>) -> Line {
         if words.is_empty() {
             words.push(String::new());
@@ -64,7 +60,6 @@ impl Line {
         })
     }
 
-    // The value of `--flag value` or `--flag=value` anywhere on the line.
     pub fn flag_value(&self, names: &[&str]) -> Option<&str> {
         for (index, word) in self.words.iter().enumerate() {
             if index == self.current {
@@ -87,7 +82,6 @@ pub fn scan<'a>(words: &'a [String], helps: &[&'a Help]) -> Scan<'a> {
     scan_words(words, helps, false)
 }
 
-// Top-level flags stop applying once a subcommand is reached.
 pub fn scan_command<'a>(words: &'a [String], helps: &[&'a Help]) -> Scan<'a> {
     scan_words(words, helps, true)
 }

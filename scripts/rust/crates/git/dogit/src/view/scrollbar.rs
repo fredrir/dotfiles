@@ -164,7 +164,6 @@ impl Scrollbar {
             Role::Border
         });
         for y in self.thumb.y..self.thumb.bottom() {
-            // Clear a wide glyph that crosses the thumb column so it cannot hide the overlay.
             if self.thumb.x > buffer.area.x {
                 let previous = &mut buffer[(self.thumb.x - 1, y)];
                 if previous.symbol().width() > 1 {

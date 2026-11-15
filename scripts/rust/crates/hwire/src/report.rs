@@ -25,8 +25,6 @@ impl Run {
     }
 
     pub fn render(&self, style: &Style, this: &str, peer: &str) -> String {
-        // With a route there are two addresses worth naming; without one the
-        // peer above is already the address, and repeating it says nothing.
         let path = match &self.from {
             Some(from) => format!("{}  {from} → {}", self.label(), self.to),
             None => self.label().to_string(),

@@ -373,9 +373,6 @@ impl SettingsStore {
         changed
     }
 
-    /// Replaces the pushed configuration. Clients that send `workspace/didChangeConfiguration`
-    /// push a full snapshot, so omitted keys fall back to their defaults instead of keeping
-    /// values from an older snapshot.
     pub fn apply_default(&self, value: &Value) -> bool {
         let mut settings = Settings::default();
         settings.apply(value);
@@ -467,8 +464,6 @@ fn is_empty_object(value: &Value) -> bool {
     value.as_object().is_some_and(serde_json::Map::is_empty)
 }
 
-/// Generated settings trees spell "inherit from the dotfile" as `null`, so a tree with
-/// nothing but nulls is not a configured format overlay.
 fn without_nulls(value: Value) -> Option<Value> {
     match value {
         Value::Null => None,

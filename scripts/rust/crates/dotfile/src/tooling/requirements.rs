@@ -40,7 +40,6 @@ pub fn secret_tools(context: &Context) -> Result<(), String> {
     ensure(context, &SECRET_TOOLS)
 }
 
-/// Offers to install anything missing; a declined or impossible install is not fatal.
 pub fn ensure(context: &Context, tools: &[&str]) -> Result<(), String> {
     let missing: Vec<&str> = tools
         .iter()

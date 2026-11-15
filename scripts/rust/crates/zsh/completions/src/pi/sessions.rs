@@ -21,7 +21,6 @@ pub struct Session {
     pub modified: u64,
 }
 
-// The directory pi lists for this working directory, and whether it holds other projects too.
 pub fn directory(ctx: &Context, pi: &Pi, flag: Option<&str>) -> (PathBuf, bool) {
     let custom = flag
         .map(|dir| ctx.expand(dir))
@@ -57,7 +56,6 @@ pub fn default_directory(agent_dir: &Path, cwd: &Path) -> PathBuf {
     agent_dir.join("sessions").join(format!("--{encoded}--"))
 }
 
-// Sessions for this working directory, newest first.
 pub fn list(ctx: &Context, dir: &Path, filter_cwd: bool) -> Vec<Session> {
     let key = format!("pi-sessions-{}", dir.display());
     let mut known: HashMap<String, (String, Session)> = cache::peek(ctx, &key).unwrap_or_default();

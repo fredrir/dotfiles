@@ -65,7 +65,6 @@ fn config(highlight: Highlight) -> Config<'static> {
     } else {
         StyleComponent::Plain
     };
-    // bat wraps only decorated output, and only on a terminal.
     let wrapping_mode = if highlight.number && io::stdout().is_terminal() {
         WrappingMode::Character
     } else {
@@ -105,7 +104,6 @@ fn theme_options() -> ThemeOptions {
     }
 }
 
-// The input, and whether it may stream: then every line is flushed as it comes.
 fn open(file: &Path) -> io::Result<(Input<'static>, bool)> {
     if file.as_os_str() == STDIN {
         let stdin = File::from(io::stdin().as_fd().try_clone_to_owned()?);
@@ -135,7 +133,6 @@ fn stopped(error: io::Error, status: ExitCode) -> Result<ExitCode, String> {
     }
 }
 
-// Adds swatches to bat's output one line at a time as it is written.
 struct Swatched<W: Write> {
     annotator: Annotator,
     output: BufWriter<W>,
@@ -177,7 +174,6 @@ impl<W: Write> Swatched<W> {
 }
 
 impl<W: Write> Write for Swatched<W> {
-    // bat only needs the kind to stop; the full error is kept for the report.
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         match self.swatch(bytes) {
             Ok(()) => Ok(bytes.len()),

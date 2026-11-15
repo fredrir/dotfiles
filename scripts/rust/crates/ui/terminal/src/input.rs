@@ -1,6 +1,5 @@
 use crossterm::event::Event;
 
-/// The outcome of waiting on the terminal for a single event.
 #[derive(Debug)]
 pub enum Waited {
     Event(Event),
@@ -34,42 +33,20 @@ mod imp {
         Device(File),
     }
 
-    /// Wakes an input wait when background work is ready. Notifications coalesce.
     #[derive(Clone)]
     pub struct InputWake(Arc<UnixStream>);
 
     impl InputWake {
         pub fn wake(&self) {
-            // A full socket already holds a notification; a closed one means
-            // the input owner has exited. Neither should block a worker.
             let _ = (&*self.0).write(&[1]);
         }
     }
 
-    /// Terminal input that notices its descriptor going away.
-    ///
-    /// crossterm polls the terminal for readability alone, and a pty whose
-    /// other end has closed stays readable forever at end of file. Its reader
-    /// answers that by reading zero bytes in an unbounded loop, so it never
-    /// returns and the caller never regains control to notice the hangup,
-    /// honour a signal, or exit.
-    ///
-    /// The wait is therefore ours, not crossterm's: we block on the descriptor
-    /// ourselves, so a hangup wakes us instead of stranding crossterm, and we
-    /// hand crossterm the descriptor only once we have established there are
-    /// bytes worth reading. An idle terminal never reaches it at all, which is
-    /// the case a hangup usually arrives in.
     pub struct Input {
         source: Source,
         wake_reader: UnixStream,
         waker: InputWake,
-        /// Whether crossterm may still be holding events it has already
-        /// parsed. It serves those from its own queue without touching the
-        /// descriptor, and one read can yield several.
         queued: Cell<bool>,
-        /// A resize arrives as SIGWINCH rather than as anything to read, so
-        /// crossterm only reports one when something else wakes it. Measuring
-        /// the terminal ourselves keeps resizes coming while it stays idle.
         measured: Cell<Option<(u16, u16)>>,
     }
 
@@ -83,9 +60,6 @@ mod imp {
             Self::primed(Source::Device(device))
         }
 
-        /// crossterm builds its reader on first use, which is slow enough that
-        /// a terminal closing during it would strand the very first wait. Get
-        /// that out of the way here, while the terminal is known to be alive.
         fn primed(source: Source) -> io::Result<Self> {
             let (wake_reader, wake_writer) = UnixStream::pair()?;
             wake_reader.set_nonblocking(true)?;
@@ -154,18 +128,14 @@ mod imp {
             Some(Event::Resize(size.0, size.1))
         }
 
-        /// Whether the terminal has gone away, answered without waiting.
         pub fn hung_up(&self) -> io::Result<bool> {
             let flags = self.revents(PollTimeout::ZERO, false)?;
             if flags.intersects(LOST) {
                 return Ok(true);
             }
-            // Readable with nothing to read is end of file, which not every
-            // platform bothers to flag as a hangup.
             Ok(flags.contains(PollFlags::POLLIN) && ioctl_fionread(self.descriptor())? == 0)
         }
 
-        /// Waits up to `timeout` for one event, a hangup, or nothing at all.
         pub fn wait(&self, timeout: Duration) -> io::Result<Waited> {
             let deadline = Instant::now() + timeout;
             loop {
@@ -203,8 +173,6 @@ mod imp {
                     self.queued.set(true);
                     return Ok(Waited::Event(event::read()?));
                 }
-                // Part of an escape sequence: crossterm holds the bytes until
-                // the rest of them turn up.
                 if deadline.saturating_duration_since(Instant::now()).is_zero() {
                     return Ok(Waited::Idle);
                 }

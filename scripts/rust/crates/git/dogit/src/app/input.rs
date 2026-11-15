@@ -125,8 +125,6 @@ impl App {
             && matches!(key.code, KeyCode::Up | KeyCode::Down)
         {
             let end = key.code == KeyCode::Down;
-            // While older commits are still streaming in, the last loaded commit
-            // is not the bottom edge, so there is nothing to toggle away from.
             let edge = if !end {
                 0
             } else if self.history_incomplete() {
@@ -600,8 +598,6 @@ impl App {
         }
     }
 
-    /// Defers a jump to the end of the commit list until the rest of the
-    /// history has streamed in, so it can land on the oldest commit.
     fn defer_history_end(&mut self) -> bool {
         self.history_end = self.history_incomplete();
         if self.history_end {

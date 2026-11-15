@@ -30,7 +30,6 @@ impl Color {
     }
     pub fn lab(self) -> [f64; 3] {
         let [r, g, b] = self.0.map(|x| linear(f64::from(x) / 255.));
-        // Match Python's signed power; cbrt's last-bit differences affect gamut boundaries.
         let root = |v: f64| v.abs().powf(1. / 3.).copysign(v);
         let l = root(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
         let m = root(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);

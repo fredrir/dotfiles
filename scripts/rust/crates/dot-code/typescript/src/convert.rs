@@ -51,7 +51,6 @@ pub fn actions<'a>(program: &Program<'a>, path: &[AstKind<'a>], request: &Reques
     action.into_iter().collect()
 }
 
-/// Invoked anywhere in the declaration; the lightbulb only shows on its head.
 fn reachable(request: &Request, declaration: Span, head_end: usize) -> bool {
     request.trigger == Trigger::Invoked
         || (declaration.start as usize <= request.selection.start

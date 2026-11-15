@@ -125,7 +125,6 @@ impl ThemeHandle {
                 }
                 Err(error) => {
                     failure = Some(error);
-                    // An invalid authoritative file must not silently select another theme.
                     break;
                 }
             }

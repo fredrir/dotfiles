@@ -1,4 +1,3 @@
-//! The process table: shares, cores, and sizes each in their own color.
 
 use super::{Report, Row, Sort};
 use ui_terminal::text::sanitize;
@@ -12,7 +11,7 @@ const COMMAND_WIDTH: usize = 12;
 const SHARE: Role = Role::Accent;
 const CORES: Role = Role::Info;
 const SIZE: Role = Role::Theirs;
-const NONE: &str = "—";
+const NONE: &str = "";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Metric {
@@ -32,7 +31,6 @@ impl Metric {
     }
 }
 
-/// The metric a row ranks by: the sorted one, else the row's largest share.
 pub fn emphasis(row: &Row, sort: Sort) -> Option<Metric> {
     Metric::of(sort).or_else(|| {
         [
@@ -96,7 +94,6 @@ pub fn age(seconds: u64) -> String {
     }
 }
 
-/// Cut `text` to `width` terminal cells, marking the cut with an ellipsis.
 pub fn truncate(text: &str, width: usize) -> String {
     if UnicodeWidthStr::width(text) <= width {
         return text.into();
@@ -184,7 +181,6 @@ impl Widths {
         }
     }
 
-    /// Cells before COMMAND, gaps included.
     fn fixed(&self) -> usize {
         self.user
             + self.pid

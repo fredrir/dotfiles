@@ -7,7 +7,6 @@ use std::time::{Duration, Instant};
 
 const POLL: Duration = Duration::from_millis(5);
 
-// Stdout of a command, or None when it fails, prints nothing, or outlives `timeout`.
 pub fn output(program: &Path, args: &[&str], cwd: &Path, timeout: Duration) -> Option<String> {
     let mut child = Command::new(program)
         .args(args)
@@ -47,18 +46,15 @@ pub fn output(program: &Path, args: &[&str], cwd: &Path, timeout: Duration) -> O
     }
     let text = reader.join().ok()?;
     let errors = errors.join().ok().unwrap_or_default();
-    // Some tools print help to stderr.
     let text = if text.trim().is_empty() { errors } else { text };
     (!text.trim().is_empty()).then_some(text)
 }
 
 pub struct Lines {
     pub lines: Vec<String>,
-    // The exit code, when the command ended on its own.
     pub code: Option<i32>,
 }
 
-// Stderr lines that `keep` accepts, stopping the command after `limit` of them or at `timeout`.
 pub fn stderr_lines(
     program: &Path,
     args: &[String],

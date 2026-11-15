@@ -176,8 +176,6 @@ pub fn execute(options: &Options, report: &mut dyn FnMut(&str, &str, &str)) -> R
             continue;
         }
         report("start", &job.name, &format!("{} of {count}", position + 1));
-        // Reserve before invoking a tool: failed/aborted jobs may have written
-        // their files already and must still consume this run's budget.
         written = written.saturating_add(job.writes);
         let began = Instant::now();
         let mut collected = match measure_job(job) {

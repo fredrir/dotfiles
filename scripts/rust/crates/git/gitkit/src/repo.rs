@@ -12,18 +12,10 @@ impl Repo {
     pub fn here() -> Result<Repo, String> {
         let mut git = match gix::discover(".") {
             Ok(git) => git,
-            // Not being in a repository is an answer, not a fault, and it is
-            // the one every user of these tools will see at some point.
             Err(gix::discover::Error::Discover(_)) => return Err("not a git repository".into()),
             Err(error) => return Err(message(error)),
         };
-        // Every changed path is looked up in `HEAD`'s tree, and the trees on
-        // the way there are the same few over and over; a cache turns all but
-        // the first walk down a directory into a hash lookup.
         git.object_cache_size_if_unset(8 * 1024 * 1024);
-        // Discovery answers relative to where it started; every path here is
-        // joined onto this one and one of them is printed, so resolve it the
-        // way `git rev-parse --show-toplevel` does.
         let root = git
             .workdir()
             .ok_or("a bare repository has no working tree")?;
@@ -65,6 +57,5 @@ pub fn git(arguments: &[&str]) -> Result<i32, String> {
         .args(arguments)
         .status()
         .map_err(|error| format!("git {}: {error}", arguments[0]))?;
-    // A step killed by a signal has no status of its own; call it a failure.
     Ok(status.code().unwrap_or(1))
 }

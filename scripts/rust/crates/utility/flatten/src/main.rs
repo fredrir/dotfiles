@@ -74,9 +74,6 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
         return Err("missing directory".to_string());
     }
     let style = Style::for_stdout();
-    // `a` at one collision answers the ones after it, including the ones in
-    // the directories still to come: it was asked of this run, not of this
-    // directory.
     let mut answered_all = false;
     let mut status = ExitCode::SUCCESS;
     for target in &cli.directories {
@@ -194,7 +191,6 @@ fn run_deep(
                     plan.accept(spot);
                 }
                 Some(Answer::No) => {}
-                // The answers ran out; leave the prompt's line and stop.
                 None => {
                     println!();
                     return Ok(false);
@@ -254,8 +250,6 @@ fn section(header: &str, rows: &[(String, String)], cli: &Cli, style: &Style) {
         .map(|(_, to)| to.chars().count())
         .max()
         .unwrap_or(0);
-    // A path too long for the line is shown from its tail, which is the end
-    // that says which file this is.
     let room = width()
         .saturating_sub(4 + ARROW.len() + destination)
         .max(16);
@@ -354,7 +348,6 @@ fn protected(target: &Path) -> Option<&'static str> {
 }
 
 fn width() -> usize {
-    // A terminal too narrow to hold a row is not worth laying out for.
     workstation::terminal_width()
         .filter(|width| *width >= 40)
         .unwrap_or(WIDTH)

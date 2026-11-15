@@ -75,8 +75,6 @@ fn compact_label(label: &str) -> String {
     VERSION.replace(label, "").to_string()
 }
 
-// Wrap spans before joining columns. Width is measured in terminal cells, including
-// wide glyphs, so the same layout works in redirected output and real terminals.
 fn wrap(source: &Line, maximum: usize) -> Vec<Line> {
     let maximum = maximum.max(1);
     let mut lines = Vec::new();
@@ -286,7 +284,6 @@ fn component_card(
     }
 }
 
-// Nerd Font (Material Design Icons) glyphs for the dashboard metric rows.
 const GLYPH_CPU: &str = "\u{f0ee0}";
 const GLYPH_GPU: &str = "\u{f08ae}";
 const GLYPH_RAM: &str = "\u{f035b}";
@@ -407,7 +404,6 @@ fn gauge_lines(gauges: &[Gauge], available: usize, colors: &Colors) -> Vec<Line>
         widest(&usages),
         widest(&temperatures),
     ];
-    // Drop the rightmost optional columns until the row fits the content width.
     let mut keep = [true; 5];
     loop {
         let kept = keep.iter().filter(|kept| **kept).count();
@@ -552,7 +548,6 @@ fn disk_lines(disks: &[DiskGauge], available: usize, colors: &Colors) -> Vec<Lin
     }
     rows
 }
-/// Default `-p` dashboard: platform logo beside hostname art, gauges, and disks.
 fn dashboard_lines(
     view: &SystemView,
     issues: &[HealthIssue],
@@ -887,7 +882,6 @@ fn render_with_depth(
         }
         lines
     };
-    // One blank line of breathing room above and below the presentation.
     lines.insert(0, Vec::new());
     lines.push(Vec::new());
     let mut output = String::new();

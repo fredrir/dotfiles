@@ -18,9 +18,7 @@ pub enum Status {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Section {
     pub text: Vec<u8>,
-    // `None` when nothing changed, so the section can join either layout.
     pub layout: Option<Layout>,
-    // `None` for the text before the first file, such as a commit message.
     pub status: Option<Status>,
 }
 

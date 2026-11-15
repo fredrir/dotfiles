@@ -55,7 +55,6 @@ impl SpecSource {
             return None;
         }
         let mut children = BTreeMap::new();
-        // Only inspect the command tree reported by help, with a bounded depth.
         if path.len() < 3 {
             for command in &help.commands {
                 if command.name == "help" {

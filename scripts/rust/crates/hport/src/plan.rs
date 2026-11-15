@@ -28,7 +28,6 @@ pub enum Action {
     Mirror([Forward; 2]),
 }
 
-// All or nothing: localhost must not reach one server over IPv4 and another over IPv6
 pub fn plan(
     services: &[Service],
     active: &BTreeSet<Forward>,

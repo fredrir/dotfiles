@@ -8,7 +8,6 @@ license.workspace = true
 [lints]
 workspace = true
 
-# Aliased to `cat`: fat LTO scans and highlights about a fifth faster.
 [package.metadata.dotfile]
 profile = "release"
 

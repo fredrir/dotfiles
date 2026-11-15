@@ -8,7 +8,6 @@ use super::install::{BUILD_TIMEOUT, run};
 use crate::context::Context;
 use crate::process::CaptureLimits;
 
-// A module's patch is `patches/<module path>.patch`: a git diff relative to the module root.
 const PATCHES: &str = "patches";
 
 pub struct Patched {
@@ -21,7 +20,6 @@ impl Patched {
     }
 }
 
-/// The module cache is read-only, so each patched module is replaced with a patched copy.
 pub fn prepare(context: &Context, source: &Path) -> Result<Option<Patched>, String> {
     let patches = patches(&source.join(PATCHES))?;
     if patches.is_empty() {
@@ -39,7 +37,6 @@ pub fn prepare(context: &Context, source: &Path) -> Result<Option<Patched>, Stri
                 .arg(&copy)
                 .arg("apply")
                 .arg(patch)
-                // Without a ceiling, a temporary directory inside a repository would make git apply paths from its root.
                 .env("GIT_CEILING_DIRECTORIES", directory.path()),
             &format!("apply {}", patch.display()),
         )?;
@@ -126,7 +123,6 @@ fn module_dir(context: &Context, source: &Path, module: &str) -> Result<PathBuf,
     }
 }
 
-// Written rather than copied, so the files lose the module cache's read-only mode.
 fn copy_tree(from: &Path, to: &Path) -> Result<(), String> {
     fs::create_dir_all(to).map_err(|e| format!("create {}: {e}", to.display()))?;
     for entry in fs::read_dir(from).map_err(|e| format!("read {}: {e}", from.display()))? {

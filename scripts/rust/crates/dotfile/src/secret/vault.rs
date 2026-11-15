@@ -170,7 +170,6 @@ pub fn reconcile(
     }
 }
 
-/// Decrypts concurrently; `sops` start-up, not the work, is what each one costs.
 fn produce_all(
     context: &Context,
     entries: &[&SecretEntry],
@@ -754,8 +753,6 @@ fn production(
     }
 }
 
-/// Produce destination bytes using the same policy as sync, status and apply.
-/// System callers handle their public (Plain) entries themselves.
 pub fn produce(
     context: &Context,
     entry: &SecretEntry,

@@ -8,7 +8,6 @@ license.workspace = true
 [lints]
 workspace = true
 
-# Startup-bound: fat LTO's smaller binary starts measurably faster.
 [package.metadata.dotfile]
 profile = "release"
 

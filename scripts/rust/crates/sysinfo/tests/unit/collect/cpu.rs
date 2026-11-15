@@ -23,7 +23,6 @@ fn tick_deltas_become_per_core_percentages() {
 
 #[test]
 fn stalled_and_rewound_counters_never_report_invalid_load() {
-    // No ticks elapsed at all, and a counter that went backwards.
     assert_eq!(
         percentages(
             &reading([[7, 100]].into(), 0),
@@ -38,7 +37,6 @@ fn stalled_and_rewound_counters_never_report_invalid_load() {
         ),
         vec![0.0]
     );
-    // Busy ticks cannot exceed the total the same reading reported.
     assert_eq!(
         percentages(&reading([[0, 0]].into(), 0), &reading([[60, 50]].into(), 0)),
         vec![100.0]
@@ -58,13 +56,9 @@ fn only_cores_present_in_both_readings_are_reported() {
 
 #[test]
 fn the_samplers_own_cpu_is_not_reported_as_system_load() {
-    // Two cores, one tick window each; the process itself burned one tick on
-    // each core, so nothing else was busy.
     let before = reading([[0, 10], [0, 10]].into(), 8);
     let after = reading([[1, 11], [1, 11]].into(), 10);
     assert_eq!(percentages(&before, &after), vec![0.0, 0.0]);
-    // Own ticks above the measured busy time clamp to zero instead of going
-    // negative, and the mean stays inside 0..=100.
     let before = reading([[0, 10]].into(), 0);
     let after = reading([[1, 11]].into(), 500);
     assert_eq!(percentages(&before, &after), vec![0.0]);
@@ -81,7 +75,6 @@ ctxt 999
 btime 1700000000
 processes 42
 ";
-    // busy = user + nice + system + irq + softirq + steal; idle includes iowait.
     assert_eq!(
         parse_proc_stat(body),
         vec![[160, 610], [0, 500]],

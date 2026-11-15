@@ -17,15 +17,10 @@ impl Repo {
             let path = crate::on_disk(&survey.root, entry.path.as_ref());
             remove(&path)?;
             if entry.kind == Kind::Tracked {
-                // git takes the directories a removed file leaves empty with
-                // it; an untracked directory is an entry of its own instead.
                 prune(&survey.root, &path);
             }
         }
 
-        // The entries to put back, as an index of their own: it is what the
-        // checkout reads, and afterwards it holds the stat of every file that
-        // was written, which is what the real index needs to record.
         let mut wanted = gix::index::State::new(self.git.object_hash());
         for entry in survey.with(Fate::Restore) {
             let Some(source) = &entry.head else { continue };
@@ -46,8 +41,6 @@ impl Repo {
                     gix::worktree::stack::state::attributes::Source::WorktreeThenIdMapping,
                 )
                 .map_err(message)?;
-            // Every one of these paths has something in its way already —
-            // that is why it is being restored.
             options.destination_is_initially_empty = false;
             options.overwrite_existing = true;
             options.keep_going = false;
@@ -72,9 +65,6 @@ impl Repo {
         if !tracked.is_empty() {
             let shared = self.git.index_or_empty().map_err(message)?;
             let mut index = gix::index::File::clone(&shared);
-            // Out with every stage of every path in the plan — which drops the
-            // conflicts and the staged additions — and in with what `HEAD`
-            // holds for the ones that have something there.
             index.remove_entries(|_, path, _| tracked.contains(path));
             for entry in wanted.entries() {
                 index.dangerously_push_entry(
@@ -86,9 +76,6 @@ impl Repo {
                 );
             }
             index.sort_entries();
-            // The cached tree ids describe the entries that were just
-            // replaced; left in place they would be written back as valid and
-            // a later commit would believe them.
             index.remove_tree();
             index
                 .write(gix::index::write::Options::default())
@@ -128,8 +115,6 @@ fn remove_directory(path: &Path) -> Result<bool, String> {
     let mut emptied = true;
     for entry in fs::read_dir(path).map_err(message)? {
         let entry = entry.map_err(message)?;
-        // From the directory listing, so a symlink to a directory is a
-        // symlink here and is unlinked rather than followed.
         if entry.file_type().map_err(message)?.is_dir() {
             emptied &= remove_directory(&entry.path())?;
         } else {

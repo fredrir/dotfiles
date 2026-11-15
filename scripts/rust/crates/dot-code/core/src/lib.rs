@@ -4,7 +4,6 @@ use std::ops::Range;
 
 pub use serde_json::{Error as SettingsError, Value};
 
-/// Replaces a byte range of the original source.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Edit {
     pub range: Range<usize>,
@@ -25,7 +24,6 @@ pub struct Action {
     pub title: &'static str,
     pub kind: &'static str,
     pub edits: Vec<Edit>,
-    /// Byte offset into the edited source where an inline rename starts.
     pub rename: Option<usize>,
     pub disabled: Option<&'static str>,
 }
@@ -68,13 +66,11 @@ impl Request<'_> {
         self.only.is_empty() || self.only.iter().any(|parent| contains(parent, kind))
     }
 
-    /// Explicit requests for a kind surface disabled actions with their reason.
     pub fn explains(&self) -> bool {
         self.trigger == Trigger::Invoked && !self.only.is_empty()
     }
 }
 
-/// Code action kinds are hierarchical: `refactor` contains `refactor.extract`.
 pub fn contains(parent: &str, kind: &str) -> bool {
     parent.is_empty()
         || kind
@@ -82,7 +78,6 @@ pub fn contains(parent: &str, kind: &str) -> bool {
             .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
 }
 
-/// Applies non-overlapping edits, in any order, to `source`.
 pub fn apply(source: &str, edits: &[Edit]) -> String {
     let mut sorted: Vec<&Edit> = edits.iter().collect();
     sorted.sort_by_key(|edit| (edit.range.start, edit.range.end));
@@ -97,9 +92,7 @@ pub fn apply(source: &str, edits: &[Edit]) -> String {
     output
 }
 
-/// A language-aware capability the server routes documents to.
 pub trait Feature {
-    /// The settings key under `dotCode` this feature reads.
     fn section(&self) -> &'static str;
     fn languages(&self) -> &'static [&'static str];
     fn kinds(&self) -> &'static [&'static str];

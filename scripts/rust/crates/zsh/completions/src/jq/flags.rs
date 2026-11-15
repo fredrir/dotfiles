@@ -16,11 +16,9 @@ pub struct Flag {
     pub long: &'static str,
     pub values: &'static [Value],
     pub description: &'static str,
-    // The probe passes it on, since it changes the input or binds variables.
     pub probe: bool,
     pub repeatable: bool,
     pub excludes: &'static [&'static str],
-    // Only meaningful on its own, such as `--version`.
     pub alone: bool,
 }
 

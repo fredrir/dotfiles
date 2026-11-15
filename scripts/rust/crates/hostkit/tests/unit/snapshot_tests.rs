@@ -127,7 +127,6 @@ fn lan_resolution_does_not_consume_the_connection_budget() {
 
 #[test]
 fn all_selected_routes_are_in_flight_together() {
-    // (currently active, total workers that have arrived)
     let state = Mutex::new((0usize, 0usize));
     let maximum = AtomicUsize::new(0);
     let changed = Condvar::new();

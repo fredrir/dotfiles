@@ -15,14 +15,9 @@ const KEY_CHILD: &str = "UI_INPUT_KEY_CHILD";
 const IDLE_CHILD: &str = "UI_INPUT_IDLE_CHILD";
 const RESIZE_CHILD: &str = "UI_INPUT_RESIZE_CHILD";
 
-/// The child gives up first, so a child that never noticed anything reports
-/// itself with an exit code rather than being killed by an ambiguous timeout.
 const GIVE_UP: Duration = Duration::from_secs(10);
 const PATIENCE: Duration = Duration::from_secs(30);
 
-/// A child on its own pty, in the state real callers run in: raw mode, and a
-/// signal guard that swallows the SIGHUP a closing terminal delivers. Noticing
-/// the hangup is then the only way left for it to end.
 fn attached() -> (RawSession, Input) {
     let session = RawSession::new().unwrap();
     let input = Input::new().unwrap();
@@ -30,9 +25,6 @@ fn attached() -> (RawSession, Input) {
     (session, input)
 }
 
-/// A fork by one test inherits every descriptor another test has open, so a
-/// pty opened here would stay alive in a sibling's child and never hang up.
-/// Opening and spawning under one lock keeps each pty to its own test.
 static SPAWNING: Mutex<()> = Mutex::new(());
 
 fn ready_child(test: &str, marker: &str) -> (File, Child) {

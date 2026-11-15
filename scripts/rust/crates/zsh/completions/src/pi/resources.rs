@@ -29,7 +29,6 @@ pub struct Theme {
 }
 
 impl Settings {
-    // Project settings override global ones, as pi merges them.
     pub fn load(ctx: &Context, pi: &Pi) -> Settings {
         let mut settings = Settings::default();
         let [project, global] = pi.settings_files(ctx);
@@ -106,7 +105,6 @@ fn add_theme(found: &mut Vec<Theme>, file: &Path, origin: &str) {
     }
 }
 
-// Where an installed package lives: npm packages under pi's npm directory, local paths as written.
 pub fn package_dir(ctx: &Context, pi: &Pi, package: &PackageSource) -> Option<PathBuf> {
     let base = if package.project {
         Pi::project_dir(ctx)
@@ -163,7 +161,6 @@ fn json_files(dir: &Path) -> Vec<PathBuf> {
     files
 }
 
-// Built-in tool names as pi declares them in its source.
 pub fn tools(pi: &Pi) -> Vec<String> {
     pi.package
         .as_ref()

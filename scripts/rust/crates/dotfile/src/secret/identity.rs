@@ -105,7 +105,6 @@ pub fn document(identities: &Identities) -> String {
     text
 }
 
-/// This machine's label and 1Password item.
 pub fn this(context: &Context) -> Result<(String, Reference), String> {
     let host = crate::hosts::this(context).ok_or_else(|| {
         format!(
@@ -123,7 +122,6 @@ pub fn available(context: &Context) -> bool {
     this(context).is_ok() && context.program("op").is_some()
 }
 
-/// The public key this machine is enrolled with, taken from config rather than 1Password.
 pub fn enrolled_key(context: &Context) -> Result<String, String> {
     let (host, _) = this(context)?;
     recipients::load(context)?
@@ -131,7 +129,6 @@ pub fn enrolled_key(context: &Context) -> Result<String, String> {
         .ok_or_else(|| format!("'{host}' is not an enrolled recipient"))
 }
 
-/// `SOPS_AGE_KEY_CMD` for this machine; `op` must not inherit the masked config home.
 pub fn key_command(context: &Context) -> Result<String, String> {
     let (_, reference) = this(context)?;
     let environment = match context.env("XDG_CONFIG_HOME") {
@@ -151,7 +148,6 @@ pub fn key_command(context: &Context) -> Result<String, String> {
     ))
 }
 
-/// Points sops at exactly one identity and hides the shared default key file from it.
 pub fn configure(
     context: &Context,
     command: &mut Command,
@@ -174,7 +170,6 @@ pub fn configure(
     Ok(())
 }
 
-/// A shell prefix with the same effect as [`configure`], for git's textconv.
 pub fn shell_prefix(context: &Context) -> Result<String, String> {
     Ok(format!(
         "env -u SOPS_AGE_KEY -u SOPS_AGE_KEY_FILE XDG_CONFIG_HOME={MASKED_CONFIG_HOME} SOPS_AGE_KEY_CMD=\"{}\"",
@@ -215,7 +210,6 @@ pub fn generate() -> (Zeroizing<String>, String) {
     )
 }
 
-/// Where sops looks when nothing is configured; the key lives here for other projects.
 pub fn default_path(context: &Context) -> PathBuf {
     let base = match context
         .env("XDG_CONFIG_HOME")
@@ -228,7 +222,6 @@ pub fn default_path(context: &Context) -> PathBuf {
     base.join("sops/age/keys.txt")
 }
 
-/// Writes this machine's key to sops' default location when it is missing.
 pub fn install(context: &Context) -> Result<Option<PathBuf>, String> {
     let destination = default_path(context);
     if destination.symlink_metadata().is_ok() {
@@ -246,7 +239,6 @@ pub fn install(context: &Context) -> Result<Option<PathBuf>, String> {
     Ok(Some(destination))
 }
 
-/// Adds a rolled key to the default key file, keeping older keys for other projects.
 pub fn append(context: &Context, secret: &str) -> Result<PathBuf, String> {
     let destination = default_path(context);
     let mut text = Zeroizing::new(match fs::read(&destination) {
@@ -271,7 +263,6 @@ fn write_key_file(destination: &Path, secret: &str) -> Result<(), String> {
     crate::fs::write_private(destination, text.as_bytes()).map(drop)
 }
 
-/// Creates or updates the API Credential item: username holds the public key, credential the secret.
 pub fn store(
     context: &Context,
     reference: &Reference,
@@ -369,7 +360,6 @@ fn set_field(document: &mut Value, id: &str, kind: &str, value: &str) -> Result<
     Ok(())
 }
 
-/// Clears op-bridge's cached copy so the next read returns a rolled key.
 pub fn reload(context: &Context) {
     if context.program("op-bridge").is_none() {
         return;

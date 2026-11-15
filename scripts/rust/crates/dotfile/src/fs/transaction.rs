@@ -1,4 +1,3 @@
-//! Durable, checked rollback for filesystem mutations, using atomic renames.
 use crate::context::Context;
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -26,7 +25,6 @@ struct Identity {
     device: u64,
     inode: u64,
     kind: u8,
-    // Directory contents legitimately change during a transaction. File data must not.
     size: u64,
     modified: i128,
 }
@@ -288,7 +286,7 @@ fn rollback_one(undo: &Undo) -> Result<(), String> {
                 ));
             }
             verify_tree(&undo.destination, undo.tree_digest.as_deref())?;
-            Ok(()) // Intent was not applied, or an earlier recovery already reversed it.
+            Ok(())
         }
         (Ok(_), Err(error)) if error.kind() == std::io::ErrorKind::NotFound => {
             if Identity::read(&undo.source)? != undo.identity {
@@ -351,7 +349,6 @@ fn cleanup(directory: &Path, journal: &Journal) -> Result<(), String> {
     sync_directory(directory.parent().unwrap())
 }
 
-/// Run under the repository mutation lock, before inspecting source/destination paths.
 pub fn recover(context: &Context) -> Result<(), String> {
     recover_root(&context.root)
 }
@@ -560,8 +557,6 @@ impl Transaction {
         self.write_mode(path, bytes, None)
     }
 
-    /// An installed program gets its mode set rather than inherited, so a binary
-    /// that lost its exec bit comes back executable.
     pub fn write_executable(&mut self, path: &Path, bytes: &[u8]) -> Result<(), String> {
         self.write_mode(path, bytes, Some(0o755))
     }
@@ -657,8 +652,6 @@ impl Transaction {
         Ok(())
     }
     pub fn stage(&mut self, context: &Context, paths: &[PathBuf]) -> Result<(), String> {
-        // A removed package can contain newly adopted, still-untracked files.
-        // Git rejects a nonexistent pathspec unless the index knows that path.
         let missing = paths
             .iter()
             .filter(|path| !context.root.join(path).exists())
@@ -774,8 +767,6 @@ impl Transaction {
     pub fn commit(mut self) -> Result<(), String> {
         self.journal.committed = true;
         if let Err(error) = save(&self.directory, &self.journal) {
-            // Atomic replacement may have succeeded before its directory sync failed.
-            // Let recovery read the durable marker before deciding which direction to go.
             self.finished = true;
             return Err(format!(
                 "commit durability uncertain: {error}; recovery files retained at {}",

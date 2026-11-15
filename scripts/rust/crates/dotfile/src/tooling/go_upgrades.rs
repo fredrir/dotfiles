@@ -10,7 +10,6 @@ use crate::event::{Action, Event, EventSink};
 use crate::process::CaptureLimits;
 
 const INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
-// A slow network costs a sync at most this, once a day.
 const LOOKUP_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub fn due(context: &Context) -> bool {
@@ -23,7 +22,6 @@ pub fn due(context: &Context) -> bool {
             .is_none_or(|age| age >= INTERVAL)
 }
 
-/// Moves each patched module to its newest release, unless its patch no longer applies.
 pub fn upgrade_patched(context: &Context, events: &dyn EventSink) -> Result<(), String> {
     let source = source(context);
     for module in go_patches::modules(&source)? {
@@ -47,7 +45,6 @@ fn stamp(context: &Context) -> PathBuf {
     context.root_config.join("sync/upgrades")
 }
 
-// An unreachable proxy is skipped quietly; the next check is a day away.
 fn newer(context: &Context, source: &Path, module: &str) -> Option<String> {
     let output = crate::process::output(
         context

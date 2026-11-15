@@ -21,7 +21,6 @@ pub enum RemoteArguments {
 }
 
 impl RemoteArguments {
-    // A legacy client re-splits `--rsync-path` itself, so a quoted path cannot ride in it.
     pub fn makes_parent(self) -> bool {
         self == Self::Protected
     }
@@ -89,14 +88,11 @@ impl Plan {
             .unwrap_or_else(|| PathBuf::from("/"))
     }
 
-    // The remote shell that starts rsync makes the parent first, saving a round trip.
     fn landing_made(&self) -> String {
         let parent = place::from_login(place::parent_of(&self.remote));
         format!("--rsync-path=mkdir -p -- {} && rsync", quote(&parent))
     }
 
-    // The delta algorithm is a trade of processor time against link time, and
-    // over the cable there is no link time worth buying.
     fn whole_file(&self) -> bool {
         matches!(
             self.route,
@@ -184,7 +180,6 @@ pub fn run(
     let started = Instant::now();
     let mut child = Command::new(PROGRAM)
         .args(plan.arguments(remote_arguments))
-        // The selected argument encoding must not be changed behind our back.
         .env_remove("RSYNC_OLD_ARGS")
         .env_remove("RSYNC_PROTECT_ARGS")
         .stdin(Stdio::null())
@@ -246,7 +241,6 @@ fn explain(stderr: &str, code: Option<i32>) -> String {
     }
 }
 
-// `%i|%n|%l`, split from both ends so that a name with a bar in it stays whole.
 fn absorb(outcome: &mut Outcome, line: &str) {
     let Some((flags, rest)) = line.split_once('|') else {
         return;

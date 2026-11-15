@@ -26,8 +26,6 @@ pub struct Refresh {
     replaced: Arc<AtomicBool>,
 }
 
-/// The toolchain work a sync has to do before it can reconcile anything: an
-/// explicit install, or the rebuild an out-of-date `.bin` implies.
 pub fn pending(cli: &SyncCli) -> Result<Option<Refresh>, String> {
     if cli.dry_run {
         return Ok(None);
@@ -45,13 +43,10 @@ pub fn pending(cli: &SyncCli) -> Result<Option<Refresh>, String> {
         }
     };
     let requested = cli.installs_only() || cli.rebuild;
-    // A build tree copy of dotfile is not this machine's installed toolchain.
     if !requested && !is_installed(&context.home, &executable) {
         return Ok(None);
     }
-    // The binary that re-execed already checked today.
     let upgrade = std::env::var_os("DOTFILE_REEXECED").is_none() && go_upgrades::due(&context);
-    // A re-execed dotfile still checks, since the one it replaced may build differently.
     if !requested && !upgrade && current(&context, &options)? {
         return Ok(None);
     }
@@ -97,7 +92,6 @@ impl Refresh {
         })
     }
 
-    /// Only the binary running this sync needs a restart to take effect.
     pub fn replaced_running_binary(&self) -> bool {
         self.replaced.load(Ordering::SeqCst)
     }
@@ -107,7 +101,6 @@ impl Refresh {
     }
 }
 
-/// Whether every compiled command in `.bin` was built from the current sources.
 pub(crate) fn native_current() -> Result<bool, String> {
     let context = Context::discover()?;
     current(&context, &install::Options::native())
@@ -132,7 +125,6 @@ fn current(context: &Context, options: &install::Options) -> Result<bool, String
     Ok(install::completions_current(context))
 }
 
-/// Unchanged file metadata reuses the digest `config/sync/<language>.inputs` recorded.
 pub(crate) fn stage_digest(stamps: &Path, stage: &catalog::Stage) -> Result<String, String> {
     digest::cached(
         &stage.inputs,

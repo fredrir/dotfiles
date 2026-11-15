@@ -9,7 +9,6 @@ pub const HOST: &str = "machine";
 pub const VAULT: &str = "Test";
 pub const ITEM: &str = "MACHINE_SOPS_AGE_KEY_FILE";
 
-/// A fake `op` and `op-bridge` first on PATH, with items kept as JSON in a temporary store.
 pub struct OnePassword {
     pub bin: PathBuf,
     pub store: PathBuf,
@@ -98,7 +97,6 @@ impl OnePassword {
         .unwrap();
     }
 
-    /// The item's current secret, written to a file sops can use directly.
     pub fn identity_file(&self, destination: &Path) -> PathBuf {
         fs::write(destination, self.field("credential").unwrap()).unwrap();
         destination.to_path_buf()
@@ -109,7 +107,6 @@ impl OnePassword {
     }
 }
 
-/// Names this machine in config/hosts.dotfile and points it at the fake item.
 pub fn declare_host(root: &Path) {
     fs::create_dir_all(root.join("config")).unwrap();
     fs::write(

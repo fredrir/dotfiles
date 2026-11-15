@@ -221,7 +221,6 @@ fn operation_identity(context: &Context, using: Option<&Path>) -> Result<Identit
     })
 }
 
-/// 1Password gets the new key before any file is rewritten, and the old one back if that fails.
 fn roll_this_machine(
     context: &Context,
     recipients: &mut recipients::Recipients,

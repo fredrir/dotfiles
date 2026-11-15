@@ -4,7 +4,7 @@ use super::{
 };
 pub fn format_value(value: Option<f64>, scale: &str) -> String {
     let Some(value) = value else {
-        return "—".into();
+        return "".into();
     };
     let text = if value.abs() >= 1000.0 {
         let rounded = format!("{value:.0}");

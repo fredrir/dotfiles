@@ -6,7 +6,6 @@ use crate::context::Context;
 
 pub const FILE: &str = "config/hosts.dotfile";
 
-/// This machine's entry in `config/hosts.dotfile`, when the file names it.
 pub fn this(context: &Context) -> Option<String> {
     let source = std::fs::read_to_string(context.root.join(FILE)).ok()?;
     let hosts = sysinfo::inventory::parse_hosts(&source).ok()?;
@@ -27,7 +26,6 @@ pub fn local(context: &Context, hosts: &[Host]) -> Option<String> {
         .map(|host| host.name.clone())
 }
 
-// Arch installs without inetutils have no `hostname` binary, and bash does not export HOSTNAME.
 fn local_hostnames(context: &Context) -> Vec<String> {
     let hostname = context
         .env("HOSTNAME")

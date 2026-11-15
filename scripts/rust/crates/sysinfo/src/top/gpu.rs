@@ -1,13 +1,10 @@
-//! Per-process GPU share: IOKit client GPU time on macOS, NVML samples on Linux.
 
 use std::collections::HashMap;
 use std::time::Instant;
 
-/// Percent of all GPUs per pid; `None` when this host reports no per-process GPU use.
 pub type Shares = Option<HashMap<u32, f64>>;
 
 #[cfg(any(target_os = "macos", test))]
-/// GPU time turned into a share of the elapsed window, capped at one full GPU.
 pub fn shares(
     before: &HashMap<u32, u64>,
     after: &HashMap<u32, u64>,
@@ -24,7 +21,6 @@ pub fn shares(
 }
 
 #[cfg(any(target_os = "linux", test))]
-/// Average utilization per pid over its samples, spread over `devices` GPUs.
 pub fn average(samples: impl IntoIterator<Item = (u32, u32)>, devices: usize) -> HashMap<u32, f64> {
     let mut totals: HashMap<u32, (f64, usize)> = HashMap::new();
     for (pid, utilization) in samples {
@@ -65,7 +61,6 @@ pub struct Sampler {
 
 #[cfg(target_os = "linux")]
 impl Sampler {
-    /// NVML loads in the background; samples are read once the window closes.
     pub fn start(deadline: Instant) -> Self {
         Self {
             worker: std::thread::spawn(move || nvidia(deadline)),
@@ -83,7 +78,6 @@ fn nvidia(deadline: Instant) -> Shares {
     use nvml_wrapper::error::NvmlError;
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-    // The driver buffers samples; the last second covers several of its periods.
     const HISTORY: Duration = Duration::from_secs(1);
 
     let nvml = Nvml::init().ok()?;

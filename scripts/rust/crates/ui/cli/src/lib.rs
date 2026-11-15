@@ -39,7 +39,6 @@ pub fn decorate(command: Command) -> Command {
 
 pub fn decorate_with_palette(mut command: Command, palette: &Palette) -> Command {
     command = command.styles(styles(palette)).max_term_width(100);
-    // Explicit child styling also covers independently parsed subcommands.
     for child in command.get_subcommands_mut() {
         *child = decorate_with_palette(std::mem::take(child), palette);
     }
@@ -100,7 +99,6 @@ pub fn confirm_each(question: &str) -> Option<Answer> {
     .ok()?
 }
 
-/// Reads one line from the controlling terminal without echoing it.
 pub fn hidden(question: &str) -> io::Result<String> {
     rpassword::prompt_password(question)
 }

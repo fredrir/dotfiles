@@ -122,7 +122,6 @@ fn edits_and_rename_positions_are_utf16_after_incremental_changes() {
             }],
         }),
     );
-    // "/* 😀 */ " is 9 UTF-16 units wide: the emoji takes two.
     let actions = client.code_actions(0, 9 + 20, &[EXTRACT_INTERFACE]);
     assert_eq!(actions.len(), 1);
     let action = &actions[0];

@@ -61,7 +61,6 @@ struct RemoteState {
     upstream_head: String,
 }
 
-/// The GitHub push, running while the peer reports its state.
 struct Upstream<'scope> {
     push: Option<ScopedJoinHandle<'scope, Result<(), Failure>>>,
 }
@@ -520,7 +519,6 @@ fn announce_push(branch: &LocalBranch, events: &dyn EventSink) {
     }
 }
 
-/// Rejection is how a branch that fell behind its upstream is caught: nothing is fetched first.
 fn push_branch(context: &Context) -> Result<(), Failure> {
     let output = git(context, &["push"])?;
     if output.status.success() {
@@ -539,7 +537,6 @@ fn push_branch(context: &Context) -> Result<(), Failure> {
     }
 }
 
-/// The peer fast-forwards to what GitHub accepted; the pre-push scan already cleared it.
 fn send_commits(
     context: &Context,
     host: &str,
@@ -930,7 +927,6 @@ fn protocol_session(
     Ok(remote_changed)
 }
 
-/// macOS pipes turn close-on-exec after creation, so a concurrent spawn could keep another child's pipe open.
 static SPAWN: Mutex<()> = Mutex::new(());
 
 fn spawn(command: &mut Command) -> std::io::Result<Child> {
@@ -1163,7 +1159,6 @@ fn conflict_failure(host: &str, branch: &str) -> Failure {
     ))
 }
 
-/// `pull --rebase --autostash`, but a conflict restores the peer; `--autostash` exits 0 with markers.
 const REBASE_ONTO: &str = r#"rebase_onto() {
   rebase_failure=
   for state in rebase-merge rebase-apply MERGE_HEAD CHERRY_PICK_HEAD; do

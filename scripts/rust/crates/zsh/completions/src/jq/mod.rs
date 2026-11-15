@@ -47,11 +47,9 @@ enum Cursor {
     Filter,
     File,
     Argument(&'static str),
-    // Right after a flag this module does not know, so its value is unknown too.
     Unknown,
 }
 
-// The command line as jq would read it, and the role of the word under the cursor.
 #[derive(Debug)]
 struct Scan {
     cursor: Cursor,
@@ -133,7 +131,6 @@ impl Scan {
                     None => unknown_at = Some(index),
                 }
             } else if options && word.starts_with('-') && word.len() > 1 && !quoted {
-                // Short flags combine, as in `-nr`; a value may follow its flag directly.
                 for (at, short) in word.char_indices().skip(1) {
                     let Some(flag) = flags::short(short) else {
                         unknown_at = Some(index);
@@ -307,7 +304,6 @@ impl Completer<'_> {
                 .detail(Tone::Info, key.types.join("|"))
                 .detail(Tone::Muted, &key.preview)
         };
-        // The escaped key without its quotes, so the typed word matches it.
         let inner = |key: &Key| {
             let quoted = json(&key.name);
             item(key, quoted[1..quoted.len() - 1].to_string())
@@ -345,7 +341,6 @@ impl Completer<'_> {
         }
     }
 
-    // Values stay hidden, since the environment holds tokens and passwords.
     fn environment(&self) -> Vec<Key> {
         self.ctx
             .vars()
@@ -369,7 +364,6 @@ impl Completer<'_> {
         if probed.compiled || analysis.base.is_empty() {
             return probed.keys;
         }
-        // Around a construct this module cannot close, the path being typed still has keys.
         let path = Program {
             before: format!("{} | ", analysis.base),
             after: String::new(),
@@ -377,7 +371,6 @@ impl Completer<'_> {
         probe::keys(jq, cwd, &run, &path, &analysis.partial).keys
     }
 
-    // jq fed as the command line would feed it, or None when it would read nothing.
     fn invocation(&self, reply: &mut Reply) -> Option<Run> {
         let mut run = Run::default();
         for (flag, values) in &self.scan.probe {
@@ -444,7 +437,6 @@ impl Completer<'_> {
         Some(run)
     }
 
-    // What is piped or redirected into jq, read from the line around the current word.
     fn stdin(&self) -> Vec<Input> {
         let Some((left, right)) = &self.line.buffer else {
             return Vec::new();
@@ -599,7 +591,6 @@ impl Completer<'_> {
     }
 }
 
-// Functions that need arguments open their parentheses.
 fn offer_functions<'a>(functions: impl Iterator<Item = (String, &'a Function)>, reply: &mut Reply) {
     let mut bare = Vec::new();
     let mut called = Vec::new();
@@ -630,7 +621,6 @@ fn offer_functions<'a>(functions: impl Iterator<Item = (String, &'a Function)>, 
     );
 }
 
-// The filter as jq reads it, and where each of its bytes starts in the shell word.
 fn unescape(prefix: &str, raw: &str) -> (String, Vec<usize>) {
     let single = raw.starts_with('\'') || raw.starts_with("$'");
     let double = raw.starts_with('"');
@@ -653,7 +643,6 @@ fn unescape(prefix: &str, raw: &str) -> (String, Vec<usize>) {
     (text, offsets)
 }
 
-// The line before and after the current word, which zsh passes with that word's quotes removed.
 fn around<'a>(left: &'a str, right: &'a str, word: &str) -> (&'a str, &'a str) {
     let split = (0..=word.len())
         .rev()

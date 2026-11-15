@@ -41,7 +41,6 @@ def paint(text, color, color_on):
 
 
 def fit(text, width):
-    """Clip to `width` columns, marking the cut with an ellipsis."""
     if width <= 0:
         return ""
     if len(text) <= width:
@@ -50,7 +49,6 @@ def fit(text, width):
 
 
 def compose(segments, width, color_on):
-    """Paint (text, colour) segments into one line; returns the line and its printed width."""
     parts, used = [], 0
     for text, color in segments:
         if used >= width:
@@ -70,16 +68,11 @@ def pending(fd):
 
 
 def read_byte(fd):
-    """One byte as text.  An undecodable byte still reads as a character, so only a real
-    end of stream comes back empty and the caller can tell the two apart."""
     data = os.read(fd, 1)
     return data.decode(errors="replace") if data else ""
 
 
 def read_escape(fd):
-    """The rest of an escape sequence: SS3 takes one final byte, CSI runs to its final
-    byte.  An overlong CSI is drained to the end even though only the first ESC_LIMIT
-    characters are reported, so no tail is left to read back as a keystroke of its own."""
     key = "\033" + read_byte(fd)
     if key == "\033O":
         return key + (read_byte(fd) if pending(fd) else "")
@@ -100,8 +93,6 @@ def read_escape(fd):
 
 
 def read_key(fd):
-    """One keystroke.  A bare ESC returns at once rather than waiting for a sequence, and
-    a terminal that hangs up reads as "" so the caller treats it as an abort."""
     try:
         key = read_byte(fd)
         if key == "\033" and pending(fd):
@@ -113,7 +104,6 @@ def read_key(fd):
 
 @contextlib.contextmanager
 def tty_keys():
-    """A cbreak reader on /dev/tty, so the selector still works with stdout redirected."""
     with open("/dev/tty", "rb", buffering=0) as handle:
         fd = handle.fileno()
         saved = termios.tcgetattr(fd)
@@ -125,7 +115,6 @@ def tty_keys():
 
 
 def scripted(keys):
-    """Accept either a reader callable or a plain sequence of keystrokes."""
     if callable(keys):
         return keys
     pending = iter(keys)

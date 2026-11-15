@@ -1,8 +1,3 @@
-"""A fake 1Password CLI for the dotfile tests, shared with the Rust suites.
-
-The script lives beside the Rust tests; this module puts it first on PATH with a
-temporary item store so no test can reach the real 1Password or key files.
-"""
 
 import json
 import os
@@ -17,7 +12,6 @@ ITEM = "MACHINE_SOPS_AGE_KEY_FILE"
 
 
 def install(directory):
-    """Returns the environment that routes op, op-bridge and host detection to fakes."""
     bin_dir = directory / "fake-bin"
     store = directory / "fake-1password"
     bin_dir.mkdir(parents=True, exist_ok=True)
@@ -35,7 +29,6 @@ def install(directory):
 
 
 def declare_host(root):
-    """Names this machine and points it at the fake item; keeps any recipients."""
     (root / "config" / "hosts.dotfile").write_text(f"{HOST} {{\n  hostnames = {HOST}\n}}\n")
     keys = root / "config" / "keys.dotfile"
     current = keys.read_text() if keys.exists() else ""

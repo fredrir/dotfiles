@@ -159,7 +159,6 @@ pub fn resolve_with(
 }
 pub fn resolve(explicit: &str) -> Result<String, String> {
     let context = InventoryContext::from_env();
-    // Explicit or pinned identities do not require parsing an unrelated inventory.
     let resolved = resolve_with(&context, &[], explicit, &[]);
     if !resolved.is_empty() {
         return Ok(resolved);

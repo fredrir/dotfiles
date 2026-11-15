@@ -1,4 +1,3 @@
-//! Inspection and explicit installation of root-owned configuration files.
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
@@ -23,18 +22,14 @@ pub struct Args {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
-    /// Compare tracked system files with what is installed.
     Status,
-    /// Show what would change on disk, without touching anything.
     Diff { path: Option<String> },
-    /// Install tracked system files to their destinations as root.
     Install {
         #[arg(short = 'n', long)]
         dry_run: bool,
         #[arg(long)]
         yes: bool,
     },
-    /// Copy a root-owned file into the repository.
     Add {
         path: PathBuf,
         #[arg(long, required = true)]
@@ -260,7 +255,6 @@ fn inspect(
             } else {
                 State::Failed
             };
-            // Decryption tools may include fragments of private data in error text.
             result.detail = if private(&result.entry) {
                 "private content could not be rendered".into()
             } else {
@@ -403,7 +397,6 @@ fn diff(results: &[Inspected], filter: Option<&str>) {
         );
         let before = String::from_utf8_lossy(result.current.as_deref().unwrap_or_default());
         let after = String::from_utf8_lossy(result.wanted.as_deref().unwrap_or_default());
-        // A complete replacement hunk remains a valid unified diff, including empty files.
         println!(
             "@@ -{},{} +{},{} @@",
             usize::from(!before.is_empty()),

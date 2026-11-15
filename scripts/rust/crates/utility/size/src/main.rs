@@ -244,9 +244,6 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
         mut rows,
         links,
     } = walk(&options, &target);
-    // The walks answer for a directory's contents; its own blocks are the
-    // caller's to add, so that a subdirectory is counted by whoever lists it
-    // and the target itself exactly once, here.
     total.bytes += directory_bytes(&metadata, &options);
     dedupe(&mut total, &mut rows, links);
 
@@ -282,8 +279,6 @@ fn dedupe(total: &mut Measure, rows: &mut [Row], mut links: Vec<Link>) {
     }
     links.sort_unstable_by(|a, b| a.file.cmp(&b.file).then(a.path.cmp(&b.path)));
 
-    // Every name after the first for a given file. Most trees have none, and
-    // one that does still only pays for the repeats themselves.
     let repeats: Vec<&Link> = links
         .windows(2)
         .filter(|pair| pair[0].file == pair[1].file)
@@ -429,8 +424,6 @@ fn kind_of(metadata: &fs::Metadata) -> &'static str {
 
 #[cfg(unix)]
 fn allocated(metadata: &fs::Metadata) -> u64 {
-    // POSIX fixes `st_blocks` at 512 bytes a block, whatever the filesystem
-    // allocates in.
     std::os::unix::fs::MetadataExt::blocks(metadata) * 512
 }
 
@@ -484,8 +477,6 @@ fn count_lines_in(file: &mut fs::File) -> Option<u64> {
             if read == 0 {
                 return Some(lines);
             }
-            // A NUL early in the file marks it binary; newlines in binary data
-            // are noise, not lines.
             if first && memchr::memchr(0, &buffer[..read]).is_some() {
                 return Some(0);
             }
@@ -522,9 +513,6 @@ fn walk_directory(options: &Options, directory: &Path, relative: &Path, depth: u
             let visible =
                 depth < options.display_depth && (options.all || !path::hidden(OsStr::new(&name)));
             let mut walked = if metadata.is_dir() {
-                // A hidden directory's children stay out of the listing even
-                // with room left in the depth budget, so cap their display
-                // depth.
                 let child_depth = if visible {
                     depth + 1
                 } else {
@@ -736,7 +724,6 @@ fn print_table(rows: &[Row], total: Measure, lines: bool) {
     let stdout = std::io::stdout();
     let styled = ColorMode::Auto.enabled(stdout.is_terminal());
     let style = Style::for_stdout_with_color(styled);
-    // Icons occupy two cells (glyph + space) in front of every name.
     let prefix = if styled { 2 } else { 0 };
     let value_header = if lines { "LINES" } else { "SIZE" };
     let name_width = rows
@@ -757,8 +744,6 @@ fn print_table(rows: &[Row], total: Measure, lines: bool) {
         .max()
         .unwrap_or(4);
 
-    // One buffer for the whole table: a listing is thousands of rows, and
-    // stdout would otherwise flush on every one of them.
     let palette = styled.then(Palette::from_env);
     let mut out = BufWriter::with_capacity(128 * 1024, stdout.lock());
     for (row, value) in rows.iter().zip(&values) {

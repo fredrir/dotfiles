@@ -32,7 +32,6 @@ pub(crate) fn stream<T>(
     let mut errors = tempfile::tempfile()?;
     command.stdout(writer).stderr(errors.try_clone()?);
     let child = hostkit::process::ChildGroup::spawn(command);
-    // Command retains its pipe ends after spawn; release them so readers see EOF.
     command.stdout(Stdio::null()).stderr(Stdio::null());
     let mut child = child?;
     let finished = AtomicBool::new(false);
@@ -43,7 +42,6 @@ pub(crate) fn stream<T>(
             loop {
                 check_cancel(cancel)?;
                 if let Some(status) = child.try_wait()? {
-                    // Descendants must not keep the output pipe open after Git exits.
                     child.terminate();
                     return Ok(status);
                 }

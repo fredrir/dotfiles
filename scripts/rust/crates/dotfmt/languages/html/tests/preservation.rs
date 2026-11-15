@@ -161,9 +161,6 @@ fn markup_options_are_observable_in_output() {
     );
 }
 
-/// Embedded snippets the formatter declines are preserved byte-for-byte. markup_fmt
-/// re-indents raw snippets itself, which used to grow indentation on every pass when a
-/// snippet mixed indented lines with column-zero ones (template literals, brace blocks).
 #[test]
 fn unformattable_embedded_snippets_keep_their_authored_bytes() {
     for input in [

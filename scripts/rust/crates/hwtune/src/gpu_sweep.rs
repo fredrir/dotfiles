@@ -20,16 +20,13 @@ const TICK: Duration = Duration::from_millis(250);
 
 #[derive(Subcommand)]
 pub enum Command {
-    /// Measure GPU metrics at each power cap, then restore the original cap.
     Sweep(SweepOptions),
 }
 
 #[derive(Args)]
 pub struct SweepOptions {
-    /// Power caps in watts, comma separated, within the range LACT reports.
     #[arg(long, value_delimiter = ',', required = true, value_name = "WATTS", value_parser = clap::value_parser!(u32).range(1..))]
     pub caps: Vec<u32>,
-    /// Families measured at each cap.
     #[arg(
         long,
         value_delimiter = ',',
@@ -37,7 +34,6 @@ pub struct SweepOptions {
         value_name = "FAMILIES"
     )]
     pub only: Vec<String>,
-    /// Seconds to wait after applying a cap before measuring.
     #[arg(long, default_value = "15", value_parser = clap::value_parser!(u64).range(0..=600))]
     pub settle: u64,
     #[arg(long)]

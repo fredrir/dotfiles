@@ -373,7 +373,6 @@ impl Scan<'_> {
                 }
                 for (name, value) in names.iter().zip(evaluated) {
                     let name = raw(*name, self.body);
-                    // Runtime actions remain named references instead of expanding callback bodies.
                     if !matches!(value, Value::Expression(_))
                         || matches!(
                             value.text().as_str(),
@@ -427,7 +426,6 @@ impl Scan<'_> {
                         return Err(format!("{}: incomplete {name}", name_line(node)));
                     }
                     let key = eval(args[offset + 1], self.body, env);
-                    // Forwarding inside mapping helpers is represented by their call sites.
                     if matches!(&key, Value::Expression(s) if s == "lhs" || s == "key")
                         && scope.iter().any(|s| s == "buffer_map")
                     {

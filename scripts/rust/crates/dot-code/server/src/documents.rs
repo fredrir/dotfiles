@@ -50,7 +50,6 @@ impl Document {
         &self.language
     }
 
-    /// Applies an incremental change; a change without a range replaces the text.
     pub fn change(&mut self, change: TextDocumentContentChangeEvent) {
         match change.range {
             None => self.text = change.text,
@@ -101,7 +100,6 @@ impl Document {
     }
 }
 
-/// The UTF-16 position of `offset` in text that has no index yet.
 pub fn position_in(text: &str, offset: usize) -> Position {
     let before = &text[..offset];
     let line_start = before.rfind('\n').map_or(0, |index| index + 1);

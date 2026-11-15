@@ -6,8 +6,6 @@ use sha2::{Digest, Sha256};
 
 const SKIPPED: [&str; 4] = ["target", ".venv", "__pycache__", ".git"];
 
-/// A content digest of every input file, so a rebuild is driven by what the
-/// sources say rather than by timestamps a checkout or a touch can move.
 pub fn of(inputs: &[PathBuf]) -> Result<String, String> {
     let mut hash = Sha256::new();
     for input in inputs {
@@ -30,7 +28,6 @@ pub fn of(inputs: &[PathBuf]) -> Result<String, String> {
     Ok(format!("{:x}", hash.finalize()))
 }
 
-/// The last digest of these inputs, reused while no input file's metadata has moved.
 pub fn cached(inputs: &[PathBuf], cache: &Path) -> Result<String, String> {
     let fingerprint = fingerprint(inputs)?;
     if let Some(fingerprint) = &fingerprint
@@ -47,7 +44,6 @@ pub fn cached(inputs: &[PathBuf], cache: &Path) -> Result<String, String> {
     Ok(digest)
 }
 
-/// None when a file's ctime lacks sub-second precision, so two writes in one second look alike.
 #[cfg(unix)]
 fn fingerprint(inputs: &[PathBuf]) -> Result<Option<String>, String> {
     use std::os::unix::fs::MetadataExt;
@@ -83,7 +79,6 @@ fn fingerprint(_inputs: &[PathBuf]) -> Result<Option<String>, String> {
     Ok(None)
 }
 
-/// Visits every regular input file in path order, skipping build output and symlinks.
 fn walk(
     path: &Path,
     base: &Path,

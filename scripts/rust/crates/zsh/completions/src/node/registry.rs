@@ -33,7 +33,6 @@ pub struct Hit {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Versions {
     pub tags: Vec<(String, String)>,
-    // Newest first.
     pub versions: Vec<String>,
 }
 
@@ -73,7 +72,6 @@ struct Packument {
     versions: IndexMap<String, IgnoredAny>,
 }
 
-// Match package names first; downloads break ties within each kind of match.
 pub fn search(ctx: &Context, registry: &str, text: &str) -> Vec<Hit> {
     if text.is_empty() {
         return Vec::new();
@@ -88,8 +86,6 @@ pub fn search(ctx: &Context, registry: &str, text: &str) -> Vec<Hit> {
     {
         return rank(merge(Some(hits), Some(cached)).unwrap_or_default(), text);
     }
-    // npm searches words, not prefixes. Query the strongest known name too,
-    // so `prett` retrieves metadata for `prettier` without a third-party service.
     let hint = rank(cached.clone(), text)
         .into_iter()
         .find(|hit| hit.name.starts_with(text) && super::catalog::position(&hit.name).is_some())
@@ -145,8 +141,6 @@ fn cached_search(ctx: &Context, registry: &str, text: &str) -> Vec<Hit> {
         .rev()
         .filter(|end| text.is_char_boundary(*end))
     {
-        // Retain useful results from the previous cache format, but don't let a
-        // partial old response suppress a fresh lookup for an hour.
         for key in [
             search_key(registry, &text[..end]),
             format!("search-{}-{}", host(registry), &text[..end]),
@@ -188,7 +182,6 @@ pub fn rank(hits: Vec<Hit>, text: &str) -> Vec<Hit> {
         };
         let catalog = super::catalog::position(&name);
         let familiar = catalog.is_some() || hit.downloads >= 1_000_000;
-        // Unknown counts are not evidence that a package is unpopular.
         let popularity = if familiar {
             0
         } else if (1..1000).contains(&hit.downloads) {
@@ -210,7 +203,6 @@ pub fn rank(hits: Vec<Hit>, text: &str) -> Vec<Hit> {
     kept
 }
 
-// Bun ships an index of popular package names that answers without the network.
 fn popular_offline(ctx: &Context, text: &str) -> Vec<Hit> {
     let Some(bun) = ctx.which("bun") else {
         return Vec::new();
@@ -318,7 +310,6 @@ pub fn from_packument(tags: BTreeMap<String, String>, versions: Vec<String>) -> 
     }
 }
 
-// `name@partial` split at the version separator, keeping a leading scope intact.
 pub fn split_version(spec: &str) -> Option<(&str, &str)> {
     let search_from = if spec.starts_with('@') {
         spec.find('/')?

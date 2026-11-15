@@ -9,8 +9,6 @@ use workstation::walk::SKIP;
 
 #[derive(Default)]
 pub struct Gathered {
-    /// Every directory that would be empty once the empty ones inside it are
-    /// gone, deepest first. The target roots are never included.
     pub empty: Vec<PathBuf>,
     pub unreadable: usize,
 }
@@ -49,13 +47,10 @@ fn require_directory(target: &Path) -> Result<(), String> {
     path::require_directory(target)
 }
 
-/// Collects every directory below `directory` that is empty of survivors,
-/// deepest first. `true` means nothing survives inside it.
 fn descend(directory: &Path, all: bool, unreadable: &mut usize, empty: &mut Vec<PathBuf>) -> bool {
     let listing = match fs::read_dir(directory) {
         Ok(listing) => listing,
         Err(_) => {
-            // What cannot be read cannot be known to be empty.
             *unreadable += 1;
             return true;
         }
@@ -81,7 +76,6 @@ fn descend(directory: &Path, all: bool, unreadable: &mut usize, empty: &mut Vec<
                 survivor = true;
             }
         } else {
-            // A file, a symbolic link or anything else keeps its directory.
             survivor = true;
         }
     }

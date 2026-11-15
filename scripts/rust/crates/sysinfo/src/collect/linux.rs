@@ -8,9 +8,6 @@ use serde_json::{Value, json};
 use crate::Module;
 use crate::collect::parse::{cpuinfo_value, os_release_field, pruned_cpu_name, x86_march};
 
-/// Kinds [`collect`] always produces; enrichment never asks for them again.
-/// `DE` and `WM` are conditional, so enrichment still offers them and native
-/// results win when a desktop is detected.
 pub const KINDS: &[&str] = &[
     "OS",
     "Kernel",
@@ -191,7 +188,7 @@ fn nvidia_driver() -> String {
     }
 }
 
-const INTEGRATED_VRAM_LIMIT: u64 = 3 << 29; // 1.5 GiB
+const INTEGRATED_VRAM_LIMIT: u64 = 3 << 29;
 
 fn gpu_module() -> Value {
     let mut gpus: Vec<Value> = Vec::new();
@@ -455,8 +452,6 @@ fn session_protocol() -> &'static str {
         "x11" => return "X11",
         _ => {}
     }
-    // The compositor creates the display, so WAYLAND_DISPLAY is only in its
-    // clients' environments; ask a session process instead.
     if let Some((_, pid)) = running_process(DESKTOP_PROCESSES) {
         if process_environ(pid, "WAYLAND_DISPLAY").is_some() {
             return "Wayland";

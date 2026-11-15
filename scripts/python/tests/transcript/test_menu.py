@@ -22,7 +22,6 @@ DETAILS = ["Codex", "Claude   sessions", "Codex   archived session"]
 
 
 class Screen(io.StringIO):
-    """A stdout stand-in that can claim to be a terminal."""
 
     def __init__(self, terminal=False):
         super().__init__()
@@ -180,7 +179,7 @@ def test_quitting_deep_returns_nothing():
 
 def test_a_finished_cascade_collapses_to_one_line():
     _picks, sheet = run(two_levels, [DOWN, ENTER, DOWN, ENTER])
-    assert tail(sheet).splitlines() == ["  transcript — import › server/api"]
+    assert tail(sheet).splitlines() == ["  transcript import › server/api"]
 
 
 def test_an_abandoned_cascade_leaves_nothing_behind():

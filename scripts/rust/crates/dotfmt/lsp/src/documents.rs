@@ -101,9 +101,6 @@ impl Document {
         true
     }
 
-    /// Converts a position to an offset, clamping `character` to the end of the line's
-    /// content. The line break belongs to no line's characters, so a position past the
-    /// end of a line must never consume it.
     pub fn offset(&self, position: Position) -> Option<usize> {
         let line = self.index.line(position.line)?;
         let start = usize::from(line.start());

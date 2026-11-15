@@ -57,7 +57,6 @@ fn stream(delta: &[OsString], input: impl BufRead) -> io::Result<ExitStatus> {
     runs.finish()
 }
 
-// delta stops reading once the viewer closes its output.
 fn closed(written: io::Result<()>) -> io::Result<bool> {
     match written {
         Ok(()) => Ok(false),
@@ -66,7 +65,6 @@ fn closed(written: io::Result<()>) -> io::Result<bool> {
     }
 }
 
-// Neighbouring files with the same layout and status share one delta process.
 struct Runs<'a> {
     delta: &'a [OsString],
     current: Option<Run>,
@@ -167,7 +165,6 @@ impl Run {
     }
 }
 
-// The gitconfig styles each layout and status in a `[delta "<feature>"]` section.
 fn features(layout: Layout, status: Option<Status>) -> String {
     let layout = match layout {
         Layout::Unified => "unified",

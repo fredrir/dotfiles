@@ -6,8 +6,6 @@ use common::dotfmt;
 use std::fs;
 use testkit::{Ran, tree_pairs};
 
-// An unterminated long comment made full_moon panic. The fixtures stay valid
-// for the failure case even if that parser bug is fixed upstream.
 const BAD_LUA: &str = "#!/usr/bin/env lua\n--[==[\n";
 const GOOD_JSON: &str = "{\"a\":1}";
 const FORMATTED_JSON: &str = "{\n  \"a\": 1\n}\n";
@@ -16,8 +14,6 @@ fn tree() -> tempfile::TempDir {
     tree_pairs(&[("a.json", GOOD_JSON), ("bad.lua", BAD_LUA)])
 }
 
-/// A panic that escapes containment aborts with 101, so a documented status is
-/// enough to prove the job panic was converted into a diagnostic.
 fn failed_without_aborting(output: &Ran, arguments: &[&str]) -> bool {
     let code = output.code();
     assert_ne!(code, Some(101), "{arguments:?} aborted: {output:?}");

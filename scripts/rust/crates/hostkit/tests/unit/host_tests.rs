@@ -29,8 +29,6 @@ fn the_best_route_is_the_one_openssh_resolves() {
 #[test]
 fn a_route_gives_each_machine_its_own_address() {
     for route in Route::every() {
-        // LAN discovery is deliberately live and may be absent in a
-        // hermetic test; its parser is covered by the connector tests.
         if route != Route::Lan {
             assert_ne!(
                 Host::Macie.address(route).unwrap(),
@@ -115,22 +113,16 @@ fn the_mux_port_and_route_names_match_hosts_lua() {
         let name = format!("name = {:?}", route.name());
         assert!(hosts.contains(&name), "hosts.lua has no route {name}");
 
-        // The LAN pair is DHCP on both hosts and is discovered per connection,
-        // so hosts.lua relays both of its ends and carries no literal for it.
         if route == Route::Lan {
             continue;
         }
 
-        // The ssh guard only proves an address is somewhere in ten files;
-        // this proves hosts.lua itself carries the one that gets dialled.
         for host in [Host::Macie, Host::Archie] {
             let address = format!("address = {:?}", host.address(route).unwrap().to_string());
             assert!(hosts.contains(&address), "hosts.lua has no {address}");
         }
     }
 
-    // The checks above are one-directional, so a route added to hosts.lua
-    // would build a wezterm domain this table never offers.
     let listed = hosts.matches("{ name = ").count();
     assert_eq!(
         listed,

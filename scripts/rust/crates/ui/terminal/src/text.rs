@@ -46,7 +46,6 @@ pub fn pad_right(text: &str, cells: usize) -> String {
     format!("{text}{}", " ".repeat(cells.saturating_sub(width(text))))
 }
 
-/// Wrap a plain line by terminal cells; escape controls before measuring.
 pub fn wrap(text: &str, limit: usize) -> Vec<String> {
     if limit == 0 {
         return vec![String::new()];

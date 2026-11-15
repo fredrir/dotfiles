@@ -28,7 +28,6 @@ fn step(params: &Params, offset: isize) -> Option<String> {
         .map(|path| path.file_name().unwrap().to_string_lossy().into_owned())
 }
 
-/// Every file reached by stepping forward from `params.path` until it wraps around.
 fn order(params: &Params) -> Vec<String> {
     let start = params
         .path

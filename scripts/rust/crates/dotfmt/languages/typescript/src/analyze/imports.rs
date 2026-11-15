@@ -90,9 +90,6 @@ fn analyze_import_equals<'a, 'p>(
     analysis.findings.push(finding);
 }
 
-/// The `ImportDeclaration`s whose every specifier is unused, so the whole statement
-/// is (or becomes) removable. Computed up front to decide whether removing them all
-/// would turn an external module into a global script.
 fn planned_removals(context: &Context<'_, '_>, protected: &BTreeSet<String>) -> BTreeSet<usize> {
     let mut removals = BTreeSet::new();
     if !context.options.fix || context.is_declaration || context.has_eval {
@@ -132,10 +129,6 @@ fn planned_removals(context: &Context<'_, '_>, protected: &BTreeSet<String>) -> 
     removals
 }
 
-/// When every import of a file is removed, an external module that augments the global
-/// scope (`declare global`, `declare module "..."`) would silently become a script and
-/// fail to type-check. Return the statement that has to keep the file a module: the last
-/// removed import, which is rewritten instead of deleted.
 fn module_marker_anchor(context: &Context<'_, '_>, removals: &BTreeSet<usize>) -> Option<usize> {
     if !augments_module_scope(context) {
         return None;
@@ -156,8 +149,6 @@ fn module_marker_anchor(context: &Context<'_, '_>, removals: &BTreeSet<usize>) -
     anchor
 }
 
-/// Whether the file contains module-scoped augmentations that only type-check inside an
-/// external module.
 fn augments_module_scope(context: &Context<'_, '_>) -> bool {
     context.program.body.iter().any(|statement| {
         matches!(

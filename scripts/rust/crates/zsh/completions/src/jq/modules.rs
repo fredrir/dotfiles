@@ -14,7 +14,6 @@ pub struct Module {
     pub data: bool,
 }
 
-// Where jq looks for modules: each `-L` in order, then `~/.jq` and the lib dir beside jq.
 pub fn search_path(ctx: &Context, jq: Option<&Path>, library: &[String]) -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = library.iter().map(|dir| ctx.expand(dir)).collect();
     dirs.push(ctx.home.join(".jq"));
@@ -74,7 +73,6 @@ fn walk(root: &Path, dir: &Path, depth: usize, modules: &mut Vec<Module>) {
             continue;
         };
         let name = relative.to_string_lossy().to_string();
-        // `a/b/b.jq` is also `a/b`.
         let short = relative
             .parent()
             .filter(|parent| parent.file_name() == relative.file_name())
@@ -101,7 +99,6 @@ pub fn resolve(dirs: &[PathBuf], name: &str, data: bool) -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
-// Functions a module file defines, with their arity.
 pub fn functions(path: &Path) -> Vec<(String, usize)> {
     let Ok(text) = fs::read_to_string(path) else {
         return Vec::new();

@@ -14,7 +14,6 @@ pub enum Language {
 impl Language {
     pub const ALL: [Self; 3] = [Self::Rust, Self::Python, Self::Go];
 
-    /// Stamp file name under `config/sync`.
     pub fn key(self) -> &'static str {
         match self {
             Self::Rust => "rust",
@@ -31,7 +30,6 @@ impl Language {
         }
     }
 
-    /// The build tool that must be on PATH to produce this language's binaries.
     pub fn driver(self) -> &'static str {
         match self {
             Self::Rust => "cargo",
@@ -51,7 +49,6 @@ pub struct Stage {
     pub language: Language,
     pub binaries: Vec<String>,
     pub inputs: Vec<PathBuf>,
-    /// Rust only: which Cargo profile builds each package's binaries.
     pub crates: Vec<Crate>,
 }
 
@@ -61,10 +58,8 @@ pub struct Crate {
     pub binaries: Vec<String>,
 }
 
-/// Installed commands trade fat LTO's machine code for rebuilds in seconds.
 pub const COMMANDS_PROFILE: &str = "commands";
 
-/// The directory under `target/` that Cargo writes a profile's artifacts to.
 pub fn profile_directory(profile: &str) -> &str {
     match profile {
         "dev" | "test" => "debug",
@@ -78,8 +73,6 @@ pub struct Toolchain {
 }
 
 impl Toolchain {
-    /// Reads what each language builds from the manifests that build it, so a new
-    /// crate, command, or entry point installs itself without a list to update.
     pub fn read(root: &Path) -> Result<Self, String> {
         let mut stages = Vec::new();
         for language in Language::ALL {
@@ -128,7 +121,6 @@ fn inputs(root: &Path, language: Language) -> Vec<PathBuf> {
             root.join("scripts/python/pyproject.toml"),
             root.join("scripts/python/uv.lock"),
         ],
-        // A dotfile that applies the patches differently has to rebuild what they patch.
         Language::Go => vec![
             root.join("scripts/go"),
             root.join("scripts/rust/crates/dotfile/src/tooling/go_patches.rs"),
@@ -177,8 +169,6 @@ struct BinaryTarget {
     name: String,
 }
 
-/// A crate's explicit `[[bin]]` targets, or its package name when `src/main.rs`
-/// makes it an implicit one; library-only crates and crates for another OS contribute nothing.
 fn rust_crates(root: &Path) -> Result<Vec<Crate>, String> {
     let workspace = root.join("scripts/rust");
     if !workspace.is_dir() {
@@ -249,7 +239,6 @@ fn python_binaries(root: &Path) -> Result<Vec<String>, String> {
     Ok(manifest.project.scripts.into_keys().collect())
 }
 
-/// Go's own convention: one command per `cmd/<name>`, built as `<name>`.
 fn go_binaries(root: &Path) -> Result<Vec<String>, String> {
     let commands = root.join("scripts/go/cmd");
     if !commands.is_dir() {

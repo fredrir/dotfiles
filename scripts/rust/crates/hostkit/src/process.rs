@@ -35,9 +35,6 @@ pub struct TerminatingOutput {
     pub deadline_reached: bool,
 }
 
-/// Capture a time-limited workload, sending TERM at its deadline and allowing
-/// bounded cleanup before KILL. Cancellation still kills the entire group
-/// immediately. An exit before the deadline retains its original status.
 pub fn output_terminating(
     command: &mut Command,
     limits: CaptureLimits,
@@ -171,7 +168,6 @@ mod unix {
 
         pub fn spawn_detached(command: &mut Command) -> io::Result<Self> {
             // SAFETY: this child-only hook calls setsid and converts its errno;
-            // it does not allocate, acquire locks, or access the environment.
             #[allow(unsafe_code)]
             unsafe {
                 command.pre_exec(|| nix::unistd::setsid().map(|_| ()).map_err(io::Error::from));
@@ -349,7 +345,6 @@ mod unix {
                 };
                 if !deadline_reached {
                     deadline_reached = true;
-                    // A child may have exited between try_wait and signal.
                     match owned.signal(Signal::SIGTERM as i32) {
                         Ok(()) => {}
                         Err(error)

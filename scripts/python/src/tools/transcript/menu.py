@@ -193,7 +193,7 @@ class Cascade:
     def summary(self, picks):
         avail = max(shutil.get_terminal_size().columns - 1, MIN_WIDTH)
         steps = [pick.option for pick in picks]
-        segments = [(INDENT, ""), (self.title, DIM), (" — ", DIM)]
+        segments = [(INDENT, ""), (self.title, DIM), ("", DIM)]
         if len(steps) > 1:
             segments.append((" › ".join(steps[:-1]) + " › ", DIM))
         segments.append((steps[-1], CYAN))

@@ -6,7 +6,6 @@ use std::time::{Duration, Instant};
 use crate::host::{self, Host, PROBE, Route};
 use crate::socket;
 
-/// The result of asking one route in a [`RouteSnapshot`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RouteProbe {
     pub route: Route,
@@ -30,7 +29,6 @@ impl RouteProbe {
     }
 }
 
-/// A point-in-time, ordered view of the routes between two hosts.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RouteSnapshot {
     pub local: Host,
@@ -41,7 +39,6 @@ pub struct RouteSnapshot {
 }
 
 impl RouteSnapshot {
-    /// The first available route in policy/input order.
     pub fn best(&self) -> Option<Route> {
         self.routes
             .iter()
@@ -58,22 +55,18 @@ impl RouteSnapshot {
     }
 }
 
-/// Probe every route in the canonical connection-preference order.
 pub fn probe(local: Host, peer: Host, port: u16) -> RouteSnapshot {
     probe_with_timeout(local, peer, port, PROBE)
 }
 
-/// Probe every route with a caller-selected connection timeout.
 pub fn probe_with_timeout(local: Host, peer: Host, port: u16, timeout: Duration) -> RouteSnapshot {
     probe_routes_with_timeout(local, peer, port, &Route::every(), timeout)
 }
 
-/// Probe the requested routes concurrently while preserving their input order.
 pub fn probe_routes(local: Host, peer: Host, port: u16, routes: &[Route]) -> RouteSnapshot {
     probe_routes_with_timeout(local, peer, port, routes, PROBE)
 }
 
-/// Probe selected routes with a caller-selected connection timeout.
 pub fn probe_routes_with_timeout(
     local: Host,
     peer: Host,
@@ -157,8 +150,6 @@ where
             })
             .collect::<Vec<_>>();
 
-        // Joining in spawn order makes output deterministic without making the
-        // probes sequential: all workers are already running at this point.
         workers
             .into_iter()
             .map(|(route, worker)| {

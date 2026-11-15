@@ -73,10 +73,6 @@ impl Dialect {
     }
 
     pub fn for_path(path: &Path) -> Option<Self> {
-        // Angular component templates are named `<name>.component.html`; only the
-        // final extension is visible to `Path::extension`. The suffix match is
-        // case-insensitive, and a bare `component.html` is too ambiguous to
-        // claim for Angular.
         if let Some(name) = path.file_name().and_then(|name| name.to_str()) {
             let name = name.to_ascii_lowercase();
             if name.ends_with(".component.html") {

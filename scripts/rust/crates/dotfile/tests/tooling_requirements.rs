@@ -60,7 +60,6 @@ impl Sandbox {
             ("DOTFILE_ROOT", self.path("repo")),
             ("HOME", self.path("home")),
             ("XDG_CONFIG_HOME", self.path("home/.config")),
-            // Only the sandbox bin, so sops and op are always missing
             ("PATH", self.path("bin")),
         ]
     }

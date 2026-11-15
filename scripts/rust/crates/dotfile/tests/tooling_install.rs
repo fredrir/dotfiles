@@ -51,13 +51,11 @@ fn context(root: &Path) -> Context {
         root.join("home/.config"),
     )
     .unwrap();
-    // Enough PATH for the stubs to run, never enough to find a real toolchain.
     let path = stubs(root).display().to_string();
     context.process_env.insert("PATH".into(), path.into());
     context
 }
 
-/// Stand-ins for cargo, go and uv that write the artefacts the real ones would.
 fn stubs(root: &Path) -> PathBuf {
     let path = root.join("stubs");
     if path.is_dir() {
@@ -104,8 +102,6 @@ fn stubs(root: &Path) -> PathBuf {
     path
 }
 
-/// The stubs shell out to these, and PATH holds nothing else: a real cargo, go
-/// or uv on this machine must never stand in for a missing one.
 const UTILITIES: [&str; 5] = ["mkdir", "chmod", "cat", "sed", "git"];
 
 fn link_utility(directory: &Path, name: &str) {
@@ -394,7 +390,6 @@ fn go_builds_against_a_patched_copy_of_a_patched_module() {
     assert!(root.path().join(".bin/copy-file-pretty").is_file());
 }
 
-/// Installs everything once, then changes the Rust and Go sources so both rebuild.
 fn installed_then_changed(context: &mut Context, root: &Path) -> String {
     with_build_env(context, root, "first");
     ensure(context, &install::Options::native()).unwrap();
@@ -519,8 +514,6 @@ fn retired_commands_are_removed_and_completions_written() {
     with_build_env(&mut context, root.path(), "first");
     let retired = root.path().join(".bin/tardirs");
     let completion = root.path().join(".cache/zsh/tardirs-completion.zsh");
-    // A retired Python entry point, whose launcher outlives the module it
-    // imported: leaving it in place keeps a broken command on PATH.
     let entry_point = root.path().join(".bin/power-menu");
     fs::create_dir_all(completion.parent().unwrap()).unwrap();
     fs::write(&retired, "old").unwrap();

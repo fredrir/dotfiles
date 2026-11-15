@@ -7,8 +7,6 @@ use std::process::Command;
 
 use testkit::{Bin, Ran, TempDir, executable};
 
-/// A local machine, a peer reached through a stand-in `ssh`, and a bare origin.
-/// The peer's origin URL leads nowhere, so a pull from it fails the sync.
 struct Machines {
     temporary: TempDir,
 }

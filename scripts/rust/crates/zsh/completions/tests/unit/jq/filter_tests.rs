@@ -3,7 +3,6 @@ use std::process::Command;
 
 use super::*;
 
-// The filter jq runs, with the probe written as `P`.
 fn probed(filter: &str) -> String {
     let program = analyze(filter).program.expect(filter);
     format!("{}P{}", program.before, program.after)

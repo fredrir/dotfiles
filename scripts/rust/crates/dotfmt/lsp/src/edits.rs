@@ -28,9 +28,6 @@ pub fn minimal(before: &str, after: &str) -> Vec<ByteEdit> {
     if before == after {
         return Vec::new();
     }
-    // `similar`'s line diff is quadratic in the worst case. A multi-megabyte
-    // buffer can otherwise block the editor for minutes; one whole-document
-    // edit is a correct and cheap fallback (the client applies it atomically).
     if line_count(before).saturating_mul(line_count(after)) > MAX_DIFF_CELLS
         || before.len().saturating_add(after.len()) > MAX_DIFF_BYTES
     {
@@ -48,10 +45,6 @@ fn line_count(text: &str) -> usize {
     text.bytes().filter(|byte| *byte == b'\n').count() + 1
 }
 
-/// Line hunks of the minimal line diff from `before` to `after`.
-///
-/// A hunk replaces `removed` lines starting at `start` with `text`; a hunk
-/// without removed lines inserts `text` at the start of line `start`.
 fn hunks(before: &str, after: &str) -> Vec<Hunk> {
     if before == after {
         return Vec::new();
@@ -147,23 +140,6 @@ fn line_starts(text: &str) -> Vec<usize> {
     starts
 }
 
-/// Formats only the lines that the requested ranges cover completely.
-///
-/// The document is not mapped through the line diff, because a diff hunk of
-/// two reformatted documents groups lines that have nothing to do with each
-/// other once a construct changes its line count. Instead the lines of both
-/// documents are aligned by their whitespace stripped content, which keeps
-/// constructs together, and only complete alignment steps are applied:
-///
-/// * a step that keeps the line count replaces whole lines, so its lines can
-///   be selected individually;
-/// * a step that reflows lines (a different number of lines before and after)
-///   is applied as a whole and only when the selection covers all of it, since
-///   applying part of a reflow would mix up lines of different constructs.
-///
-/// The trade-off is that a selection inside a reflowed block is left alone
-/// instead of being partly rewritten, which keeps every byte outside the
-/// selection untouched.
 pub fn ranged(before: &str, after: &str, ranges: &[Range<usize>]) -> Vec<ByteEdit> {
     if before == after {
         return Vec::new();
@@ -226,19 +202,10 @@ pub fn ranged(before: &str, after: &str, ranges: &[Range<usize>]) -> Vec<ByteEdi
     edits
 }
 
-/// Lines of `before` and `after` that correspond to each other.
-///
-/// A plain line diff cannot be used: once a construct changes its line count,
-/// minimal diffs are free to line up blank lines and `}` of unrelated
-/// constructs, which splits a construct over several hunks. Aligning on the
-/// whitespace stripped content of every line instead keeps constructs
-/// together, so a step is either a set of individual lines or one construct.
 fn alignment(before: &str, after: &str) -> Vec<Step> {
     let old = keys(before);
     let new = keys(after);
     if old.len().saturating_mul(new.len()) > MAX_ALIGN_CELLS {
-        // Too large to align line by line; returning no edit is safe, unlike
-        // guessing which formatted lines belong to the selection.
         return Vec::new();
     }
     let mut steps = Vec::new();
@@ -263,7 +230,6 @@ fn alignment(before: &str, after: &str) -> Vec<Step> {
                         new: other..other + 1,
                     });
                 } else {
-                    // A rewritten line stays inside the construct it belongs to.
                     let group = open(&mut group, old_line, new_line);
                     group.old.end = line + 1;
                     group.new.end = other + 1;
@@ -287,8 +253,6 @@ fn alignment(before: &str, after: &str) -> Vec<Step> {
     trim(steps, &old, &new)
 }
 
-/// Splits blank lines that only exist on one side of a step out of it, so a
-/// construct is not grouped with the removal of a surrounding blank line.
 fn trim(steps: Vec<Step>, old: &[String], new: &[String]) -> Vec<Step> {
     let mut trimmed = Vec::with_capacity(steps.len());
     for step in steps {
@@ -379,8 +343,6 @@ enum Op {
     New(usize),
 }
 
-/// The formatter emits LF, but ranged edits must not mix line endings into a
-/// CRLF document.
 fn with_line_endings(before: &str, text: &str) -> String {
     if document_uses_crlf(before) && !text.contains('\r') {
         text.replace('\n', "\r\n")
@@ -389,8 +351,6 @@ fn with_line_endings(before: &str, text: &str) -> String {
     }
 }
 
-/// A lone CRLF inside a template literal must not turn every replacement in an
-/// otherwise LF document into CRLF.
 fn document_uses_crlf(text: &str) -> bool {
     let crlf = text.matches("\r\n").count();
     let lf = text.matches('\n').count().saturating_sub(crlf);
@@ -398,15 +358,10 @@ fn document_uses_crlf(text: &str) -> bool {
 }
 
 const MAX_ALIGN_CELLS: usize = 16_000_000;
-/// Above this many line pairs the minimal line diff is too expensive; emit one
-/// whole-document edit instead.
 const MAX_DIFF_CELLS: usize = 16_000_000;
-/// Also cap by bytes, so a few very long lines cannot make the diff expensive.
 const MAX_DIFF_BYTES: usize = 16 * 1024 * 1024;
 const GAP: f32 = 0.6;
 
-/// Needleman-Wunsch alignment of the line keys, so a construct that is
-/// rewritten with a different number of lines stays one contiguous run.
 fn pairs(old: &[String], new: &[String]) -> Vec<Op> {
     let (rows, columns) = (old.len(), new.len());
     let width = columns + 1;
@@ -462,13 +417,9 @@ fn pairs(old: &[String], new: &[String]) -> Vec<Op> {
     ops
 }
 
-/// Score for lining up two whitespace stripped lines. Equal lines are the
-/// anchors of the alignment, rewritten lines are only lined up when they are
-/// clearly the same construct.
 fn similarity(old: &str, new: &str) -> f32 {
     if old == new {
         if old.is_empty() {
-            // Blank lines may line up, but they must not outweigh a construct.
             return 0.2;
         }
         return 1.0 + (old.chars().count().min(40) as f32) / 40.0;
@@ -498,8 +449,6 @@ fn keys(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// Lines of `text`, aligned with `line_starts`, so a text that ends with a
-/// newline has a trailing empty line.
 fn line_texts(text: &str) -> Vec<&str> {
     let mut lines: Vec<&str> = text.split_inclusive('\n').collect();
     if text.ends_with('\n') {
@@ -519,9 +468,6 @@ fn covers(selection: &Range<usize>, span: &Range<usize>, len: usize) -> bool {
         if span.start < selection.end {
             return span.start >= selection.start;
         }
-        // A trailing insertion (e.g. the final newline) belongs to a selection
-        // that runs to the end of the document, so selecting everything still
-        // yields the full formatting.
         return span.start == selection.end && span.start == len;
     }
     span.start >= selection.start && span.end <= selection.end
@@ -570,8 +516,6 @@ fn expanded_lines(text: &str, start: usize, end: usize) -> Range<usize> {
     } else {
         line_start_at(text, start)
     };
-    // The line holding `end` counts as selected unless `end` sits on the start
-    // of the next line, so a selection never reaches one line too far.
     let end = if end == start || at_line_start(text, end) {
         end
     } else {
@@ -630,8 +574,6 @@ mod tests {
 
     use super::*;
 
-    /// Mirrors a user selecting whole lines, like the server does for
-    /// `textDocument/rangeFormatting` and `rangesFormatting`.
     fn lines(text: &str, first: usize, last: usize) -> Range<usize> {
         let starts = line_starts(text);
         let start = starts.get(first).copied().unwrap_or(text.len());
@@ -669,7 +611,6 @@ mod tests {
         output
     }
 
-    /// The lines outside `selected` (exclusive line span) must stay byte equal.
     fn assert_outside_unchanged(before: &str, after: &str, selected: Range<usize>) {
         let old: Vec<&str> = before.split_inclusive('\n').collect();
         let new: Vec<&str> = after.split_inclusive('\n').collect();
@@ -793,9 +734,6 @@ mod tests {
 
     #[test]
     fn ranged_skips_a_reflow_hunk_that_is_only_partially_selected() {
-        // Reflowing two adjacent statements is one hunk whose line count
-        // changes; half of it would mix lines of both statements, so a
-        // selection that covers only one line gets no edit at all.
         let before = "function one(){return 1;}\nfunction two(){return 2;}\n";
         let after = "function one() {\n  return 1;\n}\nfunction two() {\n  return 2;\n}\n";
         assert!(ranged(before, after, &[lines(before, 1, 2)]).is_empty());
@@ -836,8 +774,6 @@ mod tests {
     fn ranged_formats_only_the_selected_line_of_a_reindent() {
         let before = "function a() {\n    const b = 1;\n    return b;\n}\n";
         let after = "function a() {\n  const b = 1;\n  return b;\n}\n";
-        // Re-indenting keeps the line count, so a single selected line is a
-        // self contained replacement that cannot delete or duplicate lines.
         let selection = lines(before, 1, 2);
         let edits = ranged(before, after, std::slice::from_ref(&selection));
         assert_eq!(

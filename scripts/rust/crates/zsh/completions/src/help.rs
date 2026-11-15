@@ -70,7 +70,6 @@ impl Flag {
             .or_else(|| self.names.first().map(|name| name.trim_start_matches('-')))
     }
 
-    // A value that has to follow as the next word, as opposed to only after `=`.
     pub fn takes_separate_value(&self) -> bool {
         self.value.as_ref().is_some_and(|value| !value.optional)
     }
@@ -169,7 +168,6 @@ struct Parser<'a> {
     section: Section,
     commands_indent: Option<usize>,
     open_flag: Option<(usize, usize)>,
-    // A description written below its flag continues until a blank line.
     joining: bool,
 }
 

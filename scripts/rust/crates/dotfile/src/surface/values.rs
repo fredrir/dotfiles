@@ -4,7 +4,6 @@ use std::collections::BTreeSet;
 use std::fs;
 
 pub fn lines(context: &Context, source: &str, arguments: &[String]) -> Vec<String> {
-    // A partial config must not print diagnostics into the command being completed.
     values(context, source, arguments)
         .unwrap_or_default()
         .into_iter()

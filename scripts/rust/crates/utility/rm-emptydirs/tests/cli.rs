@@ -74,7 +74,6 @@ fn a_folder_emptied_by_removal_goes_too() {
     let root = tree(&["pack/inner/deep/"]);
     let output = bin().arg(at(&root, "pack")).arg("-y").stdin("").output();
     assert!(output.status.success());
-    // The target itself stays even though it ends up empty.
     assert!(root.path().join("pack").exists());
     assert!(!root.path().join("pack/inner").exists());
 }

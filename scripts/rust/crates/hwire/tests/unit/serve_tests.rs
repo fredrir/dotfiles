@@ -40,8 +40,6 @@ fn a_phase_is_answered_on_a_listener_that_is_watching_its_deadline() {
     let (listener, port) = listener();
     let served = std::thread::spawn(move || answer(listener, None, Some(Duration::from_secs(10))));
 
-    // Connect well before saying anything, so the server is waiting on an
-    // empty socket at the point a non-blocking one would return instead.
     let mut client = dial(port);
     std::thread::sleep(Duration::from_millis(50));
     client.write_all(&header(Mode::Ping)).unwrap();

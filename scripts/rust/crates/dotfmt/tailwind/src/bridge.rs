@@ -99,10 +99,6 @@ pub fn project_order(
     project_order_with_cache(root, stylesheet, config, classes, &default_cache_root())
 }
 
-/// Resolves the project order for `order`.
-///
-/// `OrderSource::Project` only accepts the project's own Tailwind; `auto` may
-/// also use a globally installed Tailwind.
 #[allow(clippy::too_many_arguments)]
 pub fn project_order_for(
     root: &Path,
@@ -345,12 +341,9 @@ fn node_binary() -> OsString {
     std::env::var_os("DOTFMT_NODE").unwrap_or_else(|| OsString::from("node"))
 }
 
-/// Packages the bridge may resolve Tailwind from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Search {
-    /// The project and its ancestors, plus globally installed packages (`auto`).
     Global,
-    /// The project and its ancestors only (`project`).
     ProjectOnly,
 }
 

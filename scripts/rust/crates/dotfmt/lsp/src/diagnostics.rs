@@ -112,15 +112,10 @@ impl Diagnostics {
         }
     }
 
-    /// Lets the debounced diagnostics worker rerun project checks after an edit.
-    /// Attached after construction because `Tsc` itself depends on `Diagnostics`.
     pub fn attach_tsc(&self, tsc: &Arc<Tsc>) {
         *self.tsc.lock().unwrap_or_else(|error| error.into_inner()) = Some(Arc::downgrade(tsc));
     }
 
-    /// Schedules the debounced dotfmt inspection. `recheck_tsc` asks the worker
-    /// to rerun the project check once after the debounce; opens and saves
-    /// schedule the compiler directly, so they pass `false` to avoid a double run.
     pub fn schedule(&self, document: &Document, path: PathBuf, uri: Uri, recheck_tsc: bool) {
         let path = crate::workspace::normalize(&path);
         let settings = self.settings.settings_for(&path);
@@ -144,8 +139,6 @@ impl Diagnostics {
         let _ = self.pending.send(Job::Clear(uri));
     }
 
-    /// Drops the published diagnostics for `uri` without publishing a clear. A reopened
-    /// document is authoritative, so its version must not be suppressed as stale.
     pub fn forget(&self, uri: Uri) {
         let _ = self.pending.send(Job::Forget(uri));
     }
@@ -252,8 +245,6 @@ fn run(
             .filter(|(_, (at, _))| *at <= now)
             .map(|(uri, _)| uri.clone())
             .collect();
-        // One project check per debounced batch per root; `Tsc::recheck` coalesces the
-        // pending work and drops cached results so the edit is really rechecked.
         let mut rechecks: HashMap<PathBuf, (PathBuf, Settings)> = HashMap::new();
         for uri in due {
             let Some((_, job)) = pending.remove(&uri) else {

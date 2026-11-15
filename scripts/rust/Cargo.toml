@@ -1,7 +1,5 @@
 [workspace]
 resolver = "2"
-# Listed rather than globbed: every path a glob matches has to be a package,
-# and `crates/git` is a folder of them.
 members = [
   "crates/bench-workloads",
   "crates/dclip",
@@ -84,7 +82,6 @@ unsafe_op_in_unsafe_fn = "deny"
 [workspace.lints.clippy]
 undocumented_unsafe_blocks = "deny"
 
-# Versions for anything more than one crate depends on
 [workspace.dependencies]
 age                  = "0.12.1"
 clap                 = { version = "4", features = ["derive"] }
@@ -144,8 +141,6 @@ criterion            = "0.7"
 proptest             = "1"
 sysinfo_backend      = { package = "sysinfo", version = "0.39.6", default-features = false }
 
-# Oxc is not published as a library; the formatter is pinned to the oxfmt 0.76
-# release tag so formatting behaviour cannot drift under the workspace.
 oxc_allocator       = { git = "https://github.com/oxc-project/oxc", rev = "f3fcdcc61b08e9880476279ba21a363967940fa4" }
 oxc_ast             = { git = "https://github.com/oxc-project/oxc", rev = "f3fcdcc61b08e9880476279ba21a363967940fa4" }
 oxc_ast_visit       = { git = "https://github.com/oxc-project/oxc", rev = "f3fcdcc61b08e9880476279ba21a363967940fa4" }
@@ -160,7 +155,6 @@ oxc_syntax          = { git = "https://github.com/oxc-project/oxc", rev = "f3fcd
 gix-glob   = "0.27.1"
 gix-ignore = "0.22.1"
 
-# gitoxide, with only the parts the git tools use
 gix = { version = "0.87.1", default-features = false, features = [
   "status",
   "worktree-mutation",
@@ -169,14 +163,10 @@ gix = { version = "0.87.1", default-features = false, features = [
   "sha1",
 ] }
 
-# One codegen unit and fat LTO, so a rebuild of the same source on the same
-# toolchain produces the same machine code: these binaries are measurement
-# instruments, and codegen variance would show up as a hardware regression.
 [profile.release]
 lto           = true
 codegen-units = 1
 
-# What `dotfile sync` installs; a crate opts back into `release` with `[package.metadata.dotfile]`.
 [profile.commands]
 inherits      = "release"
 lto           = "off"

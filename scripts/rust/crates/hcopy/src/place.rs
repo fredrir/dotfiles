@@ -1,6 +1,5 @@
 use std::path::{Component, Path, PathBuf};
 
-// The local side of a transfer, which is always somewhere under this home.
 #[derive(Debug)]
 pub struct Local {
     pub absolute: PathBuf,
@@ -37,8 +36,6 @@ pub fn absolute(input: &str, home: &Path) -> Result<PathBuf, String> {
             here.join(expanded)
         }
     };
-    // A path being pulled does not exist yet, so the symlinks that do resolve
-    // are followed and the rest of the path is normalised by hand.
     Ok(std::fs::canonicalize(&rooted).unwrap_or_else(|_| tidy(&rooted)))
 }
 
@@ -98,8 +95,6 @@ fn tidy(path: &Path) -> PathBuf {
     kept
 }
 
-// A remote path is only ever handed to a shell on the other machine, so it is
-// text here rather than a PathBuf: this machine's rules do not apply to it.
 pub fn join(directory: &str, name: &str) -> String {
     match directory.ends_with('/') {
         true => format!("{directory}{name}"),
@@ -122,10 +117,8 @@ pub fn name_of(path: &str) -> &str {
         .unwrap_or(path)
 }
 
-// Stands in for the remote home when it was never asked for.
 pub const LOGIN: &str = "~";
 
-// The form the remote shell and rsync read relative to the login directory.
 pub fn from_login(path: &str) -> String {
     match path {
         LOGIN => ".".to_string(),
@@ -144,8 +137,6 @@ pub fn expand_remote(input: &str, home: &str) -> String {
     }
 }
 
-// Where a pulled path lands: the same place under this home when it came
-// from under that one, and otherwise here, where it was asked for.
 pub fn landing(
     remote: &str,
     remote_home: &str,

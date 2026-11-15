@@ -103,8 +103,6 @@ impl View {
     }
 
     fn row(&self, entry: &Entry) -> Row {
-        // A long path loses its front, because the end of it is the part that
-        // says which file this is.
         let room = self.width.saturating_sub(36).max(24);
         let (added, removed) = match entry.counts {
             Counts::Lines { added, removed } => (count(added, '+'), count(removed, '-')),

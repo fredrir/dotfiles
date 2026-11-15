@@ -10,7 +10,6 @@ const CURSOR: char = '‸';
 const OPEN: char = '«';
 const CLOSE: char = '»';
 
-/// Strips a `‸` cursor or a `«…»` selection from `marked`.
 pub fn unmark(marked: &str) -> (String, Range<usize>) {
     if let Some(cursor) = marked.find(CURSOR) {
         return (marked.replacen(CURSOR, "", 1), cursor..cursor);
@@ -48,7 +47,6 @@ pub struct Applied {
     pub renamed: Option<String>,
 }
 
-/// Runs the single enabled action of `kind`, as a keybinding would.
 pub fn run_with(marked: &str, kind: &str, settings: Value) -> Applied {
     let (source, actions) = actions(marked, Trigger::Invoked, &[kind], settings);
     let action = single(&actions, kind);

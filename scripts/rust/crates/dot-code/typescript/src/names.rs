@@ -7,7 +7,6 @@ use oxc_ast::ast::{
 use oxc_ast_visit::{Visit, walk};
 use oxc_span::Span;
 
-/// Every identifier the program declares or references.
 pub fn taken<'a>(program: &Program<'a>) -> HashSet<&'a str> {
     let mut collector = Taken(HashSet::new());
     collector.visit_program(program);
@@ -26,7 +25,6 @@ impl<'a> Visit<'a> for Taken<'a> {
     }
 }
 
-/// Root names of the type references and `typeof` queries inside `span`.
 pub fn referenced<'a>(program: &Program<'a>, span: Span) -> HashSet<&'a str> {
     let mut collector = Referenced {
         span,
@@ -78,7 +76,6 @@ pub fn root<'a>(name: &TSTypeName<'a>) -> Option<&'a str> {
     }
 }
 
-/// Names a statement brings into its scope.
 pub fn declared<'a>(statement: &Statement<'a>) -> Vec<&'a str> {
     match statement {
         Statement::ExportDeclaration(export) => from_declaration(&export.declaration),

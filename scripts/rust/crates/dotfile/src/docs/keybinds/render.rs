@@ -16,7 +16,7 @@ fn escape(s: &str) -> String {
 
 fn code(s: &str) -> String {
     if s.is_empty() {
-        "—".into()
+        "".into()
     } else {
         format!(
             "<code>{}</code>",
@@ -178,7 +178,7 @@ fn description(row: &Row<'_>) -> String {
         description.push_str(&code(row.context));
     }
     if description.is_empty() {
-        "—".into()
+        "".into()
     } else {
         description
     }
@@ -269,7 +269,7 @@ pub fn pages(packages: &BTreeMap<String, Package>) -> BTreeMap<String, String> {
                     .unwrap();
                 }
             } else {
-                page.push_str("| — | — | No configured bindings |\n");
+                page.push_str("| | | No configured bindings |\n");
             }
         }
         pages.insert(format!("{name}.md"), page);

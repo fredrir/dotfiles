@@ -59,8 +59,6 @@ fn untracked_files_and_directories_are_deleted() {
 
     let output = gdd(&sandbox, &["-y"]);
     assert!(output.status.success(), "{}", out(&output));
-    // A directory of nothing but untracked files is one row and one deletion,
-    // not a row per file; nothing inside it is named.
     let text = out(&output);
     assert!(text.contains("untracked_dir/"), "{text}");
     assert!(!text.contains("f.txt"), "{text}");
@@ -96,7 +94,6 @@ fn ignored_files_inside_an_untracked_directory_are_kept_too() {
     let text = out(&output);
     assert!(!text.contains("ignored.log"), "{text}");
     assert!(!text.contains("ignored_dir"), "{text}");
-    // Named one by one rather than collapsed into `loose/`.
     assert!(text.contains("loose/gone.txt"), "{text}");
     assert!(text.contains("loose/deeper/gone.txt"), "{text}");
 

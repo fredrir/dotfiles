@@ -9,7 +9,6 @@ pub struct Settings {
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Extract {
-    /// `${name}` expands to the enclosing function, class or variable name.
     pub name: String,
     pub export: Export,
     pub rename: bool,
@@ -31,6 +30,5 @@ pub enum Export {
     #[default]
     Never,
     Always,
-    /// Export when the statement the type is extracted from is exported.
     Inherit,
 }

@@ -11,9 +11,7 @@ use crate::process;
 const TIMEOUT: Duration = Duration::from_secs(2);
 const HITS: usize = 256;
 const MARK: &str = r#"["DEBUG:",{"zcomp":"#;
-// Reports the keys of each object reaching it, at most 300, preferring those that match.
 const SUMMARY: &str = r#"(select(type == "object") | {zcomp: ((keys_unsorted | if length > 300 then map(select(ascii_downcase | startswith(PARTIAL))) else . end | .[:300]) as $__zcomp_keys | [$__zcomp_keys[] as $__zcomp_key | .[$__zcomp_key] | [$__zcomp_key, type, (if type == "string" then .[:48] | tojson elif type == "array" or type == "object" then length else tojson end)]])} | debug | empty)"#;
-// jq's exit status for a filter that does not compile.
 const COMPILE_ERROR: i32 = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,13 +21,11 @@ pub struct Key {
     pub preview: String,
 }
 
-// How the command line runs jq: input flags and variables, then its inputs.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Run {
     pub flags: Vec<String>,
     pub files: Vec<String>,
     pub stdin: Option<Vec<u8>>,
-    // `--args` or `--jsonargs` and the values after it.
     pub trailing: Vec<String>,
 }
 
@@ -46,7 +42,6 @@ struct Hit {
 
 pub fn keys(jq: &Path, cwd: &Path, run: &Run, program: &Program, partial: &str) -> Probed {
     let partial = serde_json::to_string(&partial.to_lowercase()).unwrap_or_default();
-    // A leading space keeps a filter such as `-1` from reading as an option.
     let filter = format!(
         " {}{}{}",
         program.before,
@@ -72,7 +67,6 @@ pub fn keys(jq: &Path, cwd: &Path, run: &Run, program: &Program, partial: &str) 
     }
 }
 
-// Keys from every object the probe saw, in first-seen order, with all the types they held.
 pub fn merge(lines: &[String]) -> Vec<Key> {
     let mut keys: IndexMap<String, Key> = IndexMap::new();
     for line in lines {

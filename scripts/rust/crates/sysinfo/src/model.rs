@@ -82,7 +82,6 @@ pub struct SoftwareBadge {
     pub label: String,
     pub identifiers: Vec<String>,
 }
-/// A compact live metric row for the default `-p` dashboard: CPU, GPU, or RAM.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Gauge {
     pub kind: String,
@@ -92,7 +91,6 @@ pub struct Gauge {
     pub used: Option<f64>,
     pub total: Option<f64>,
 }
-/// One physical disk with aggregated filesystem usage for the dashboard.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct DiskGauge {
     pub label: String,
@@ -108,10 +106,8 @@ pub struct SystemView {
     pub components: Vec<Component>,
     pub software: Vec<SoftwareBadge>,
     pub system_facts: Vec<Fact>,
-    /// Dashboard-only metrics; excluded from the versioned JSON schema.
     #[serde(default, skip_serializing)]
     pub gauges: Vec<Gauge>,
-    /// Dashboard-only disk usage; excluded from the versioned JSON schema.
     #[serde(default, skip_serializing)]
     pub disks: Vec<DiskGauge>,
 }

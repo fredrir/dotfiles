@@ -57,12 +57,9 @@ fn an_unroutable_peer_gives_up_when_the_timeout_says_to() {
     let started = Instant::now();
     let answer = connect(
         None,
-        // TEST-NET-1: reserved for documentation, so nothing answers.
         SocketAddrV4::new(Ipv4Addr::new(192, 0, 2, 1), 9),
         Duration::from_millis(150),
     );
-    // Whatever the kernel decides that address is, it is not a refusal,
-    // which is the distinction every caller here reads the error for.
     assert_ne!(answer.unwrap_err().kind(), io::ErrorKind::ConnectionRefused);
     assert!(started.elapsed() < Duration::from_secs(2));
 }
@@ -80,8 +77,6 @@ fn a_local_address_this_machine_does_not_have_never_connects() {
         SocketAddrV4::new(Ipv4Addr::LOCALHOST, 9),
         Duration::from_millis(150),
     );
-    // archie sets net.ipv4.ip_nonlocal_bind=1 for the mux listeners, which
-    // allows the bind and moves the same refusal to the connect.
     let expected = match nonlocal_bind() {
         true => io::ErrorKind::NetworkUnreachable,
         false => io::ErrorKind::AddrNotAvailable,

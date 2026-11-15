@@ -535,7 +535,6 @@ fn stream_input(
     let config = resolver.for_path(name).map_err(|error| error.to_string())?;
     let absolute = resolver.absolute(name);
     let Some(language) = lang::for_path(name) else {
-        // TODO remove.
         return Err(format!(
             "not a file type doc-purge reads: {}",
             name.display()

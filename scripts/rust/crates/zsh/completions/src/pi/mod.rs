@@ -101,7 +101,6 @@ impl Completer<'_> {
         self.argument(canonical, help, scanned.positionals.len(), reply);
     }
 
-    // `--list-models [search]` takes its value only when one follows.
     fn optional_value_flag<'h>(&self, help: &'h Help) -> Option<&'h Flag> {
         let flag = help.flag(self.line.previous()?)?;
         let value = flag.value.as_ref()?;
@@ -376,7 +375,6 @@ impl Completer<'_> {
         );
     }
 
-    // The pi gallery first, most downloaded leading, then the rest of the registry.
     fn packages(&self, text: &str, insert: Option<&str>, reply: &mut Reply) {
         let gallery = gallery::packages(self.ctx);
         let (gallery, searched) = if text.is_empty() {

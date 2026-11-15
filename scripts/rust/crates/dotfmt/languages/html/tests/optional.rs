@@ -5,9 +5,6 @@ use std::path::Path;
 use dotfmt_core::diagnostic::DiagnosticKind;
 use dotfmt_html::{Config, Dialect, format};
 
-/// Format `input`, assert the result settles after one pass, and return the
-/// nesting with layout whitespace removed so assertions read as element
-/// structure.
 fn nesting(input: &str) -> String {
     let path = Path::new("optional.html");
     let output = format(path, input, &Config::default(), Dialect::Html)
@@ -39,7 +36,6 @@ fn syntax_error(input: &str) -> dotfmt_core::diagnostic::Diagnostic {
 
 #[test]
 fn repairs_list_table_paragraph_and_head_body_omitted_end_tags() {
-    // Reported regressions: valid HTML5 that must not be a false syntax error.
     assert_eq!(
         nesting("<body><ul><li>a<li>b</ul></body>"),
         "<body><ul><li>a</li><li>b</li></ul></body>"
@@ -52,7 +48,6 @@ fn repairs_list_table_paragraph_and_head_body_omitted_end_tags() {
         nesting("<body><p>one<div>two</div></body>"),
         "<body><p>one</p><div>two</div></body>"
     );
-    // `</head>` must be inserted before `<body>`, never after it.
     assert_eq!(
         nesting("<html><head><title>x</title><body><p>y</body></html>"),
         "<html><head><title>x</title></head><body><p>y</p></body></html>"
@@ -118,7 +113,6 @@ fn repairs_omitted_end_tags_across_content_models() {
 
 #[test]
 fn closes_an_open_optional_element_inside_its_parent() {
-    // The inserted end tag is the optional one, not the enclosing container.
     assert_eq!(nesting("<div><p>x</div>"), "<div><p>x</p></div>");
     assert_eq!(
         nesting("<body><section><li>x</section></body>"),

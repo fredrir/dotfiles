@@ -44,7 +44,6 @@ fn owner(window: u32) -> Option<ProcessSerialNumber> {
     found.then_some(psn)
 }
 
-// Synthetic mouse down/up records, laid out as yabai's window_manager_make_key_window.
 fn make_key(psn: &mut ProcessSerialNumber, window: u32) -> Result<(), String> {
     let mut record = [0u8; EVENT_RECORD_LEN];
     record[0x04] = 0xf8;

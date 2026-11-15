@@ -1,7 +1,6 @@
 use oxc_ast::ast::{Declaration, Program, Statement};
 use oxc_span::{GetSpan, Span};
 
-/// Formatting conventions inferred from the file, so edits read as hand-written.
 pub struct Layout {
     pub unit: String,
     pub newline: &'static str,
@@ -76,7 +75,6 @@ pub fn indentation(source: &str, offset: usize) -> &str {
     &line[..line.len() - line.trim_start_matches([' ', '\t']).len()]
 }
 
-/// Moves every line after the first from indentation `from` to `to`.
 pub fn reindent(text: &str, from: &str, to: &str) -> String {
     let mut lines = text.split('\n');
     let mut output = lines.next().unwrap_or_default().to_string();
@@ -102,7 +100,6 @@ pub fn has_comment(program: &Program, span: Span) -> bool {
         .any(|comment| span.start <= comment.span.start && comment.span.end <= span.end)
 }
 
-/// Extends a declaration's span over a trailing `;` it does not already cover.
 pub fn with_terminator(source: &str, span: Span) -> std::ops::Range<usize> {
     let end = span.end as usize;
     if source[..end].ends_with(';') {
@@ -117,7 +114,6 @@ pub fn with_terminator(source: &str, span: Span) -> std::ops::Range<usize> {
     }
 }
 
-/// Swaps the last `from` keyword in a declaration head for `to`.
 pub fn swap_keyword(head: &str, from: &str, to: &str) -> Option<String> {
     let index = head.rfind(from)?;
     Some(format!(

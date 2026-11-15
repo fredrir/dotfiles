@@ -29,8 +29,8 @@ def test_render_session_headings_and_turns():
         Round(timestamp=stamp, label="fix the thing", turns=[Turn("turn", "Response", "done")]),
     ]
     body = render.render_session(session)
-    assert "### 16:32 — fix the thing" in body
-    assert "### 16:32 — fix the thing (2)" in body
+    assert "### 16:32 fix the thing" in body
+    assert "### 16:32 fix the thing (2)" in body
     assert "> [!me]+ You" in body
     assert "> [!turn|claude]- Claude" in body
 
@@ -68,7 +68,7 @@ def test_toc_added_for_long_sessions():
     ]
     body = render.render_session(session)
     assert body.startswith("> [!toc]- Contents")
-    assert "> - [[#16:32 — question 0|16:32 — question 0]]" in body
+    assert "> - [[#16:32 question 0|16:32 question 0]]" in body
 
 
 def test_degraded_session_renders_raw():

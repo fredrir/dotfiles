@@ -138,8 +138,6 @@ fn the_shallowest_entry_keeps_the_name_and_the_rest_are_asked_about() {
     let Plan::Deep(plan) = plan::deep(root.path()).unwrap() else {
         panic!("expected a deep flatten")
     };
-    // The entry already in the target holds the name without moving, so both
-    // of the buried ones have to ask.
     assert_eq!(plan.collisions.len(), 2);
     assert_eq!(plan.moves().count(), 0);
     assert_eq!(plan.holder(plan.collisions[0]), "notes.txt");
@@ -290,6 +288,5 @@ fn a_file_is_not_a_directory() {
 fn a_long_path_is_shown_from_the_end_that_names_the_file() {
     assert_eq!(truncate_front("sub/x/report.txt", 40), "sub/x/report.txt");
     assert_eq!(truncate_front("sub/x/report.txt", 12), "…/report.txt");
-    // The mark counts towards the room it was given, so a row stays a row.
     assert_eq!(truncate_front("sub/x/report.txt", 12).chars().count(), 12);
 }

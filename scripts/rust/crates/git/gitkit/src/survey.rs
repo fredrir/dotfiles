@@ -109,8 +109,6 @@ struct Change {
 
 impl Change {
     fn label(&self) -> &'static str {
-        // The order is `git status`'s: a conflict outranks everything, then
-        // what the index says about the path, then what the disk says.
         if self.conflict {
             "unmerged"
         } else if self.added {
@@ -134,34 +132,15 @@ impl Repo {
             .git
             .status(gix::progress::Discard)
             .map_err(message)?
-            // Renames are a story about where a change went, and a discard
-            // ends every story the same way.
             .index_worktree_rewrites(None)
             .tree_index_track_renames(gix::status::tree_index::TrackRenames::Disabled)
-            // What a submodule's own working tree holds is not ours to throw
-            // away, so it is not listed either. A staged change to which
-            // commit a submodule sits at is in this index, and still is.
             .index_worktree_submodules(gix::status::Submodule::Given {
                 ignore: gix::submodule::config::Ignore::All,
                 check_dirty: false,
             })
             .untracked_files(gix::status::UntrackedFiles::Collapsed)
-            // An untracked directory arrives as one entry, and discarding it
-            // is one `remove_dir_all`: everything inside goes, whether or not
-            // the walk ever named it. That is only true to `git clean -d` if
-            // the directory holds nothing but untracked files, and gitoxide
-            // will only hold back the collapse for that reason when it knows
-            // the walk is a deletion. Unset, the collapse is deliberately
-            // "more generous in relation to ignored files", and a directory
-            // with a `node_modules` or a `.env` in it still folds into the
-            // single entry that takes them with it. Told this much, such a
-            // directory stays open and the untracked files in it are named
-            // one by one, which is what git lists there too.
             .dirwalk_options(|options| {
                 options.for_deletion(Some(
-                    // Ignored directories are not recursed into, which costs
-                    // nothing here: what is inside one is never deleted, so a
-                    // repository hiding in there is in no danger either.
                     gix::dir::walk::ForDeletionMode::IgnoredDirectoriesCanHideNestedRepositories,
                 ))
             })
@@ -202,14 +181,10 @@ impl Repo {
                     }
                     untracked.insert(entry.rela_path, found(entry.disk_kind));
                 }
-                // Both rewrite kinds are switched off above.
                 gix::status::Item::IndexWorktree(WorktreeItem::Rewrite { .. }) => {}
             }
         }
 
-        // A path can be staged as deleted and be back on disk under the same
-        // name: the restore already covers it, so it is not also an untracked
-        // file to delete.
         untracked.retain(|path, _| !changes.contains_key(path));
 
         let head = self
@@ -231,9 +206,6 @@ impl Repo {
                     Fate::Delete
                 },
                 counts: Counts::None,
-                // What is on disk if the walk looked, what the index says if
-                // it did not, and what `HEAD` says for a path the index has
-                // lost track of.
                 worktree: change
                     .worktree
                     .or(change.index)
@@ -263,9 +235,6 @@ impl Repo {
         }
         entries.sort_by(|left, right| left.path.cmp(&right.path));
 
-        // The walk read the index already; borrowing it saves every counting
-        // thread from reading its own copy to find the `.gitattributes` that
-        // decide how a file is diffed.
         let outcome = walk
             .into_outcome()
             .ok_or("the status walk did not finish")?;
@@ -337,9 +306,6 @@ fn worktree_change(
         EntryStatus::Change(
             WorktreeChange::Modification { .. } | WorktreeChange::SubmoduleModification(_),
         ) => {}
-        // A path only promised to the index is an addition against `HEAD`,
-        // which the staged side of the walk reports; and a stat that could be
-        // refreshed is not a change at all.
         EntryStatus::IntentToAdd | EntryStatus::NeedsUpdate(_) => return None,
     }
     Some(change)
@@ -351,7 +317,6 @@ fn found(disk: Option<gix::dir::entry::Kind>) -> (Kind, Option<EntryKind>) {
         Some(gix::dir::entry::Kind::Directory) => (Kind::Directory, None),
         Some(gix::dir::entry::Kind::Symlink) => (Kind::File, Some(EntryKind::Link)),
         Some(gix::dir::entry::Kind::File) => (Kind::File, Some(EntryKind::Blob)),
-        // A socket or a device is a name to remove, not content to read.
         Some(gix::dir::entry::Kind::Untrackable) | None => (Kind::File, None),
     }
 }

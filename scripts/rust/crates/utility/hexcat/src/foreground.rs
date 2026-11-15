@@ -12,7 +12,6 @@ pub enum Foreground {
 }
 
 impl Foreground {
-    // None when the SGR sequence leaves the foreground as it was.
     pub fn set_by(sgr: &Params) -> Option<Self> {
         if sgr.is_empty() {
             return Some(Self::Default);
@@ -35,7 +34,6 @@ impl Foreground {
     }
 }
 
-// The color after 38, 48 or 58, in either `38;2;r;g;b` or `38:2::r:g:b` form.
 fn extended<'a>(
     colon: &[u16],
     semicolon: &mut impl Iterator<Item = &'a [u16]>,

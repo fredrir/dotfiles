@@ -62,8 +62,6 @@ impl Tsconfig {
         )
     }
 
-    /// An unreadable, missing or partially resolved config cannot prove that the
-    /// automatic JSX runtime is active, so classic factory bindings stay protected.
     pub(crate) fn classic_jsx(&self) -> bool {
         self.missing || self.invalid || matches!(self.jsx.as_deref(), Some("react" | "preserve"))
     }

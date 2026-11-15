@@ -141,7 +141,10 @@ function validateOptions(scope: string, options: Record<string, Option>): void {
 }
 
 function settingsProperty(option: Option): Record<string, unknown> {
-  const property: Record<string, unknown> = { type: option.type, default: null };
+  const property: Record<string, unknown> = {
+    type: option.type,
+    default: null,
+  };
   if (option.items) {
     property.items = option.items;
   }
@@ -160,14 +163,7 @@ function settingsProperty(option: Option): Record<string, unknown> {
 }
 
 function markdownDescription(option: Option): string {
-  const stated =
-    option.default !== undefined
-      ? `\`${String(option.default)}\``
-      : option.defaultDescription;
-  return [
-    option.description,
-    `Default: ${stated}. Unset here inherits from \`dotfmt.dotfile\`.`,
-  ].join("\n\n");
+  return [option.description].join("\n\n");
 }
 
 function generatedSettings(schema: Schema): Record<string, unknown> {

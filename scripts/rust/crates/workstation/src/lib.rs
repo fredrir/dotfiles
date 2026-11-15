@@ -18,13 +18,6 @@ pub use ui_cli::{Answer, confirm, confirm_each, fail};
 pub use ui_terminal::{terminal_height, terminal_width};
 pub use ui_theme::{ColorMode, Style};
 
-// The `--completions <SHELL>` flag, flattened into each tool's parser. A
-// required positional has to opt out of being required when the flag is
-// present, with `#[arg(required_unless_present = "shell")]`.
-//
-// Deliberately not a doc comment: clap hands a flattened struct's doc comment
-// to the command it is flattened into, which would replace every tool's own
-// `about` in `--help` with this.
 #[derive(Args)]
 pub struct Completions {
     #[arg(

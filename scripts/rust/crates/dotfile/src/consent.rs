@@ -16,7 +16,6 @@ pub struct Request<'a> {
     pub total: usize,
 }
 
-/// Asks once per blocked path and remembers "all" and "skip" for the rest.
 pub struct Consent<'a> {
     decisions: Option<&'a Client>,
     subject: Subject,

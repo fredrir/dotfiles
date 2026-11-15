@@ -68,8 +68,6 @@ impl Deep {
                 order.push(Spot { dir, leaf });
             }
         }
-        // Shallowest first, so the entry nearest the top keeps its name;
-        // then by path, so the same tree always picks the same winner.
         order.sort_by(|left, right| {
             let (here, there) = (&dirs[left.dir], &dirs[right.dir]);
             here.depth
@@ -96,8 +94,6 @@ impl Deep {
                 plan.collisions.push(spot);
                 continue;
             }
-            // An entry already in the target holds its name without going
-            // anywhere; the first claimant from below has to move to it.
             let moves = plan.dirs[spot.dir].depth > 0;
             plan.holders.insert(name, spot);
             plan.leaf_mut(spot).moves = moves;
@@ -244,8 +240,6 @@ pub fn collapse(target: &Path) -> io::Result<Plan> {
 }
 
 pub fn deep(target: &Path) -> io::Result<Plan> {
-    // The target itself failing is the caller's problem to report; a
-    // directory below it failing is counted, and the rest still runs.
     fs::read_dir(target)?;
     let (dirs, unreadable) = arena(read(target.to_path_buf(), OsString::new()));
     let plan = Deep::new(dirs, unreadable);
@@ -296,9 +290,6 @@ fn read(path: PathBuf, name: OsString) -> Raw {
     let mut below = Vec::new();
     let mut leaves = Vec::new();
     for entry in listing {
-        // An entry that fails mid-listing is one this walk cannot see, which
-        // is the same thing an unreadable directory is: say so, rather than
-        // report a tree emptier than it is.
         let Ok(entry) = entry else {
             unreadable += 1;
             continue;
@@ -331,8 +322,6 @@ fn arena(root: Raw) -> (Vec<Node>, usize) {
         leaves: Vec::new(),
     }];
     let mut unreadable = 0;
-    // Each pending entry is a directory that has its slot but not yet its
-    // children: the tree it came from, and where the slot is.
     let mut pending = vec![(root, 0usize)];
     while let Some((raw, index)) = pending.pop() {
         unreadable += raw.unreadable;

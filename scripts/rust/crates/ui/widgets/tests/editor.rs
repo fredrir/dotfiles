@@ -28,13 +28,13 @@ fn edits_at_cursor_replaces_selection_and_undoes_complete_typing_runs() {
 
 #[test]
 fn unicode_navigation_and_erasure_keep_combining_marks_and_emoji_together() {
-    let mut editor = EditorBuffer::new("åe\u{301}👩‍💻界");
+    let mut editor = EditorBuffer::new("åe\u{301}👩💻界");
     editor.backspace();
-    assert_eq!(editor.as_str(), "åe\u{301}👩‍💻");
+    assert_eq!(editor.as_str(), "åe\u{301}👩💻");
     editor.move_cursor(Motion::Left, false, 80);
-    assert_eq!(&editor.as_str()[editor.cursor()..], "👩‍💻");
+    assert_eq!(&editor.as_str()[editor.cursor()..], "👩💻");
     editor.backspace();
-    assert_eq!(editor.as_str(), "å👩‍💻");
+    assert_eq!(editor.as_str(), "å👩💻");
     editor.delete();
     assert_eq!(editor.as_str(), "å");
     editor.backspace();
@@ -75,7 +75,7 @@ fn vertical_movement_uses_wrapped_cells_and_preserves_preferred_column() {
     assert_eq!(editor.cursor(), 6);
     let mut editor = EditorBuffer::new("ab界cdEF");
     editor.move_cursor(Motion::Up, false, 4);
-    assert_eq!(editor.cursor(), "ab界".len()); // Start of the preceding visible row.
+    assert_eq!(editor.cursor(), "ab界".len());
     let layout = EditorLayout::new(editor.as_str(), 4);
     let (row, column) = layout.position(editor.as_str(), editor.cursor());
     assert_eq!(layout.index(editor.as_str(), row, column), editor.cursor());

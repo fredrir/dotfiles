@@ -173,8 +173,6 @@ fn batch(
     objects: &[Blob],
     mut visit: impl FnMut(&Blob, Option<Vec<u8>>) -> Result<(), String>,
 ) -> Result<(), String> {
-    // Batched size queries avoid reading giant blobs, and data batches have a
-    // fixed upper bound. No subprocess is started for an individual blob.
     for chunk in objects.chunks(4096) {
         crate::cancel::check()?;
         let mut requests = tempfile::tempfile().map_err(|e| e.to_string())?;
@@ -428,8 +426,6 @@ impl Scanner {
                     .filter_map(|(i, b)| (b == b'\n').then_some(i + 1)),
             )
             .collect();
-        // Even genuine SOPS files may contain unencrypted fields. Scan all text;
-        // envelope recognition only satisfies the encrypted-file invariant.
         for (label, regex) in patterns::TOKENS.iter() {
             if self.allowed(&source, label) {
                 continue;

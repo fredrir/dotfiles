@@ -26,8 +26,6 @@ fn answer(
     token: Option<[u8; 16]>,
     idle: Option<Duration>,
 ) -> io::Result<()> {
-    // Only a server holding a deadline has to wake up and look at it; one told
-    // to wait forever blocks in accept, which costs nothing while it waits.
     listener.set_nonblocking(idle.is_some())?;
 
     let mut phases: Vec<JoinHandle<()>> = Vec::new();
@@ -35,9 +33,6 @@ fn answer(
     while let Some(mut stream) = accept(&listener, deadline)? {
         deadline = idle.map(|idle| Instant::now() + idle);
 
-        // The header is read here rather than in the phase thread: it is 32
-        // bytes the client sends immediately, and reading it is what tells
-        // this loop whether there is another phase coming at all.
         stream.set_read_timeout(Some(proto::STALL))?;
         let header = match proto::read_exactly::<{ proto::HEADER }>(&mut stream)
             .map_err(|error| error.to_string())
@@ -73,14 +68,9 @@ fn accept(listener: &TcpListener, deadline: Option<Instant>) -> io::Result<Optio
     loop {
         match listener.accept() {
             Ok((stream, _)) => {
-                // BSD hands an accepted socket the listener's non-blocking
-                // flag and Linux does not, and every read below wants a
-                // blocking one.
                 stream.set_nonblocking(false)?;
                 return Ok(Some(stream));
             }
-            // Only a listener with a deadline is non-blocking, so only one
-            // with a deadline gets here; `TICK` is a bound, not a wait.
             Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
                 let left = deadline.map_or(TICK, |deadline| {
                     deadline.saturating_duration_since(Instant::now())
@@ -102,7 +92,6 @@ fn phase(stream: &mut TcpStream, header: Header) -> io::Result<()> {
             stream.set_nodelay(true)?;
             echo(stream)
         }
-        // The client sends, so the count that matters is the one taken here.
         Mode::Send => {
             let counted = proto::drain(stream)?;
             stream.write_all(&counted.encode())

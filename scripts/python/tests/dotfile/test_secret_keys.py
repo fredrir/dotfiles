@@ -34,7 +34,6 @@ def repo(tmp_path):
 
 
 def with_identity(repo, tmp_path):
-    """This machine gets a 1Password item reference and the fake op."""
     root, _home, env = repo
     onepassword.declare_host(root)
     env.update(onepassword.install(tmp_path))

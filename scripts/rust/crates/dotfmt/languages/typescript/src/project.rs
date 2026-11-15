@@ -798,9 +798,6 @@ fn home_directory() -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-/// Temporary roots are boundaries: unrelated scratch files in `/tmp` or the
-/// system temporary directory must not turn a project below them into an
-/// incomplete graph.
 fn temporary_boundary(path: &Path) -> bool {
     path == std::env::temp_dir()
         || path == Path::new("/tmp")
@@ -808,9 +805,6 @@ fn temporary_boundary(path: &Path) -> bool {
         || path == Path::new("/var/tmp")
 }
 
-/// A package nested below a directory that holds source files of its own may be
-/// imported from outside the scanned tree, so export removal cannot be proven
-/// safe there.
 fn enclosing_sources(directory: &Path) -> bool {
     let Ok(entries) = fs::read_dir(directory) else {
         return false;
@@ -824,8 +818,6 @@ fn enclosing_sources(directory: &Path) -> bool {
     })
 }
 
-/// Resolved imports of files the graph never indexes (assets such as JSON, CSS,
-/// images and fonts) are leaves, not unknown modules.
 fn is_leaf_target(path: &Path) -> bool {
     path.extension().is_some()
         && !is_source_file(path)

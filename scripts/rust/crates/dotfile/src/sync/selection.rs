@@ -6,8 +6,6 @@ use clap::CommandFactory;
 use crate::cli::SyncCli;
 use crate::context::Context;
 
-/// `./setup.sh --macos` spelled a profile as a flag. The set of real flags comes
-/// from the parser itself, so a new sync option can never be read as a profile.
 pub fn normalize(arguments: Vec<OsString>) -> Vec<OsString> {
     let flags: Vec<String> = SyncCli::command()
         .get_arguments()
@@ -23,7 +21,6 @@ pub fn normalize(arguments: Vec<OsString>) -> Vec<OsString> {
         .collect();
     let mut normalized = Vec::with_capacity(arguments.len());
     for argument in arguments {
-        // `./setup.sh --macos -- -n` used to need the separator; sync takes both directly.
         if argument == "--" {
             continue;
         }
@@ -40,8 +37,6 @@ pub fn normalize(arguments: Vec<OsString>) -> Vec<OsString> {
     normalized
 }
 
-/// First reconcile on a machine picks a profile and its machine overrides; every
-/// later one reuses what it saved. An explicit profile never prompts.
 pub fn resolve(context: &Context, cli: &mut SyncCli) -> Result<(), String> {
     if cli.profile.is_some() || context.profile(None).is_ok() {
         return Ok(());
@@ -93,8 +88,6 @@ fn overrides(context: &Context, profile: &str) -> Result<Vec<String>, String> {
     Ok(selected)
 }
 
-/// Writes this machine's key from 1Password to sops' default location, for other projects.
-/// A failed read leaves it missing; Ctrl-C stops sync.
 pub fn identity(context: &Context, dry_run: bool) -> Result<(), String> {
     use crate::secret::identity;
     if dry_run

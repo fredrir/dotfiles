@@ -41,8 +41,6 @@ struct Measurement {
 }
 
 impl Measurement {
-    // Hand-rolled on purpose: the fields are numbers and fixed ASCII names,
-    // and keeping the crate dependency-free keeps setup builds instant.
     fn to_json(&self) -> String {
         let detail = self
             .detail
@@ -117,8 +115,6 @@ fn xorshift_next(state: &mut u64) -> u64 {
     state.wrapping_mul(0x2545_F491_4F6C_DD1D)
 }
 
-// Sattolo shuffle over cache lines: every line points to another and the
-// links form one cycle, so a chase visits every line before repeating.
 fn latency_chain(lines: usize, seed: u64) -> Vec<u64> {
     let mut buffer = vec![0u64; lines * LINE_WORDS];
     for line in 0..lines {
@@ -196,9 +192,6 @@ fn memory_workload(op: MemoryOp, mib: usize, passes: u32) -> Measurement {
             }
         }
         MemoryOp::Read => {
-            // Eight independent accumulators, so the loop is limited by how
-            // fast the core can pull cache lines, not by the latency of one
-            // serial add chain.
             for _ in 0..passes {
                 let mut sums = [0u64; 8];
                 for chunk in buffer.as_chunks::<8>().0 {

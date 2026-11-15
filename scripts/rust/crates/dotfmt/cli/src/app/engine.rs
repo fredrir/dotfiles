@@ -616,7 +616,6 @@ impl Engine {
         }
     }
 
-    /// `path` is the user-facing name, `context` the absolute path used for resolution.
     #[allow(clippy::too_many_arguments)]
     pub fn analyze(
         &self,
@@ -664,10 +663,6 @@ impl Engine {
                 Ok(dotfmt_core::edit::Analysis::default())
             }
             _ => {
-                // These languages contribute no findings, but a diagnose run still has to
-                // report malformed input. The format path is the validator (and applies the
-                // same repair semantics); only its diagnostic matters here. Fix runs format
-                // the buffer again afterwards, so they must not pay for a second pass.
                 if !fix {
                     self.format_text(path, context, input, detected, false)?;
                 }
@@ -705,10 +700,6 @@ fn utf8(input: &[u8]) -> Result<&str, Diagnostic> {
     std::str::from_utf8(input).map_err(|_| Diagnostic::new(DiagnosticKind::Syntax, "not UTF-8"))
 }
 
-/// Embedded `<style>`/`<script>` blocks follow the effective CSS, TypeScript and
-/// JavaScript settings instead of the HTML engine defaults. Blocks stay formatted even
-/// when the sub-language is disabled for standalone files; only the `javascript` block
-/// (an opt-in language) is optional, and `<script>` then uses the TypeScript settings.
 fn embedded_html(html: &mut dotfmt_html::Config, config: &Effective) -> Result<(), Diagnostic> {
     if let Some(css) = configured(
         config,

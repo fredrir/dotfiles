@@ -77,7 +77,6 @@ pub fn parse_ssh(text: &str, this: Host) -> Result<Session, String> {
 pub fn parse_tls(text: &str, this: Host) -> Result<Session, String> {
     let stamp = hostkit::session::parse(text, this)?;
     let (from, to, route) = (stamp.origin, stamp.destination, stamp.route);
-    // The LAN pair is resolved live, so a LAN pane's server address stays unknown.
     let server_address = match route {
         Route::Lan => None,
         route => Some(IpAddr::V4(to.address(route)?)),

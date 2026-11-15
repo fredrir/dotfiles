@@ -31,7 +31,6 @@ enum EditGroup {
     Delete,
 }
 
-/// A UTF-8 editor whose cursor and selection stay on grapheme boundaries.
 #[derive(Clone, Debug, Default)]
 pub struct EditorBuffer {
     current: Snapshot,
@@ -47,7 +46,6 @@ pub struct EditorRow {
     pub range: Range<usize>,
 }
 
-/// Shared wrapping for cursor movement and rendering, measured in terminal cells.
 #[derive(Clone, Debug)]
 pub struct EditorLayout {
     pub rows: Vec<EditorRow>,
@@ -82,7 +80,6 @@ impl EditorLayout {
         rows.push(EditorRow {
             range: start..text.len(),
         });
-        // Reserve a real cursor cell after an exactly full final row.
         if column >= width {
             rows.push(EditorRow {
                 range: text.len()..text.len(),

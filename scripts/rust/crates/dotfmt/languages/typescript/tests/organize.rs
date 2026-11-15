@@ -49,14 +49,12 @@ fn analyze(path: &Path, input: &str, config: &Config) -> Analysis {
     .unwrap()
 }
 
-/// Apply the fixes dotfmt would apply while formatting `input`.
 fn organized(path: &Path, input: &str, config: &Config) -> String {
     let analysis = analyze(path, input, config);
     let fixes: Vec<_> = analysis.fixes.iter().collect();
     apply_fixes(input, &fixes).unwrap()
 }
 
-/// Apply the layout the formatter produces for the same options with `sort_imports` on.
 fn sorted(path: &Path, input: &str, config: &Config) -> String {
     let mut sort = config.clone();
     sort.sort_imports = true;
@@ -66,7 +64,6 @@ fn sorted(path: &Path, input: &str, config: &Config) -> String {
     format(path, input, &sort, Dialect::Auto).unwrap()
 }
 
-/// The imported module specifiers, in source order.
 fn sources(text: &str) -> Vec<&str> {
     text.lines()
         .filter_map(|line| {
@@ -257,7 +254,6 @@ fn organize_partitions_imports_like_sort_imports() {
     let blank = "import c from \"c\";\n\nimport a from \"a\";\nc; a;\n";
     assert_eq!(organized(&path, blank, &by_newline), blank);
 
-    // A blank line inside one group keeps its slot instead of being dropped.
     let inside_group = "import { b } from \"./b\";\n\nimport { a } from \"./a\";\nb; a;\n";
     assert_eq!(
         organized(&path, inside_group, &joined),

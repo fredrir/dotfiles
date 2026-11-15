@@ -2,7 +2,6 @@
 
 use std::ffi::CStr;
 
-// Darwin <sys/attr.h>; kept portable so the decoder can be fuzzed on Linux.
 pub(crate) const NAME: u32 = 0x0000_0001;
 pub(crate) const DEVID: u32 = 0x0000_0002;
 pub(crate) const OBJTYPE: u32 = 0x0000_0008;
@@ -105,8 +104,6 @@ pub(crate) fn decode(buffer: &[u8]) -> Option<(Entry<'_>, usize)> {
         0
     };
 
-    // The variable attribute must not overlap the fixed attributes or escape
-    // its own record, even when the surrounding batch has more bytes.
     if name_start < fields.position {
         return None;
     }

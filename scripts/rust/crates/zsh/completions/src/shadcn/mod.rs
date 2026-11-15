@@ -6,7 +6,6 @@ use crate::line::Line;
 use crate::reply::{Group, Item, Reply};
 use crate::shared;
 
-// Built-in UI components; custom registry addresses can still be entered directly.
 const COMPONENTS: &str = "accordion alert alert-dialog aspect-ratio attachment avatar badge \
     breadcrumb bubble button button-group calendar card carousel chart checkbox collapsible \
     combobox command context-menu dialog direction drawer dropdown-menu empty field form \
@@ -104,7 +103,6 @@ fn commands(help: &Help, reply: &mut Reply) {
     );
 }
 
-// Commander accepts --flag=value and attached short values such as -c/path.
 fn inline_value<'a, 'w>(help: &'a Help, word: &'w str) -> Option<(&'a Flag, &'w str, &'w str)> {
     if let Some((name, text)) = word.split_once('=') {
         let flag = help.flag(name).filter(|flag| flag.value.is_some())?;

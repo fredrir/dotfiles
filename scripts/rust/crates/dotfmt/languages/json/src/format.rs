@@ -32,11 +32,6 @@ pub fn format(
     Ok(shaped)
 }
 
-/// A `.json` file with comments is JSONC, whatever `repair` says: the flag turns
-/// repairs off, it does not pick the dialect. When strict shaping got far enough
-/// to count comments it is the authority; when it refused outright — which is
-/// what happens with repairs off — the buffer itself is read for a comment that
-/// starts outside a string.
 fn detects_comments(input: &[u8], shaped: &Result<Formatted, Diagnostic>) -> bool {
     match shaped {
         Ok(formatted) => formatted.repairs.of(Repair::Comment) > 0,

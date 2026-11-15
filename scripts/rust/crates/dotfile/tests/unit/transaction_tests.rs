@@ -252,8 +252,6 @@ fn atomic_replacements_never_expose_a_missing_or_partial_file() {
 fn tree_digest_frames_file_contents_and_symlink_targets() {
     let first = tempfile::tempdir().unwrap();
     let second = tempfile::tempdir().unwrap();
-    // Without framing the file length, moving a following sibling's entire header
-    // across a content boundary could yield the same serialized hash input.
     let mut header = 1_u64.to_le_bytes().to_vec();
     header.extend_from_slice(b"b");
     header.push(3);

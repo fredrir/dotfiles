@@ -15,7 +15,6 @@ const HELP_TIMEOUT: Duration = Duration::from_secs(10);
 #[derive(Debug, Clone)]
 pub struct Pi {
     pub binary: Option<PathBuf>,
-    // The installed coding-agent package, next to the model catalogs and built-in themes.
     pub package: Option<PathBuf>,
     pub agent_dir: PathBuf,
 }
@@ -95,7 +94,6 @@ impl Source for SpecSource<'_> {
         "pi-spec".into()
     }
 
-    // Extensions add flags, so settings that change what loads also change the spec.
     fn stamp(&self, ctx: &Context) -> String {
         let mut stamp = fingerprint(&self.binary);
         for file in self.pi.settings_files(ctx) {

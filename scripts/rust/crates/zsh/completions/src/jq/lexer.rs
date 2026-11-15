@@ -12,7 +12,6 @@ pub enum Kind {
     Comment,
 }
 
-// A string is split around each `\(...)` interpolation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Part {
     Whole,
@@ -26,7 +25,6 @@ pub struct Token {
     pub kind: Kind,
     pub start: usize,
     pub end: usize,
-    // A string still open where the text ends.
     pub open: bool,
 }
 
@@ -55,7 +53,6 @@ impl Token {
         matches!(&self.kind, Kind::Punct(known) if *known == punct)
     }
 
-    // Whether a postfix such as `.name` or `[0]` can follow.
     pub fn ends_term(&self) -> bool {
         match &self.kind {
             Kind::Field(_) | Kind::Dot | Kind::Recurse | Kind::Var(_) | Kind::Format(_) => true,
@@ -75,7 +72,6 @@ pub fn is_keyword(name: &str) -> bool {
 pub fn lex(text: &str) -> Vec<Token> {
     let bytes = text.as_bytes();
     let mut tokens = Vec::new();
-    // Open parentheses inside each unfinished interpolation.
     let mut interpolations: Vec<usize> = Vec::new();
     let mut at = 0;
     while at < bytes.len() {
@@ -170,7 +166,6 @@ pub fn lex(text: &str) -> Vec<Token> {
     tokens
 }
 
-// The string piece from `start`, scanning its body from `body`; true when it opens an interpolation.
 fn string(text: &str, start: usize, body: usize, first: Part) -> (Token, bool) {
     let bytes = text.as_bytes();
     let mut at = body;
@@ -202,7 +197,6 @@ fn ident_start(byte: u8) -> bool {
     byte.is_ascii_alphabetic() || byte == b'_'
 }
 
-// Module paths such as `mod::name` are one identifier, including a trailing `::` still being typed.
 fn ident_end(bytes: &[u8], mut at: usize, modules: bool) -> usize {
     loop {
         while bytes

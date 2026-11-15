@@ -21,8 +21,6 @@ fn sandbox() -> GitSandbox {
     )
     .unwrap();
 
-    // main: two folders and a README; dev: a third folder and a README of
-    // its own, so which branch a run used is visible in what it wrote.
     let source = home.join("source");
     fs::create_dir(&source).unwrap();
     sandbox.git(&source, &["init", "--quiet", "-b", "main"]);
@@ -77,8 +75,6 @@ fn a_folder_comes_down_under_its_own_name() {
     assert!(output.status.success(), "{}", stderr(&output));
     assert_eq!(listed(&sandbox), ["folder_9"]);
     assert_eq!(sandbox.read("folder_9/a.txt"), "nine\n");
-    // The folders above it, its neighbours, and the repository it lives in
-    // are all things that were not asked for.
     assert_eq!(
         stdout(&output).trim(),
         "user/repo@main folder_8/folder_9 -> folder_9"
@@ -161,7 +157,6 @@ fn the_whole_repository_arrives_as_files() {
     assert!(output.status.success(), "{}", stderr(&output));
     assert_eq!(listed(&sandbox), ["repo"]);
     assert_eq!(sandbox.read("repo/folder_8/folder_9/a.txt"), "nine\n");
-    // Files, not a clone: there is nothing here to pull, push or blame.
     assert!(!sandbox.exists("repo/.git"));
 }
 

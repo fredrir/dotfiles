@@ -71,7 +71,6 @@ pub fn main(request: Request) -> Result<(), String> {
     session.carry(&request, &plan)
 }
 
-// A push told where to land never browses, so it never needs the remote home.
 fn settled(request: &Request) -> bool {
     request.direction == Direction::Push && (request.yes || request.remote.is_some())
 }
@@ -160,7 +159,6 @@ impl Session {
         if let Some(given) = &request.remote {
             let expanded = place::expand_remote(given, &self.remote_home);
             return Ok(Some(match request.direction {
-                // `--to` names a directory to land in, the way the browser does.
                 Direction::Push => place::join(&expanded, name(anchor)?),
                 Direction::Pull => expanded,
             }));

@@ -28,7 +28,6 @@ pub fn find(before: &str, after: &str, languages: &[String]) -> Result<Typo, Str
         .iter()
         .map(|language| spelling.utf16_misspellings(language))
         .collect();
-    // The language a text is written in flags the fewest of its words.
     let primary = (0..languages.len())
         .min_by_key(|&index| flagged[index].len())
         .ok_or("no language")?;

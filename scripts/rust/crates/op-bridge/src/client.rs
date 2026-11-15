@@ -11,7 +11,6 @@ use crate::protocol::{self, ANSWER_TIMEOUT, Request, Response};
 const REAL_OP: &str = "/opt/homebrew/bin/op";
 #[cfg(not(target_os = "macos"))]
 const REAL_OP: &str = "/usr/bin/op";
-// Nothing is cached without a daemon, so callers may treat this as nothing to clear
 pub const UNREACHABLE: u8 = 3;
 
 #[derive(Debug, PartialEq, Eq)]

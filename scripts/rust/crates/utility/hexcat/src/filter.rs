@@ -46,7 +46,6 @@ pub fn through(input: impl Read, annotator: Annotator) -> Result<(), String> {
     }
 }
 
-// The flags bat passes to less when it pages by itself.
 fn less() -> Option<Child> {
     Command::new("less")
         .args(["-R", "-F", "-K"])
@@ -95,7 +94,6 @@ fn open(file: &Path) -> io::Result<BufReader<Box<dyn Read>>> {
     Ok(BufReader::with_capacity(CAPACITY, source))
 }
 
-// Flushes whenever the input runs dry, so interactive streams show up line by line.
 fn print(
     mut input: BufReader<impl Read>,
     annotator: &mut Option<Annotator>,

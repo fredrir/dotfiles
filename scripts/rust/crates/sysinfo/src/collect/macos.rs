@@ -22,7 +22,6 @@ use sysctl::{Ctl, CtlValue, Sysctl};
 
 use crate::Module;
 
-/// Kinds [`collect`] always produces; enrichment never asks for them again.
 pub const KINDS: &[&str] = &[
     "OS",
     "Kernel",
@@ -72,8 +71,6 @@ pub fn collect(out: &mut Vec<Module>) {
     ));
 }
 
-// --- sysctl ------------------------------------------------------------------
-
 fn sysctl_string(name: &str) -> Option<String> {
     match Ctl::new(name).ok()?.value().ok()? {
         CtlValue::String(value) => Some(value),
@@ -103,15 +100,12 @@ fn arm_feature(name: &str) -> bool {
     sysctl_u64(&format!("hw.optional.arm.{name}")) == Some(1)
 }
 
-// --- IOKit helpers -----------------------------------------------------------
-
 struct IoObject(io_object_t);
 
 impl Drop for IoObject {
     #[allow(unsafe_code)]
     fn drop(&mut self) {
         // SAFETY: only successful owning IOKit calls construct IoObject;
-        // it is never copied, and Drop releases that single owned reference.
         unsafe { IOObjectRelease(self.0) };
     }
 }
@@ -128,7 +122,6 @@ fn matching_services(class: &str) -> Vec<IoObject> {
     }
     let mut iterator: io_iterator_t = 0;
     // SAFETY: matching is nonnull and its owned reference is consumed by this
-    // call even on failure; iterator points to initialized writable storage.
     let status =
         unsafe { IOServiceGetMatchingServices(kIOMasterPortDefault, matching, &mut iterator) };
     if status != kIOReturnSuccess {
@@ -142,7 +135,6 @@ fn drain(iterator: IoObject) -> Vec<IoObject> {
     let mut entries = Vec::new();
     loop {
         // SAFETY: iterator owns a live iterator; each nonzero result transfers
-        // one object reference to the new guard.
         let entry = unsafe { IOIteratorNext(iterator.0) };
         if entry == 0 {
             break;
@@ -156,7 +148,6 @@ fn drain(iterator: IoObject) -> Vec<IoObject> {
 fn children(entry: &IoObject) -> Vec<IoObject> {
     let mut iterator: io_iterator_t = 0;
     // SAFETY: entry is owned, IOKit treats the mutable plane pointer as an
-    // input string, and iterator points to initialized writable storage.
     let status = unsafe {
         IORegistryEntryGetChildIterator(entry.0, c"IOService".as_ptr().cast_mut(), &mut iterator)
     };
@@ -170,7 +161,6 @@ fn children(entry: &IoObject) -> Vec<IoObject> {
 fn registry_property(entry: &IoObject, key: &str) -> Option<CFType> {
     let key = CFString::new(key);
     // SAFETY: entry is owned and key is a live CFString. A nonnull result is
-    // a CF object with a +1 reference, transferred to the owning CFType below.
     let value = unsafe {
         IORegistryEntryCreateCFProperty(entry.0, key.as_concrete_TypeRef(), kCFAllocatorDefault, 0)
     };
@@ -186,7 +176,6 @@ fn search_property(entry: &IoObject, key: &str) -> Option<CFType> {
     let key = CFString::new(key);
     let plane = c"IOService";
     // SAFETY: entry is owned; key and plane remain live for the call. Search
-    // returns an owned CF object when nonnull, like CreateCFProperty.
     let value = unsafe {
         IORegistryEntrySearchCFProperty(
             entry.0,
@@ -208,7 +197,6 @@ fn as_string(value: Option<CFType>) -> Option<String> {
     if let Some(text) = value.downcast::<CFString>() {
         return Some(text.to_string());
     }
-    // Device-tree strings arrive as NUL-terminated CFData.
     let data = value.downcast::<CFData>()?;
     let bytes: Vec<u8> = data
         .bytes()
@@ -240,7 +228,6 @@ fn dict_value(dict: &CFDictionary, key: &str) -> Option<CFType> {
     let key = CFString::new(key);
     let raw = dict.find(key.as_concrete_TypeRef() as *const c_void)?;
     // SAFETY: these dictionaries come from IOKit CF properties, whose values
-    // are CF objects. dict keeps the value alive; the get rule retains it.
     Some(unsafe { CFType::wrap_under_get_rule(*raw as CFTypeRef) })
 }
 
@@ -253,7 +240,6 @@ fn array_items(value: CFType) -> Vec<CFType> {
         .get_all_values()
         .into_iter()
         // SAFETY: IOKit property arrays hold CF objects; array keeps each one
-        // alive while the get rule retains it.
         .map(|item| unsafe { CFType::wrap_under_get_rule(item as CFTypeRef) })
         .collect()
 }
@@ -262,7 +248,6 @@ fn array_items(value: CFType) -> Vec<CFType> {
 fn entry_name(entry: &IoObject) -> String {
     let mut buffer = [0u8; 128];
     // SAFETY: entry is owned; io_name_t is a 128-byte output array. Conversion
-    // below is bounded even if the returned bytes have no terminating NUL.
     if unsafe { IORegistryEntryGetName(entry.0, buffer.as_mut_ptr().cast()) } != kIOReturnSuccess {
         return String::new();
     }
@@ -270,8 +255,6 @@ fn entry_name(entry: &IoObject) -> String {
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default()
 }
-
-// --- OS / Kernel -------------------------------------------------------------
 
 fn plist_value(body: &str, key: &str) -> Option<String> {
     let position = body.find(&format!("<key>{key}</key>"))?;
@@ -330,8 +313,6 @@ fn kernel_module() -> Value {
     })
 }
 
-// --- CPU ---------------------------------------------------------------------
-
 fn max_frequency_mhz() -> u64 {
     let services = matching_services("AppleARMIODevice");
     let mut best = 0u64;
@@ -385,8 +366,6 @@ fn cpu_module() -> Value {
     })
 }
 
-// --- Temperature (IOHIDEventSystemClient, the SMC sensor route) --------------
-
 const HID_PAGE_APPLE_VENDOR: i64 = 0xff00;
 const HID_USAGE_TEMPERATURE_SENSOR: i64 = 5;
 const HID_EVENT_TYPE_TEMPERATURE: i64 = 15;
@@ -423,7 +402,6 @@ impl HidClient {
     #[allow(unsafe_code)]
     fn new() -> Option<Self> {
         // SAFETY: the default allocator is valid; Create returns a +1 CF
-        // reference, transferred into the guard after the null check.
         let client = unsafe { IOHIDEventSystemClientCreate(kCFAllocatorDefault) };
         if client.is_null() {
             return None;
@@ -450,13 +428,11 @@ impl HidClient {
         // SAFETY: self owns this HID client and matching is a live dictionary.
         unsafe { IOHIDEventSystemClientSetMatching(client, matching.as_concrete_TypeRef()) };
         // SAFETY: client remains alive. CopyServices returns an owned CFArray
-        // of HID service clients; it does not transfer ownership of self.
         let services = unsafe { IOHIDEventSystemClientCopyServices(client) };
         if services.is_null() {
             return None;
         }
         // SAFETY: CopyServices returns a +1 CFArray whose elements are HID
-        // CF objects, so CFType is the valid element type for this array.
         let services: CFArray<CFType> = unsafe { CFArray::wrap_under_create_rule(services) };
         Some(
             services
@@ -474,7 +450,6 @@ impl HidService {
     fn product(&self) -> Option<String> {
         let key = CFString::new("Product");
         // SAFETY: self owns a HID service; key is a live CFString. CopyProperty
-        // returns either null or one owned reference to a CF object.
         let product = unsafe {
             IOHIDServiceClientCopyProperty(
                 self.0.as_CFTypeRef().cast_mut(),
@@ -492,7 +467,6 @@ impl HidService {
     #[allow(unsafe_code)]
     fn temperature(&self) -> Option<f64> {
         // SAFETY: self owns a HID service. The retained event uses the same
-        // private Apple temperature ABI as the existing collector (type15).
         let event = unsafe {
             IOHIDServiceClientCopyEvent(
                 self.0.as_CFTypeRef().cast_mut(),
@@ -542,23 +516,18 @@ fn average_temperature(readings: impl IntoIterator<Item = f64>) -> Option<f64> {
     (count > 0).then(|| total / count as f64)
 }
 
-// --- Hostnames ---------------------------------------------------------------
-
 #[link(name = "SystemConfiguration", kind = "framework")]
 #[allow(unsafe_code)]
 unsafe extern "C" {
     fn SCDynamicStoreCopyLocalHostName(allocator: CFAllocatorRef) -> CFStringRef;
-    // The encoding out parameter is a `CFStringEncoding` (u32) pointer.
     fn SCDynamicStoreCopyComputerName(allocator: CFAllocatorRef, encoding: *mut u32)
     -> CFStringRef;
 }
 
-/// Name behind `scutil --get <key>`, read straight from the dynamic store.
 #[allow(unsafe_code)]
 pub fn dynamic_store_name(key: &str) -> Option<String> {
     let name = match key {
         // SAFETY: the default allocator is valid and each Copy call returns
-        // either null or an owned +1 CFString, wrapped below so it is released.
         "LocalHostName" => unsafe { SCDynamicStoreCopyLocalHostName(kCFAllocatorDefault) },
         // SAFETY: as above; the encoding out parameter is optional.
         "ComputerName" => unsafe {
@@ -573,22 +542,14 @@ pub fn dynamic_store_name(key: &str) -> Option<String> {
     Some(unsafe { CFString::wrap_under_create_rule(name) }.to_string())
 }
 
-// --- CPU load ----------------------------------------------------------------
-
-/// Busy and total ticks per logical core from `host_processor_info`.
-///
-/// Tick counters advance at `sysconf(_SC_CLK_TCK)`, so callers turn two readings
-/// into percentages without knowing the rate.
 #[allow(unsafe_code)]
 pub fn cpu_ticks() -> Option<Vec<[u64; 2]>> {
     // SAFETY: mach_host_self returns a send right that this function owns and
-    // releases on every path through release_ticks.
     let host = unsafe { mach_host_self() };
     let mut count: libc::natural_t = 0;
     let mut info: libc::processor_info_array_t = std::ptr::null_mut();
     let mut size: libc::mach_msg_type_number_t = 0;
     // SAFETY: the out parameters point at initialized locals. On success the
-    // kernel fills them with `count` records sized by `size` natural_t words.
     let status = unsafe {
         libc::host_processor_info(
             host,
@@ -600,7 +561,6 @@ pub fn cpu_ticks() -> Option<Vec<[u64; 2]>> {
     };
     let ticks = (status == libc::KERN_SUCCESS && !info.is_null() && count > 0).then(|| {
         // SAFETY: `info` holds `count` records of CPU_STATE_MAX natural_t words
-        // and stays alive until release_ticks below.
         unsafe {
             std::slice::from_raw_parts(info.cast::<libc::processor_cpu_load_info>(), count as usize)
         }
@@ -629,12 +589,10 @@ fn release_ticks(
     size: libc::mach_msg_type_number_t,
 ) {
     // SAFETY: mach_task_self returns the caller's task port, valid for the
-    // process lifetime and never owned by the caller.
     #[allow(deprecated)]
     let task = unsafe { libc::mach_task_self() };
     if !info.is_null() {
         // SAFETY: `info` is the kernel-allocated region of `size` natural_t
-        // words that this call owns; vm_deallocate takes it in bytes.
         unsafe {
             libc::vm_deallocate(
                 task,
@@ -649,10 +607,6 @@ fn release_ticks(
     }
 }
 
-/// CPU ticks this snapshot consumed, at `sysconf(_SC_CLK_TCK)`.
-///
-/// Covers the process and the probes it waited for, so the load report keeps
-/// its own work out of the window it measures.
 #[allow(unsafe_code)]
 pub fn own_cpu_ticks() -> Option<u64> {
     // SAFETY: sysconf reads a process constant; -1 falls back to 1 tick.
@@ -666,10 +620,8 @@ pub fn own_cpu_ticks() -> Option<u64> {
 #[allow(unsafe_code)]
 fn ticks(who: libc::c_int, rate: u64) -> Option<u64> {
     // SAFETY: rusage holds only integers and timevals, so all-zero is a valid
-    // starting state that getrusage overwrites below.
     let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
     // SAFETY: `usage` is a zeroed rusage and `who` selects this process or the
-    // children it already waited for.
     (unsafe { libc::getrusage(who, &mut usage) } == 0).then(|| {
         let micros = |time: libc::timeval| {
             time.tv_sec.max(0) as u64 * 1_000_000 + time.tv_usec.max(0) as u64
@@ -678,11 +630,6 @@ fn ticks(who: libc::c_int, rate: u64) -> Option<u64> {
     })
 }
 
-// --- Processes ---------------------------------------------------------------
-
-/// Nanoseconds of GPU time per process, summed over its accelerator clients.
-///
-/// `AppUsage` is undocumented; `None` when no accelerator exposes it.
 pub fn gpu_time_by_pid() -> Option<HashMap<u32, u64>> {
     let accelerators = matching_services("IOAccelerator");
     let mut times = HashMap::new();
@@ -712,7 +659,6 @@ pub fn gpu_time_by_pid() -> Option<HashMap<u32, u64>> {
     found.then_some(times)
 }
 
-/// `pid 431, WindowServer` → 431.
 pub fn creator_pid(creator: &str) -> Option<u32> {
     creator
         .strip_prefix("pid ")?
@@ -723,15 +669,12 @@ pub fn creator_pid(creator: &str) -> Option<u32> {
         .ok()
 }
 
-/// Physical footprint, the memory figure Activity Monitor reports.
 #[allow(unsafe_code)]
 pub fn footprint(pid: u32) -> Option<u64> {
     let pid = libc::c_int::try_from(pid).ok()?;
     // SAFETY: rusage_info_v2 holds only integers, so all-zero is a valid
-    // starting state that proc_pid_rusage overwrites below.
     let mut info: libc::rusage_info_v2 = unsafe { std::mem::zeroed() };
     // SAFETY: the V2 flavor matches the buffer's type, so the kernel writes at
-    // most size_of::<rusage_info_v2>() bytes into initialized local storage.
     let status = unsafe {
         libc::proc_pid_rusage(
             pid,
@@ -741,8 +684,6 @@ pub fn footprint(pid: u32) -> Option<u64> {
     };
     (status == 0).then_some(info.ri_phys_footprint)
 }
-
-// --- GPU ---------------------------------------------------------------------
 
 fn gpu_module() -> Value {
     let mut gpus: Vec<Value> = Vec::new();
@@ -779,15 +720,12 @@ fn gpu_module() -> Value {
     json!(gpus)
 }
 
-// --- Physical disks ----------------------------------------------------------
-
 #[allow(unsafe_code)]
 fn conforms_to(service: &IoObject, class: &str) -> bool {
     let Ok(class) = CString::new(class) else {
         return false;
     };
     // SAFETY: service is owned and class is NUL-terminated; IOKit treats the
-    // historical mutable class pointer as an input string.
     unsafe { IOObjectConformsTo(service.0, class.as_ptr().cast_mut()) != 0 }
 }
 
@@ -798,9 +736,6 @@ fn physical_disks() -> Value {
         if as_bool(registry_property(service, "Whole")) != Some(true) {
             continue;
         }
-        // APFS containers are whole IOMedia objects too, but they are views of
-        // a physical disk that is already listed; keeping them would give the
-        // machine phantom disks and change its benchmark identity.
         if conforms_to(service, "AppleAPFSMedia") {
             continue;
         }
@@ -828,8 +763,6 @@ fn physical_disks() -> Value {
     }
     json!(disks)
 }
-
-// --- Battery and power adapter -----------------------------------------------
 
 fn power_modules() -> (Value, Value) {
     let mut batteries: Vec<Value> = Vec::new();

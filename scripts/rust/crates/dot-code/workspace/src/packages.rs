@@ -1,4 +1,3 @@
-//! Which package manager installs a project, and where to run it.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -8,7 +7,6 @@ use serde_json::Value;
 
 pub const AGENTS: &[&str] = &["npm", "pnpm", "yarn", "bun", "deno"];
 
-/// Checked in order; mirrors `package-manager-detector`.
 const LOCKFILES: &[(&str, &str)] = &[
     ("bun.lock", "bun"),
     ("bun.lockb", "bun"),
@@ -23,9 +21,7 @@ const LOCKFILES: &[(&str, &str)] = &[
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Params {
-    /// Directory to start looking from.
     pub path: PathBuf,
-    /// Package manager picked by the user when none was detected.
     #[serde(default)]
     pub agent: Option<String>,
 }
@@ -36,7 +32,6 @@ pub struct Plan {
     pub cwd: PathBuf,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub command: Option<[&'static str; 2]>,
-    /// Package managers to pick from when `command` is missing.
     #[serde(skip_serializing_if = "<[_]>::is_empty")]
     pub choices: &'static [&'static str],
 }
@@ -59,7 +54,6 @@ impl Plan {
     }
 }
 
-/// Runs at the closest lockfile or `packageManager` root, else asks at the nearest `package.json`.
 pub fn plan(params: &Params) -> Option<Plan> {
     if let Some(agent) = &params.agent {
         let agent = known(agent)?;
@@ -81,7 +75,6 @@ fn detect(dir: &Path) -> Option<&'static str> {
         .or(declared)
 }
 
-/// The `packageManager` field, falling back to `devEngines.packageManager.name`.
 fn declared(manifest: &Path) -> Option<&'static str> {
     let manifest: Value = serde_json::from_slice(&fs::read(manifest).ok()?).ok()?;
     let name = match manifest.get("packageManager").and_then(Value::as_str) {

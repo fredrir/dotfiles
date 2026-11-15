@@ -223,7 +223,6 @@ pub fn global_packages(ctx: &Context, manager: Manager) -> Vec<Dependency> {
     }
 }
 
-// Where `npm root -g` points, without starting node.
 pub fn npm_global_root(ctx: &Context) -> Option<PathBuf> {
     let prefix = Npmrc::load(ctx)
         .get("prefix")

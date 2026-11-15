@@ -10,7 +10,6 @@ use crate::http::Request;
 use crate::node::npmrc::DEFAULT_REGISTRY;
 use crate::node::registry::{self, Hit};
 
-// Broad searches whose most downloaded results make up the bare list.
 const SEEDS: &[&str] = &[
     "keywords:cli",
     "cli",
@@ -29,7 +28,6 @@ const SEEDS: &[&str] = &[
     "server",
     "monorepo",
 ];
-// The registry refuses bursts of searches, so they go one at a time.
 const SEARCH_GAP: Duration = Duration::from_secs(3);
 const SEARCH_TIMEOUT: Duration = Duration::from_secs(10);
 const CHECKED: usize = 400;
@@ -39,7 +37,6 @@ const KEPT: usize = 150;
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Popular {
     pub libraries: Vec<Hit>,
-    // Packages whose latest version installs a command.
     pub tools: Vec<Hit>,
 }
 

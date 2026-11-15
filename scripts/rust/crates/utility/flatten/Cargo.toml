@@ -13,7 +13,6 @@ clap.workspace        = true
 rayon.workspace       = true
 workstation.workspace = true
 
-# Only the moves are done through descriptors, and only unix has the calls.
 [target.'cfg(unix)'.dependencies]
 rustix = { workspace = true, features = ["fs"] }
 

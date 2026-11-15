@@ -18,33 +18,26 @@ use search::Measurements;
 
 #[derive(Subcommand)]
 pub enum Command {
-    /// Show supported OS controls and trial profiles without changing settings.
     Plan {
         #[arg(long)]
         json: bool,
     },
-    /// Benchmark supported OS profiles and validate the best candidate.
     Auto(AutoOptions),
-    /// Validate and apply this host's checked-out desired profile.
     Apply(ValidationOptions),
 }
 
 #[derive(Args)]
 pub struct ScopedOptions {
-    /// Trial profile name from `hwtune tune plan`, or original.
     #[arg(long, default_value = "performance")]
     pub profile: String,
-    /// Command to run while the profile is applied.
     #[arg(required = true, last = true, value_name = "COMMAND")]
     pub command: Vec<String>,
 }
 
 #[derive(Args)]
 pub struct ValidationOptions {
-    /// Objective metric, <family>.<name>, measured in each benchmark validation.
     #[arg(long, default_value = "cpu.multi")]
     pub metric: String,
-    /// Families measured alongside the objective; any regression there rejects a candidate.
     #[arg(
         long,
         value_name = "FAMILIES",
@@ -52,13 +45,10 @@ pub struct ValidationOptions {
         default_value = "idle"
     )]
     pub guard: Vec<String>,
-    /// Abort above this Celsius temperature; default uses the sensor limit.
     #[arg(long)]
     pub max_temp: Option<f64>,
-    /// Duration of each monitored CPU stability test.
     #[arg(long, default_value = "30", value_parser = clap::value_parser!(u64).range(1..=3600))]
     pub stress_seconds: u64,
-    /// Longest wait for load average and Tctl to recover after a stress before measuring; 0 skips it.
     #[arg(long, default_value = "300", value_parser = clap::value_parser!(u64).range(0..=3600))]
     pub settle: u64,
     #[arg(long)]
@@ -67,10 +57,8 @@ pub struct ValidationOptions {
 
 #[derive(Args)]
 pub struct AutoOptions {
-    /// Write the validated winner to the git-tracked profile and retain it live.
     #[arg(long)]
     pub apply: bool,
-    /// Minimum improvement percentage, in addition to the measured noise band.
     #[arg(long, default_value = "3")]
     pub min_improvement: f64,
     #[command(flatten)]
@@ -500,8 +488,6 @@ fn execute(
             guard.apply(&desired.profile)?;
             experiment.stress("apply-stability")?;
             let validated = experiment.benchmark("apply-validation")?;
-            // Applying a reverted profile may intentionally lower performance.
-            // It still needs complete measurements and stability evidence.
             (desired.profile.clone(), validated)
         };
         experiment.session.recommendation = Some(profile.clone());

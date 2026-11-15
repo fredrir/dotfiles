@@ -60,7 +60,6 @@ pub struct BuiltinsSource {
 }
 
 impl Source for BuiltinsSource {
-    // `name/arity` as listed by `builtins`.
     type Value = Vec<String>;
 
     fn key(&self) -> String {
@@ -106,7 +105,6 @@ pub fn load(ctx: &Context, binary: PathBuf) -> Vec<Function> {
     })
 }
 
-// Each name once, with every arity it is defined for.
 pub fn functions<'a>(
     defined: impl Iterator<Item = (&'a str, usize)>,
     describe: impl Fn(&str) -> String,

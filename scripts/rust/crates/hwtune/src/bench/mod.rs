@@ -165,7 +165,6 @@ pub fn complete(source: &str) -> Result<Vec<String>, String> {
                 *epochs
                     .entry(format!("{}@{}", run.host, run.epoch()))
                     .or_default() += 1;
-                // `_describe` uses the first unescaped colon to split value and label.
                 rows.insert(format!(
                     "{}\\:{}:{} {} {}",
                     run.host, run.run_id, run.started, run.tier, run.grade

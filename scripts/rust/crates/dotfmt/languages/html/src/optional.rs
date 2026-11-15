@@ -7,19 +7,16 @@ const VOID: &[&str] = &[
 
 const RAW: &[&str] = &["script", "style", "textarea", "title"];
 
-/// Elements whose end tag HTML5 lets authors omit.
 const OPTIONAL: &[&str] = &[
     "body", "colgroup", "dd", "dt", "head", "html", "li", "optgroup", "option", "p", "rp", "rt",
     "tbody", "td", "tfoot", "th", "thead", "tr",
 ];
 
-/// Start tags that may appear while `head` is still open.
 const HEAD_CONTENT: &[&str] = &[
     "base", "basefont", "bgsound", "link", "meta", "noframes", "noscript", "script", "style",
     "template", "title",
 ];
 
-/// Start tags that implicitly close an open `p`.
 const BLOCK_CLOSES_P: &[&str] = &[
     "address",
     "article",
@@ -73,12 +70,6 @@ const BLOCK_CLOSES_P: &[&str] = &[
     "xmp",
 ];
 
-/// Insert the end tags that HTML5 makes optional, so documents relying on the
-/// omitted tags parse.
-///
-/// Returns the input unchanged when the omitted tags cannot be repaired without
-/// inventing a content model, which keeps the original syntax error intact for
-/// genuinely malformed input.
 pub fn insert_optional_end_tags(input: &str) -> Cow<'_, str> {
     repair(input).map_or(Cow::Borrowed(input), Cow::Owned)
 }
@@ -116,8 +107,6 @@ fn repair(input: &str) -> Option<String> {
                 }
                 stack.pop();
             } else if !stack.is_empty() {
-                // Nothing open matches this end tag, so closing anything would
-                // invent a content model. Leave the document to the parser.
                 return None;
             }
             output.push_str(&rest[..end]);
@@ -211,9 +200,6 @@ fn find_raw_close(input: &str, name: &str) -> Option<usize> {
         .find(&needle.to_ascii_lowercase())
 }
 
-/// Whether `new` implicitly closes the open element `open`, per the HTML5
-/// "generate implied end tags" and table insertion rules. Both names are
-/// lowercase.
 fn closes_on_start(open: &str, new: &str) -> bool {
     match open {
         "head" => !HEAD_CONTENT.contains(&new) && !matches!(new, "head" | "html"),

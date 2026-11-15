@@ -5,7 +5,6 @@ use serde::Deserialize;
 
 use crate::listener::Service;
 
-// Below the Linux ephemeral range, skipping ports the kernel picked for a bind(0)
 const MAX_PORT: u16 = 32767;
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

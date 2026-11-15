@@ -1,4 +1,3 @@
-//! Processes ranked by their share of the machine.
 
 mod gpu;
 pub mod group;
@@ -18,7 +17,6 @@ pub const WINDOW: Duration = Duration::from_millis(200);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Sort {
-    /// Each row's largest share of CPU, memory, or GPU.
     #[default]
     Total,
     Cpu,
@@ -44,7 +42,6 @@ pub struct Options {
     pub split: bool,
 }
 
-/// One process as sampled across the window.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Process {
     pub pid: u32,
@@ -54,16 +51,12 @@ pub struct Process {
     pub exe: Option<String>,
     pub command: Vec<String>,
     pub kernel: bool,
-    /// CPU milliseconds spent inside the window.
     pub cpu_ms: f64,
     pub memory: u64,
-    /// Percent of all GPUs; `None` when the process holds no GPU work.
     pub gpu: Option<f64>,
-    /// Seconds since start.
     pub age: u64,
 }
 
-/// What one sample saw of the machine.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Sample {
     pub host: String,
@@ -90,11 +83,9 @@ pub struct Row {
     #[serde(skip)]
     pub uid: Option<u32>,
     pub user: String,
-    /// Percent of all logical cores.
     pub cpu: f64,
     pub cores: f64,
     pub memory: u64,
-    /// Percent of physical memory.
     pub memory_share: f64,
     pub gpu: Option<f64>,
     pub age: u64,

@@ -319,8 +319,6 @@ fn composite_and_coercing_initializers_are_never_safe_to_remove() {
 
 #[test]
 fn unused_variables_are_removed_only_by_unsafe_fixes() {
-    // `export {}` keeps the file a module: top-level `let`/`const` in a classic
-    // script are global bindings and stay protected.
     let input = "export {};\nconst x = 1;\nconsole.log(2);\n";
     let analysis = analyze(Path::new("a.ts"), input, true, false);
     assert!(analysis.findings.iter().any(|finding| finding.code == "unused-variable"));
@@ -807,7 +805,6 @@ fn configured(settings: &str) -> Config {
     Config::from_settings(&settings).unwrap()
 }
 
-/// A project whose `./foo` module only declares types, so TypeScript elides the import.
 fn augmentation_project(source: &str, declaration: bool) -> (tempfile::TempDir, PathBuf) {
     let directory = tempfile::tempdir().unwrap();
     fs::write(
@@ -928,7 +925,7 @@ fn module_marker_fix_satisfies_the_compiler() {
         let Ok(diagnostics) =
             dotfmt_typescript::project::type_diagnostics(directory.path(), &tsconfig)
         else {
-            return; // no TypeScript compiler in this environment
+            return;
         };
         assert!(
             !diagnostics

@@ -34,8 +34,6 @@ pub struct Config {
     pub script_indent: bool,
     pub style_indent: bool,
     pub typescript: dotfmt_typescript::Config,
-    /// Options for `<script>` blocks without a TypeScript extension. The CLI fills this
-    /// from the effective `javascript` block, falling back to `typescript`.
     pub javascript: dotfmt_typescript::Config,
     pub css: dotfmt_css::Config,
     pub tailwind: dotfmt_tailwind::Config,

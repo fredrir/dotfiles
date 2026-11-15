@@ -22,8 +22,6 @@ pub type Narrate<'a> = &'a mut dyn FnMut(&str, &str);
 
 pub fn collapse(target: &Path, plan: &Collapse, narrate: Narrate) -> io::Result<Done> {
     let root = Dir::open(target)?;
-    // One component at a time, so no step of the chain can be a symlink
-    // someone put there between the survey and now.
     let mut chain: Vec<Dir> = Vec::with_capacity(plan.chain.len());
     for name in &plan.chain {
         let below = {
@@ -33,9 +31,6 @@ pub fn collapse(target: &Path, plan: &Collapse, narrate: Narrate) -> io::Result<
         chain.push(below);
     }
 
-    // The outermost wrapper is still holding a name one of the entries is
-    // about to take. Move it aside first — the descriptors already open go
-    // on referring to the same directories whatever they are called.
     let mut outer = plan.chain[0].clone();
     if plan.shadowed() {
         let mut taken: HashSet<&OsStr> = plan.entries.iter().map(OsString::as_os_str).collect();
@@ -77,15 +72,9 @@ pub fn deep(target: &Path, plan: &Deep, narrate: Narrate) -> io::Result<Done> {
     let root = Dir::open(target)?;
     let mut done = Done::default();
 
-    // What each directory is called on disk for the rest of this run, which
-    // is its own name except for the ones moved out of the way below.
     let mut names: Vec<OsString> = plan.dirs.iter().map(|node| node.name.clone()).collect();
     let moved_aside = move_aside(&root, plan, &mut names, &mut done);
 
-    // A name more than one entry is moving to has to be landed on in the
-    // order the answers settled, so the last answer is the one that stands.
-    // The rest is a walk of the tree, which reuses each directory's
-    // descriptor for everything inside it.
     let contested = plan.contested();
     descend(
         &root, 0, plan, &root, &names, &contested, narrate, &mut done,
@@ -100,8 +89,6 @@ pub fn deep(target: &Path, plan: &Deep, narrate: Narrate) -> io::Result<Done> {
     let removable = plan.removable();
     let mut gone = vec![false; plan.dirs.len()];
     remove(&root, 0, plan, &names, &removable, &mut gone, &mut done);
-    // A directory moved aside is one that was supposed to be gone. If it is
-    // still here, put its name back rather than leave a stranger behind.
     for child in moved_aside {
         if gone[child] {
             continue;
@@ -248,9 +235,6 @@ fn remove(
                 gone[*child] = true;
                 done.removed += 1;
             }
-            // The plan said this would be empty. Something else put something
-            // in it, or a move above failed; either way it is not a rename
-            // this run gets to pretend it made.
             Err(error) if directory_not_empty(&error) => done.failures.push(Failure {
                 path: directory(plan, *child),
                 error: io::Error::other("still has something in it"),

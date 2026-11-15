@@ -20,27 +20,20 @@ pub fn probe_count() -> usize {
     PROBES.load(Ordering::Relaxed)
 }
 
-/// What a render target asks the collectors for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Scope {
-    /// Compact `-p` dashboard: gauges, disks, and health from native probes.
     Dashboard,
-    /// Plain summary and JSON reports.
     Summary,
-    /// `--full` detail view, enriched where no native probe answers.
     Full,
 }
 
 impl Scope {
-    /// Optional `fastfetch` enrichment for detail views.
     fn enriches(self) -> bool {
         matches!(self, Self::Full)
     }
-    /// Shell and terminal probes behind the software badges.
     fn probes_identity(self) -> bool {
         !matches!(self, Self::Dashboard)
     }
-    /// Per-core CPU load for the gauges; the plain summary never showed it.
     fn samples_cpu(self) -> bool {
         !matches!(self, Self::Summary)
     }
@@ -139,8 +132,6 @@ fn enrichment_modules() -> Vec<Value> {
     );
     modules
 }
-/// Enrichment payload for this platform: everything optional that no native
-/// collector owns, so the probe can start before the collectors finish.
 fn enrichment_request() -> Vec<Value> {
     enrichment_modules()
         .into_iter()
@@ -180,7 +171,6 @@ fn platform_kinds() -> &'static [&'static str] {
         &[]
     }
 }
-/// Fill kinds no native collector produced; native results stay authoritative.
 fn merge_enrichment(modules: &mut Map<String, Value>, extras: Vec<Value>) {
     for (kind, value) in index_modules(extras) {
         modules.entry(kind).or_insert(value);
@@ -296,7 +286,6 @@ pub fn terminal_info() -> (String, String) {
             .trim()
             .splitn(3, char::is_whitespace)
             .filter(|v| !v.is_empty());
-        // ps aligns numeric fields, so consume the two numbers before taking the command.
         let Some(pid_text) = fields.next() else {
             continue;
         };
@@ -414,8 +403,6 @@ pub fn collect_nvidia() -> (Vec<Value>, String) {
     (parse_nvidia(&result.stdout), String::new())
 }
 pub fn parse_nvidia(bytes: &[u8]) -> Vec<Value> {
-    // nvidia-smi separates fields with comma-space. CSV trimming happens after
-    // quote recognition, so discard that initial space before parsing quoted names.
     let mut cleaned = Vec::with_capacity(bytes.len());
     let mut quoted = false;
     let mut field_start = true;
@@ -461,8 +448,6 @@ fn collect_snapshot_in(
     context: &inventory::InventoryContext,
 ) -> Snapshot {
     let started = Instant::now();
-    // CPU load is sampled across the collection itself, so the window is work
-    // the snapshot already does: no sleep and no subprocess.
     let sampler = scope.samples_cpu().then(cpu::Sampler::start).flatten();
     let (mut modules, (shell_name, shell_version), (terminal_name, terminal_version)) =
         std::thread::scope(|threads| {

@@ -198,7 +198,6 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Half {
-    /// Answer measurements until told to stop.
     Serve {
         #[arg(
             long = "bind",
@@ -494,7 +493,7 @@ fn explain(child: &mut Child, peer: Host) -> String {
         .to_string();
     let name = peer.name();
     if reason.contains("not found") {
-        return format!("{name}: {reason} — run `dotfile sync` on {name} to install it");
+        return format!("{name}: {reason} run `dotfile sync` on {name} to install it");
     }
     format!("{name}: {reason}")
 }

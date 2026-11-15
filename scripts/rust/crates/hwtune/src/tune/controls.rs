@@ -12,7 +12,6 @@ pub const CPUIDLE_GOVERNOR: &str = "devices/system/cpu/cpuidle/current_governor"
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Control {
-    /// Path relative to the captured sysfs root.
     pub path: PathBuf,
     pub original: String,
     pub choices: Vec<String>,
@@ -251,8 +250,6 @@ fn candidates(controls: &[Control]) -> Vec<Profile> {
                     .insert(control.path.clone(), (*value).into());
             }
         }
-        // Performance governors may force EPP=performance. Do not propose an
-        // EPP value that the active P-state driver is documented to reject.
         for control in controls
             .iter()
             .filter(|control| control.path.ends_with("energy_performance_preference"))

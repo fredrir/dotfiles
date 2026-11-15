@@ -414,8 +414,6 @@ impl Server {
         } else {
             FixMode::Safe
         };
-        // Project-wide removal only sees the on-disk project, so it is applied when the
-        // buffer matches disk and the user asked for it while trusted.
         let project_analysis = selection.remove_unused_exports
             && matches!(std::fs::read_to_string(path), Ok(disk) if disk == text);
         let mut current = text.to_owned();
@@ -1091,8 +1089,6 @@ impl Server {
             &path,
             &source,
             languages.clone(),
-            // A selected save mode is authoritative: the inspection already applied its
-            // fixes, so the final format must not re-apply the dotfile's fix selection.
             mode == FixesOnSave::Off && self.trusted(),
         ) {
             Ok(text) => text,
@@ -1118,8 +1114,6 @@ impl Server {
         Ok(edits::whole(document, &formatted))
     }
 
-    /// Project-wide analysis only sees on-disk sources, so it is applied just when
-    /// the buffer matches disk and the effective save mode may remove exports.
     fn project_analysis_for_save(&self, path: &Path, text: &str, fix: FixMode) -> bool {
         fix == FixMode::Unsafe
             && self.trusted()

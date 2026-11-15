@@ -74,8 +74,11 @@ if (missing.length > 0) {
 
 if (values["skip-build"]) {
   const newest = await newestSourceMtime();
-  const stale = staleArtifacts(root, packaged, newest, (file) =>
-    statSync(file).mtimeMs,
+  const stale = staleArtifacts(
+    root,
+    packaged,
+    newest,
+    (file) => statSync(file).mtimeMs,
   );
   if (stale.length > 0) {
     const files = stale.map((file) => path.relative(root, file)).join(", ");
@@ -153,7 +156,11 @@ async function newestSourceMtime(): Promise<number> {
     }
     if (info.isDirectory()) {
       for (const entry of await readdir(file)) {
-        if (entry === "target" || entry === "node_modules" || entry === "dist") {
+        if (
+          entry === "target" ||
+          entry === "node_modules" ||
+          entry === "dist"
+        ) {
           continue;
         }
         await visit(path.join(file, entry));
@@ -316,8 +323,7 @@ async function remoteDirectories(host: string): Promise<string[]> {
           return directories;
         }
       }
-    } catch {
-    }
+    } catch {}
   }
   const listing = await $`ssh ${host} ls -1t ~/.vscode-server/cli/servers`
     .quiet()
@@ -355,8 +361,7 @@ async function localServer(): Promise<string | undefined> {
           }
         }
       }
-    } catch {
-    }
+    } catch {}
   }
   for (const directory of await recentServerDirectories(servers)) {
     const cli = serverCli(servers, directory);

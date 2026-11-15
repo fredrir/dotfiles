@@ -174,7 +174,6 @@ pub(crate) struct Stream {
 }
 
 impl Stream {
-    /// The block scalar that ends the stream, when nothing follows it.
     pub fn trailing_block_scalar(&self) -> Option<&Node> {
         let document = self.documents.last()?;
         let last = document.root.last();

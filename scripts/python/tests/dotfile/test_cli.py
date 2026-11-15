@@ -82,7 +82,6 @@ def test_an_unregistered_name_runs_the_binary_behind_it(tool, tmp_path):
         "x",
         env={"PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"},
     )
-    # execvp, so the arguments and the exit status are the tool's own.
     assert result.stdout == "stub --check x"
     assert result.returncode == 7
 

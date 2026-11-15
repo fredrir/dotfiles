@@ -7,7 +7,6 @@ pub const DEFAULT_REGISTRY: &str = "https://registry.npmjs.org";
 
 #[derive(Debug, Default)]
 pub struct Npmrc {
-    // Highest precedence first: environment, project, user, global.
     layers: Vec<Vec<(String, String)>>,
 }
 

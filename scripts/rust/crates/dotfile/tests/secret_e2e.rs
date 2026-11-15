@@ -87,7 +87,6 @@ impl Repository {
         self.ok(&["init"]);
         self.ok(&["enroll", "machine"]);
     }
-    /// This machine's current key as held in 1Password, copied to a file for direct sops use.
     fn identity(&self) -> PathBuf {
         self.onepassword
             .identity_file(&self._temporary.path().join("current-identity.txt"))

@@ -82,7 +82,6 @@ impl Item {
         }
     }
 
-    // An empty detail still holds its column, so the ones after it stay aligned.
     pub fn detail(mut self, tone: Tone, text: impl Into<String>) -> Item {
         let text = clean(&text.into()).trim().to_string();
         self.details.push((tone, text));
@@ -115,13 +114,11 @@ impl Group {
         self
     }
 
-    // Offered without matching the typed word, which the chosen value replaces.
     pub fn replace(mut self) -> Group {
         self.replace = true;
         self
     }
 
-    // Inserted before each value without taking part in matching.
     pub fn insert_prefix(mut self, prefix: &str) -> Group {
         self.insert_prefix = Some(prefix.into());
         self
@@ -167,7 +164,6 @@ impl Reply {
         });
     }
 
-    // Files matching `glob` first, then any file when none do.
     pub fn files_matching(&mut self, glob: &str) {
         self.target().push(Section::Files {
             directories: false,
@@ -186,7 +182,6 @@ impl Reply {
         self.target().push(Section::Message(text.into()));
     }
 
-    // Whatever is added afterwards is used only when the command has no completer of its own.
     pub fn delegate(&mut self) {
         self.delegate = true;
     }
@@ -220,7 +215,6 @@ impl Reply {
         out
     }
 
-    // The picker inserts whole package specs, including the name before a version.
     pub fn render_picker(&self, style: &Style, prefix: &str) -> String {
         let mut out = String::new();
         let skip = self.skip.as_deref().unwrap_or("");
@@ -276,7 +270,6 @@ fn render_sections(out: &mut String, sections: &[Section], style: &Style) {
     }
 }
 
-// Each item carries its own display line: the name padded to a column, then its details.
 fn render_group(out: &mut String, group: &Group, style: &Style) {
     let described = group
         .items
@@ -345,7 +338,6 @@ fn render_group(out: &mut String, group: &Group, style: &Style) {
     }
 }
 
-// A scoped package reads as its scope, a slash, then the name, each in its own color.
 fn paint_name(style: &Style, tone: Tone, value: &str) -> String {
     let at = if value.starts_with('@') {
         Some(0)
