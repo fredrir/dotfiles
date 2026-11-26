@@ -43,6 +43,7 @@ members = [
   "crates/macos/dwin",
   "crates/mux-route",
   "crates/op-bridge",
+  "crates/pptx",
   "crates/sysinfo",
   "crates/testkit",
   "crates/ui/batch",

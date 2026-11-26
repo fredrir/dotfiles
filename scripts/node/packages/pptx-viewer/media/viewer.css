@@ -1,0 +1,172 @@
+body {
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  color: var(--vscode-editor-foreground);
+  background: var(--vscode-editor-background);
+  font-family: var(--vscode-font-family);
+}
+[hidden] {
+  display: none !important;
+}
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  user-select: none;
+  padding: 6px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+}
+button {
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  width: 32px;
+  height: 28px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+button:hover:enabled {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+button:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+}
+button:disabled {
+  color: var(--vscode-disabledForeground);
+  cursor: default;
+}
+#page {
+  width: 5ch;
+  padding: 3px 5px;
+  font: inherit;
+  text-align: center;
+  appearance: textfield;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, var(--vscode-panel-border));
+}
+#page::-webkit-inner-spin-button {
+  appearance: none;
+}
+#page:focus-visible,
+#slide:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+}
+main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: 16px;
+}
+#slide,
+#slide > svg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  box-sizing: border-box;
+}
+p {
+  max-width: 55ch;
+  overflow-wrap: anywhere;
+}
+
+#slide > svg {
+  display: block;
+  color-scheme: light;
+}
+#slide svg text {
+  user-select: text;
+  cursor: text;
+}
+#slide svg :is(path, rect, use, image) {
+  pointer-events: none;
+}
+#slide ::selection {
+  background: Highlight;
+  color: HighlightText;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+nav {
+  flex-wrap: wrap;
+}
+button.action {
+  width: auto;
+  padding: 0 8px;
+  font: inherit;
+}
+button[aria-pressed="true"] {
+  background: var(--vscode-inputOption-activeBackground);
+}
+main {
+  position: relative;
+}
+#panes {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+#panes section {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.surface {
+  flex: 1;
+  min-height: 0;
+  user-select: text;
+}
+h2 {
+  font: inherit;
+  margin: 0 0 8px;
+}
+#edit-form,
+#notice {
+  position: absolute;
+  inset-inline: 10px;
+  bottom: 8px;
+  padding: 8px;
+  background: var(--vscode-editorWidget-background);
+  border: 1px solid var(--vscode-panel-border);
+}
+#edit-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#paragraph {
+  flex: 1;
+  min-width: 0;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  font: inherit;
+}
+#notice {
+  pointer-events: none;
+  width: fit-content;
+}
+
+#slide rect[data-start] {
+  pointer-events: all;
+  cursor: text;
+}

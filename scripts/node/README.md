@@ -46,3 +46,7 @@ bun run build -- --host                                                         
 ## dotfmt
 
 VS Code formatter for every dotfmt language, bundling the `dotfmt` binary from scripts/rust/crates/dotfmt/. It formats via `--editor`, reads the language status from `--explain`, and only speaks up when dotfmt itself fails. See [packages/dotfmt](packages/dotfmt/README.md).
+
+## pptx-viewer
+
+[PowerPoint Viewer](packages/pptx-viewer/README.md) opens `.pptx` files in a slide editor backed by Rust and WebAssembly.

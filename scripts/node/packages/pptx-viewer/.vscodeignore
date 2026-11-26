@@ -1,0 +1,10 @@
+**
+!dist/extension.js
+!dist/viewer.js
+!dist/worker.js
+!dist/wasm/pptx_bg.wasm
+!media/viewer.css
+!media/powerpoint.svg
+!README.md
+!LICENSE
+!ThirdPartyNotices.txt

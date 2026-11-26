@@ -121,15 +121,6 @@
       ]
     },
     {
-      "command": "dotfmt -l latex -eq --stdin \"${file}\"",
-      "languages": [
-        "latex",
-        "tex",
-        "plaintex",
-        "context"
-      ]
-    },
-    {
       "command": "dotfmt -l lua -eq --stdin \"${file}\"",
       "languages": [
         "lua"
@@ -158,12 +149,6 @@
       ]
     }
   ],
-  "[latex]": {
-    "editor.defaultFormatter": "jkillian.custom-local-formatters"
-  },
-  "[bibtex]": {
-    "editor.defaultFormatter": "jkillian.custom-local-formatters"
-  },
   "[yaml]": {
     "editor.defaultFormatter": "jkillian.custom-local-formatters",
   },
@@ -494,4 +479,7 @@
   "js/ts.preferences.autoImportEntrypointDirectorySearch": true,
   "js/ts.server.goMemLimit": "8GiB",
   "oxc.enable": true,
+  "[latex]": {
+    "editor.defaultFormatter": "mathematic.vscode-latex"
+  },
 }

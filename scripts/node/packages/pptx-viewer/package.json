@@ -1,0 +1,41 @@
+{
+  "name": "pptx-viewer",
+  "displayName": "PowerPoint Viewer",
+  "description": "Open PowerPoint presentations and browse their slides in VS Code.",
+  "version": "0.2.0",
+  "publisher": "fredrir",
+  "private": true,
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/fredrir/dotfiles" },
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Visualization"],
+  "main": "./dist/extension.js",
+  "browser": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": true },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "pptx",
+        "aliases": ["PowerPoint"],
+        "extensions": [".pptx"],
+        "icon": { "light": "./media/powerpoint.svg", "dark": "./media/powerpoint.svg" }
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "pptxViewer.presentation",
+        "displayName": "PowerPoint Viewer",
+        "selector": [{ "filenamePattern": "*.[pP][pP][tT][xX]" }],
+        "priority": "default"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "bun build.ts",
+    "package": "bun run build && bun x vsce package --no-dependencies --out pptx-viewer.vsix",
+    "deploy": "bun run package && code --install-extension pptx-viewer.vsix --force"
+  }
+}
