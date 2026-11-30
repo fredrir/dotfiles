@@ -73,32 +73,13 @@ bib {
 }
 
 typescript {
-  width                 = 80
-  final_newline         = true
-  quote_style           = double
-  jsx_quote_style       = double
-  semicolons            = always
-  trailing_commas       = all
-  arrow_parentheses     = always
-  bracket_spacing       = true
-  sort_imports          = false
-  tailwind              = auto
-  tailwind_dedupe       = true
-  tailwind_functions    = "cn, clsx, cva, twMerge"
-  tailwind_attributes   = "class, className"
-  type_aware            = true
+  enabled  = false
 }
 
 css {
-  width           = 80
-  final_newline   = true
-  tailwind        = auto
-  tailwind_dedupe = true
+  enabled  = false
 }
 
 html {
-  width           = 80
-  final_newline   = true
-  tailwind        = auto
-  tailwind_dedupe = true
+  enabled  = false
 }

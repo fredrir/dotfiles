@@ -38,6 +38,8 @@ pub(super) fn parse(source: &str, path: &Path, root: &Path) -> Result<Layer, Dia
                     }
                     layer.excludes = local.excludes;
                 }
+                layer.included_languages = local.included_languages;
+                layer.excluded_languages = local.excluded_languages;
             }
             "included_files" | "include" => {
                 if layer.includes.is_some() {
@@ -124,9 +126,7 @@ impl Parser<'_> {
     fn settings(&mut self, global: bool) -> Result<Local, Diagnostic> {
         let mut local = Local {
             enabled: Some(true),
-            settings: Settings::new(),
-            includes: None,
-            excludes: None,
+            ..Local::default()
         };
         let mut enabled_seen = false;
         loop {
@@ -207,6 +207,19 @@ impl Parser<'_> {
                         ) {
                             return Err(self.error(line, "quote_style must be double, single, auto, auto-prefer-double, or auto-prefer-single"));
                         }
+                    }
+                    "included_languages" | "excluded_languages" => {
+                        let languages = language_list([value.as_str()])
+                            .map_err(|message| self.error(line, message))?;
+                        let target = if name == "included_languages" {
+                            &mut local.included_languages
+                        } else {
+                            &mut local.excluded_languages
+                        };
+                        if target.replace(languages).is_some() {
+                            return Err(self.error(line, format!("duplicate setting '{name}'")));
+                        }
+                        continue;
                     }
                     _ => return Err(self.error(line, format!("unknown global setting '{name}'"))),
                 }

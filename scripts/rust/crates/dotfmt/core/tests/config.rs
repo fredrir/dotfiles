@@ -1130,3 +1130,162 @@ fn empty_overlay_is_a_no_op() {
     );
     assert_eq!(overlaid.sources(), plain.sources());
 }
+
+fn enabled_languages(effective: &Effective) -> Vec<Language> {
+    effective
+        .languages
+        .iter()
+        .filter(|(_, config)| config.enabled)
+        .map(|(language, _)| *language)
+        .collect()
+}
+
+#[test]
+fn included_languages_restrict_the_default_set_and_enable_opt_in_languages() {
+    let root = tempfile::tempdir().unwrap();
+    config(
+        root.path(),
+        "{\n included_languages = [latex, markdown, js]\n}\n",
+    );
+    let effective = resolver(root.path()).for_directory(root.path()).unwrap();
+    assert_eq!(
+        enabled_languages(&effective),
+        [Language::Latex, Language::Markdown, Language::Javascript]
+    );
+}
+
+#[test]
+fn excluded_languages_remove_whole_languages_by_any_alias() {
+    let root = tempfile::tempdir().unwrap();
+    config(root.path(), "{\n excluded_languages = [tsx, scss]\n}\n");
+    let effective = resolver(root.path()).for_directory(root.path()).unwrap();
+    for (name, expected) in [
+        ("a.ts", Selection::Excluded),
+        ("a.tsx", Selection::Excluded),
+        ("a.css", Selection::Excluded),
+        ("a.json", Selection::Language(Language::Json)),
+        ("a.js", Selection::Disabled(Language::Javascript)),
+    ] {
+        assert_eq!(
+            effective
+                .selection(&root.path().join(name), &[], None)
+                .unwrap(),
+            expected,
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn excluded_languages_win_over_included_languages() {
+    let root = tempfile::tempdir().unwrap();
+    config(
+        root.path(),
+        "{\n included_languages = latex, markdown, ts\n excluded_languages = [ts, yaml]\n}\njson {}\nyaml {}\n",
+    );
+    let effective = resolver(root.path()).for_directory(root.path()).unwrap();
+    assert_eq!(
+        enabled_languages(&effective),
+        [Language::Latex, Language::Markdown]
+    );
+    assert!(effective.excludes_language(Language::TypeScript));
+    assert!(effective.excludes_language(Language::Json));
+    assert!(!effective.excludes_language(Language::Latex));
+}
+
+#[test]
+fn disabled_language_blocks_win_over_included_languages() {
+    let root = tempfile::tempdir().unwrap();
+    config(
+        root.path(),
+        "{\n included_languages = [lua, json]\n}\nlua { enabled = false }\njson {}\n",
+    );
+    let effective = resolver(root.path()).for_directory(root.path()).unwrap();
+    assert_eq!(enabled_languages(&effective), [Language::Json]);
+    assert_eq!(
+        effective
+            .selection(&root.path().join("a.lua"), &[], None)
+            .unwrap(),
+        Selection::Disabled(Language::Lua)
+    );
+}
+
+#[test]
+fn nearer_language_lists_replace_inherited_lists_per_key() {
+    let root = tempfile::tempdir().unwrap();
+    let nested = root.path().join("nested");
+    let reset = root.path().join("reset");
+    config(
+        root.path(),
+        "{\n included_languages = [json]\n excluded_languages = [lua]\n}\n",
+    );
+    config(&nested, "{\n included_languages = [lua, toml]\n}\n");
+    config(
+        &reset,
+        "{\n included_languages = []\n excluded_languages = []\n}\n",
+    );
+    let resolver = resolver(root.path());
+    assert_eq!(
+        enabled_languages(&resolver.for_directory(&nested).unwrap()),
+        [Language::Toml]
+    );
+    let reset = resolver.for_directory(&reset).unwrap();
+    assert!(reset.languages[&Language::Lua].enabled);
+    assert!(!reset.languages[&Language::Javascript].enabled);
+}
+
+#[test]
+fn ignoring_language_lists_restores_configured_languages() {
+    let root = tempfile::tempdir().unwrap();
+    config(
+        root.path(),
+        "{\n included_languages = [markdown, js]\n excluded_languages = [markdown]\n}\njson {}\nmarkdown {}\n",
+    );
+    let effective = resolver(root.path())
+        .ignore_language_lists(true)
+        .for_directory(root.path())
+        .unwrap();
+    assert_eq!(
+        enabled_languages(&effective),
+        [Language::Json, Language::Markdown]
+    );
+    assert!(!effective.excludes_language(Language::Markdown));
+}
+
+#[test]
+fn unknown_listed_languages_report_source_and_line() {
+    let root = tempfile::tempdir().unwrap();
+    config(
+        root.path(),
+        "{\n width = 80\n excluded_languages = [ts, nope]\n}\n",
+    );
+    let error = resolver(root.path())
+        .for_directory(root.path())
+        .unwrap_err();
+    assert_eq!(error.kind, DiagnosticKind::Configuration);
+    assert_eq!(error.line, Some(3));
+    assert!(error.message.contains("unknown language 'nope'"), "{error}");
+}
+
+#[test]
+fn overlay_language_lists_replace_file_lists() {
+    let root = tempfile::tempdir().unwrap();
+    config(root.path(), "{\n excluded_languages = [json]\n}\n");
+    let effective = overlaid_resolver(
+        root.path(),
+        overlay(
+            root.path(),
+            json!({"global": {"included_languages": ["json", "md"], "excluded_languages": []}}),
+        ),
+    )
+    .for_directory(root.path())
+    .unwrap();
+    assert_eq!(
+        enabled_languages(&effective),
+        [Language::Json, Language::Markdown]
+    );
+    let error =
+        ConfigOverlay::from_json(&json!({"global": {"excluded_languages": [1]}}), root.path())
+            .unwrap_err();
+    assert!(error.message.contains("entries must be strings"), "{error}");
+}

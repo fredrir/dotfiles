@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Display;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -47,6 +47,9 @@ pub struct Effective {
     includes: Patterns,
     excludes: Patterns,
     language_filters: BTreeMap<Language, (Patterns, Patterns)>,
+    included_languages: BTreeSet<Language>,
+    excluded_languages: BTreeSet<Language>,
+    disabled: BTreeSet<Language>,
     sources: Vec<PathBuf>,
     has_language_blocks: bool,
 }
@@ -79,6 +82,9 @@ impl Default for Effective {
             includes: Patterns::default(),
             excludes: Patterns::default(),
             language_filters: BTreeMap::new(),
+            included_languages: BTreeSet::new(),
+            excluded_languages: BTreeSet::new(),
+            disabled: BTreeSet::new(),
             sources: Vec::new(),
             has_language_blocks: false,
         }
@@ -92,6 +98,11 @@ impl Effective {
 
     pub fn sources(&self) -> &[PathBuf] {
         &self.sources
+    }
+
+    pub fn excludes_language(&self, language: Language) -> bool {
+        (!self.included_languages.is_empty() && !self.included_languages.contains(&language))
+            || self.excluded_languages.contains(&language)
     }
 
     pub fn select(
@@ -128,7 +139,8 @@ impl Effective {
         let mut selected = None;
         let mut excluded = false;
         for (&language, config) in &self.languages {
-            if !config.enabled
+            let unlisted = self.excludes_language(language);
+            if !(config.enabled || unlisted)
                 || (!requested.is_empty() && !requested.contains(&language))
                 || forced.is_some_and(|forced| forced != language)
             {
@@ -139,7 +151,8 @@ impl Effective {
             if !(forced.is_some() || builtin == Some(language) || included == Some(true)) {
                 continue;
             }
-            if included == Some(false)
+            if unlisted
+                || included == Some(false)
                 || filters
                     .is_some_and(|(_, excluded)| excluded.matches(path, true).unwrap_or(false))
             {
@@ -188,10 +201,21 @@ impl Effective {
         }
         self.includes.extend(layer.includes);
         self.excludes.extend(layer.excludes);
+        if let Some(languages) = layer.included_languages {
+            self.included_languages = languages;
+        }
+        if let Some(languages) = layer.excluded_languages {
+            self.excluded_languages = languages;
+        }
         for (language, local) in layer.languages {
             let config = self.languages.entry(language).or_default();
             if let Some(enabled) = local.enabled {
                 config.enabled = enabled;
+                if enabled {
+                    self.disabled.remove(&language);
+                } else {
+                    self.disabled.insert(language);
+                }
             }
             config.settings.extend(local.settings);
             let filters = self.language_filters.entry(language).or_default();
@@ -216,9 +240,47 @@ impl Effective {
         }
     }
 
+    pub(super) fn apply_language_lists(&mut self) {
+        for language in Language::ALL {
+            let excluded = self.excludes_language(language);
+            let included =
+                self.included_languages.contains(&language) && !self.disabled.contains(&language);
+            if let Some(config) = self.languages.get_mut(&language) {
+                config.enabled = !excluded && (included || config.enabled);
+            }
+        }
+    }
+
+    pub(super) fn ignore_language_lists(&mut self) {
+        self.included_languages.clear();
+        self.excluded_languages.clear();
+    }
+
     fn has_language_blocks(&self) -> bool {
         self.has_language_blocks
     }
+
+    fn has_language_lists(&self) -> bool {
+        !self.included_languages.is_empty() || !self.excluded_languages.is_empty()
+    }
+}
+
+fn language_list<'a>(
+    values: impl IntoIterator<Item = &'a str>,
+) -> Result<BTreeSet<Language>, String> {
+    values
+        .into_iter()
+        .map(|value| {
+            let value = value.trim();
+            value
+                .strip_prefix('[')
+                .and_then(|value| value.strip_suffix(']'))
+                .unwrap_or(value)
+        })
+        .flat_map(|value| value.split(|ch: char| ch == ',' || ch.is_whitespace()))
+        .filter(|value| !value.is_empty())
+        .map(Language::parse)
+        .collect()
 }
 
 #[derive(Clone, Debug, Default)]
@@ -228,6 +290,8 @@ struct Layer {
     languages: BTreeMap<Language, Local>,
     includes: Option<Arc<PatternLayer>>,
     excludes: Option<Arc<PatternLayer>>,
+    included_languages: Option<BTreeSet<Language>>,
+    excluded_languages: Option<BTreeSet<Language>>,
 }
 
 impl Layer {
@@ -236,15 +300,19 @@ impl Layer {
             && self.languages.values().all(Local::is_empty)
             && self.includes.is_none()
             && self.excludes.is_none()
+            && self.included_languages.is_none()
+            && self.excluded_languages.is_none()
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 struct Local {
     enabled: Option<bool>,
     settings: Settings,
     includes: Option<Arc<PatternLayer>>,
     excludes: Option<Arc<PatternLayer>>,
+    included_languages: Option<BTreeSet<Language>>,
+    excluded_languages: Option<BTreeSet<Language>>,
 }
 
 impl Local {
@@ -253,5 +321,7 @@ impl Local {
             && self.settings.is_empty()
             && self.includes.is_none()
             && self.excludes.is_none()
+            && self.included_languages.is_none()
+            && self.excluded_languages.is_none()
     }
 }

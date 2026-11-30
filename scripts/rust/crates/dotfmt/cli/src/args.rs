@@ -85,6 +85,9 @@ pub struct Cli {
     #[arg(long, conflicts_with_all = ["targets", "check", "stdin", "editor", "add", "sync", "dialect", "verbose"])]
     pub owns: bool,
 
+    #[arg(short, long)]
+    pub force: bool,
+
     #[arg(short, long, conflicts_with = "quiet")]
     pub verbose: bool,
 

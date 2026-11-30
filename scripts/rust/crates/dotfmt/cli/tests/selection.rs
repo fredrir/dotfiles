@@ -228,3 +228,49 @@ fn a_selected_dialect_does_not_apply_to_other_enabled_languages() {
         "local x: number = 1"
     );
 }
+
+#[test]
+fn language_lists_skip_unlisted_files_unless_forced() {
+    let root = tree_pairs(&[
+        (
+            "dotfmt.dotfile",
+            "{\n included_languages = [json, lua]\n excluded_languages = [lua]\n}\n",
+        ),
+        ("a.json", "{\"a\":1}"),
+        ("b.lua", "local x=1"),
+        ("c.md", "#  c\n"),
+    ]);
+    let output = dotfmt(root.path()).args([".", "b.lua"]).run();
+    assert!(output.success(), "{output:?}");
+    assert_eq!(
+        fs::read_to_string(root.path().join("a.json")).unwrap(),
+        "{\n  \"a\": 1\n}\n"
+    );
+    assert_eq!(
+        fs::read_to_string(root.path().join("b.lua")).unwrap(),
+        "local x=1"
+    );
+    assert_eq!(
+        fs::read_to_string(root.path().join("c.md")).unwrap(),
+        "#  c\n"
+    );
+    let output = dotfmt(root.path())
+        .arg("--owns")
+        .stdin("a.json\0b.lua\0c.md\0")
+        .run();
+    assert!(output.success(), "{output:?}");
+    assert_eq!(output.stdout, "a.json\0");
+    let output = dotfmt(root.path()).args(["-l", "lua", "b.lua"]).run();
+    assert!(!output.success(), "{output:?}");
+    assert!(output.stderr.contains("use --force"), "{output:?}");
+    let output = dotfmt(root.path()).args(["-f", "b.lua", "c.md"]).run();
+    assert!(output.success(), "{output:?}");
+    assert_eq!(
+        fs::read_to_string(root.path().join("b.lua")).unwrap(),
+        "local x = 1"
+    );
+    assert_ne!(
+        fs::read_to_string(root.path().join("c.md")).unwrap(),
+        "#  c\n"
+    );
+}

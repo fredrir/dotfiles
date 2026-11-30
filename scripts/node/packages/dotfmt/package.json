@@ -290,6 +290,24 @@
           "scope": "resource",
           "markdownDescription": "Quote character preference for the languages that rewrite quoting: Lua and YAML strings, plus TypeScript, CSS and HTML. JSON always emits double quotes, and bib, conf, env, ignore, ini, LaTeX, Markdown, plist and TOML preserve the source quoting."
         },
+        "dotfmt.format.global.included_languages": {
+          "type": "array",
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "scope": "resource",
+          "markdownDescription": "Languages to format, by name or alias; all others are skipped. Enables opt-in languages such as JavaScript, but `enabled = false` and `excluded_languages` win. An empty list removes the restriction."
+        },
+        "dotfmt.format.global.excluded_languages": {
+          "type": "array",
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "scope": "resource",
+          "markdownDescription": "Languages never formatted, by name or alias; wins over `included_languages`. An empty list resets the inherited list."
+        },
         "dotfmt.format.included_files": {
           "type": "array",
           "default": null,

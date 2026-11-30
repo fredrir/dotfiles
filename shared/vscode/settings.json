@@ -52,6 +52,9 @@
   "[jsonl]": {
     "editor.defaultFormatter": "jkillian.custom-local-formatters"
   },
+  "[tex]": {
+    "editor.defaultFormatter": "jkillian.custom-local-formatters"
+  },
   "[lua]": {
     "editor.quickSuggestions": {
       "other": true,
@@ -118,6 +121,12 @@
       "command": "dotfmt -l conf -eq --stdin \"${file}\"",
       "languages": [
         "properties"
+      ]
+    },
+    {
+      "command": "dotfmt -l latex -eq --stdin \"${file}\"",
+      "languages": [
+        "latex"
       ]
     },
     {

@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -8,7 +9,7 @@ use crate::diagnostic::Diagnostic;
 use crate::language::Language;
 
 use super::patterns::add_pattern;
-use super::{Layer, Local, PatternLayer, Setting, Settings};
+use super::{Layer, Local, PatternLayer, Setting};
 
 #[derive(Clone, Debug)]
 pub struct ConfigOverlay {
@@ -38,6 +39,15 @@ impl ConfigOverlay {
                         .ok_or_else(|| error(&source, "global must be an object"))?;
                     for (key, value) in settings {
                         let key = setting_name(key);
+                        if matches!(key.as_str(), "included_languages" | "excluded_languages") {
+                            let languages = language_list(&key, value, &source)?;
+                            if key == "included_languages" {
+                                layer.included_languages = languages;
+                            } else {
+                                layer.excluded_languages = languages;
+                            }
+                            continue;
+                        }
                         if let Some(setting) = setting(&key, value, &source, true)?
                             && layer.global.insert(key.clone(), setting).is_some()
                         {
@@ -100,12 +110,7 @@ fn language_block(
     root: &Path,
     language: Language,
 ) -> Result<Local, Diagnostic> {
-    let mut local = Local {
-        enabled: None,
-        settings: Settings::new(),
-        includes: None,
-        excludes: None,
-    };
+    let mut local = Local::default();
     for (raw_name, value) in object {
         let name = setting_name(raw_name);
         match name.as_str() {
@@ -201,6 +206,29 @@ fn invalid_setting(key: &str, source: &Path) -> Diagnostic {
         source,
         format!("setting '{key}' must be a string, number, boolean, or array of those"),
     )
+}
+
+fn language_list(
+    key: &str,
+    value: &Value,
+    source: &Path,
+) -> Result<Option<BTreeSet<Language>>, Diagnostic> {
+    let values = match value {
+        Value::Null => return Ok(None),
+        Value::String(value) => vec![value.as_str()],
+        Value::Array(values) => values
+            .iter()
+            .map(|value| {
+                value
+                    .as_str()
+                    .ok_or_else(|| error(source, format!("{key} entries must be strings")))
+            })
+            .collect::<Result<_, _>>()?,
+        _ => return Err(error(source, format!("{key} must be an array of strings"))),
+    };
+    super::language_list(values)
+        .map(Some)
+        .map_err(|message| error(source, message))
 }
 
 fn patterns(

@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::hash::Hash;
 use std::path::Component;
 use std::sync::{Mutex, OnceLock};
 
@@ -11,10 +12,11 @@ pub struct Resolver {
     cwd: PathBuf,
     global: Option<PathBuf>,
     overlay: Option<ConfigOverlay>,
+    ignore_language_lists: bool,
     base: OnceLock<Resolution>,
     directories: Mutex<HashMap<PathBuf, Cached>>,
     overlaid: Mutex<HashMap<PathBuf, Cached>>,
-    finalized: Mutex<HashMap<PathBuf, Cached>>,
+    finalized: Mutex<HashMap<usize, Cached>>,
 }
 
 impl Default for Resolver {
@@ -50,11 +52,17 @@ impl Resolver {
             cwd,
             global: global_config,
             overlay: overlay.filter(|overlay| !overlay.is_empty()),
+            ignore_language_lists: false,
             base: OnceLock::new(),
             directories: Mutex::new(HashMap::new()),
             overlaid: Mutex::new(HashMap::new()),
             finalized: Mutex::new(HashMap::new()),
         }
+    }
+
+    pub fn ignore_language_lists(mut self, ignore: bool) -> Self {
+        self.ignore_language_lists = ignore;
+        self
     }
 
     pub fn for_file(&self, path: &Path) -> Resolution {
@@ -68,20 +76,26 @@ impl Resolver {
             Some(overlay) => self.overlaid_directory(&directory, overlay)?,
             None => self.file_directory(&directory)?,
         };
-        if effective.has_language_blocks() {
+        if effective.has_language_blocks() && !effective.has_language_lists() {
             return Ok(effective);
         }
-        let cell = cache_entry(&self.finalized, &directory)?;
+        // Keyed by source pointer; sources stay alive in the directory caches.
+        let cell = cache_entry(&self.finalized, Arc::as_ptr(&effective) as usize)?;
         cell.get_or_init(|| {
             let mut effective = (*effective).clone();
             effective.enable_default_languages();
+            if self.ignore_language_lists {
+                effective.ignore_language_lists();
+            } else {
+                effective.apply_language_lists();
+            }
             Ok(Arc::new(effective))
         })
         .clone()
     }
 
     fn file_directory(&self, directory: &Path) -> Resolution {
-        let cell = cache_entry(&self.directories, directory)?;
+        let cell = cache_entry(&self.directories, directory.to_path_buf())?;
         cell.get_or_init(|| {
             let inherited = if let Some(parent) = directory.parent() {
                 self.file_directory(parent)?
@@ -116,7 +130,7 @@ impl Resolver {
     }
 
     fn overlaid_directory(&self, directory: &Path, overlay: &ConfigOverlay) -> Resolution {
-        let cell = cache_entry(&self.overlaid, directory)?;
+        let cell = cache_entry(&self.overlaid, directory.to_path_buf())?;
         cell.get_or_init(|| {
             let mut effective = (*self.file_directory(directory)?).clone();
             effective.apply_overlay(overlay.clone());
@@ -130,11 +144,11 @@ impl Resolver {
     }
 }
 
-fn cache_entry(
-    directories: &Mutex<HashMap<PathBuf, Cached>>,
-    directory: &Path,
+fn cache_entry<K: Eq + Hash>(
+    entries: &Mutex<HashMap<K, Cached>>,
+    key: K,
 ) -> Result<Cached, Diagnostic> {
-    Ok(directories
+    Ok(entries
         .lock()
         .map_err(|_| {
             Diagnostic::new(
@@ -142,7 +156,7 @@ fn cache_entry(
                 "configuration cache lock poisoned",
             )
         })?
-        .entry(directory.to_path_buf())
+        .entry(key)
         .or_default()
         .clone())
 }

@@ -36,6 +36,22 @@
       ],
       "defaultDescription": "each language's own preference \u2014 `double` for TypeScript, CSS and HTML, and `auto-prefer-double` for Lua and YAML",
       "description": "Quote character preference for the languages that rewrite quoting: Lua and YAML strings, plus TypeScript, CSS and HTML. JSON always emits double quotes, and bib, conf, env, ignore, ini, LaTeX, Markdown, plist and TOML preserve the source quoting."
+    },
+    "included_languages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "defaultDescription": "every configured language",
+      "description": "Languages to format, by name or alias; all others are skipped. Enables opt-in languages such as JavaScript, but `enabled = false` and `excluded_languages` win. An empty list removes the restriction."
+    },
+    "excluded_languages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "defaultDescription": "nothing excluded",
+      "description": "Languages never formatted, by name or alias; wins over `included_languages`. An empty list resets the inherited list."
     }
   },
   "files": {

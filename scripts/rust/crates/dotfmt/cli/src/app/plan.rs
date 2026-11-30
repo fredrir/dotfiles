@@ -266,10 +266,20 @@ impl Session {
                             });
                         }
                     }
-                    for language in &request.languages {
-                        if !configured.contains(language) {
-                            errors.push(unconfigured(*language));
+                    for &language in &request.languages {
+                        if configured.contains(&language) {
+                            continue;
                         }
+                        errors.push(
+                            if configs
+                                .values()
+                                .any(|config| config.excludes_language(language))
+                            {
+                                excluded_language(language)
+                            } else {
+                                unconfigured(language)
+                            },
+                        );
                     }
                     if configured.is_empty() && errors.is_empty() {
                         errors.push(no_languages());
@@ -534,6 +544,13 @@ fn unconfigured(language: Language) -> Diagnostic {
     ))
 }
 
+fn excluded_language(language: Language) -> Diagnostic {
+    configuration(format!(
+        "{} is excluded by included_languages or excluded_languages; use --force",
+        language.name()
+    ))
+}
+
 fn no_languages() -> Diagnostic {
     configuration("no configured languages; add language blocks to dotfmt.dotfile or use --add")
 }
@@ -545,7 +562,11 @@ fn ensure_requested(request: &Request, config: &Effective) -> Result<(), Diagnos
             .get(&language)
             .is_some_and(|config| config.enabled)
     {
-        return Err(unconfigured(language));
+        return Err(if config.excludes_language(language) {
+            excluded_language(language)
+        } else {
+            unconfigured(language)
+        });
     }
     Ok(())
 }

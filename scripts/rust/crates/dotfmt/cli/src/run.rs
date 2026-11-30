@@ -148,7 +148,7 @@ pub fn run(mut cli: Cli) -> Result<ExitCode, String> {
         } if cli.editor && !cli.verbose && !cli.check => Some(buffer.input.clone()),
         _ => None,
     };
-    let mut session = Session::new(Resolver::new(), options);
+    let mut session = Session::new(Resolver::new().ignore_language_lists(cli.force), options);
     let outcome = session.run(Request {
         operation,
         languages: languages.clone(),
@@ -291,9 +291,12 @@ fn explain(
         Some(hint) if path.extension().is_none() => Some(hint.to_owned()),
         _ => None,
     });
-    let explanation = Session::new(Resolver::new(), Options::default())
-        .explain(path, languages.to_vec(), dialect)
-        .map_err(joined)?;
+    let explanation = Session::new(
+        Resolver::new().ignore_language_lists(cli.force),
+        Options::default(),
+    )
+    .explain(path, languages.to_vec(), dialect)
+    .map_err(joined)?;
     let mut rows = Vec::new();
     match explanation.selection {
         Selection::Language(language) => rows.push(("language", language.name().to_owned())),

@@ -429,6 +429,7 @@
       "--stdin": "Read standard input as the named file, using its configuration and dialect.",
       "--explain": "Print the language, dialect and configuration files editor mode would use for a filename, or why it is skipped.",
       "--owns": "Read NUL-separated filenames and emit those selected by the effective configuration.",
+      "--force": "Ignore included_languages and excluded_languages.",
       "--verbose": "Show detailed formatting results and each repair.",
       "--quiet": "Report only failures."
     },

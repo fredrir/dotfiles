@@ -158,6 +158,22 @@ excluded_files {
 | Ambiguous mappings | Error; select the language explicitly |
 | Custom extensions | Must contain syntax understood by the assigned engine |
 
+```text
+{
+  included_languages = [latex, markdown, javascript]
+  excluded_languages = [markdown]
+}
+```
+
+| Language list, global | Behavior |
+| --- | --- |
+| `included_languages` | Formats only the listed languages; enables opt-in languages such as JavaScript; `enabled = false` still wins |
+| `excluded_languages` | Skips the listed languages; wins over `included_languages` |
+| Names | Language names or aliases; an alias selects the whole language, so `ts` and `tsx` both mean TypeScript |
+| Inheritance | A nearer layer replaces each list; `[]` resets it |
+| Skipped files | Named files are skipped like `excluded_files`; `--lang` with a skipped language fails |
+| `-f`, `--force` | Ignores both lists |
+
 The shipped config enables fifteen languages: the twelve config/data languages plus TypeScript, CSS and HTML/embedded markup. JavaScript is a separate, opt-in language because adding it by default would start formatting every `.js`/`.jsx` file on upgrade. The same defaults apply when no language block is declared at all, so `dotfmt` works without writing a config first. `dotfile sync` installs the shipped config; `--add` and `--sync` use that single configuration file.
 
 Discovery honors the nearest `.prettierignore` for Prettier compatibility. Explicitly named files still require `--lang` when their filename is unfamiliar; use `included_files` for custom mappings.
