@@ -12,6 +12,7 @@
 //!
 //! Lowering is pure Rust and does not execute any JavaScript.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, LazyLock};
 
@@ -24,18 +25,36 @@ use super::EngineError;
 use super::preset::PROPERTY_INDEX;
 use super::preset_types::{CssDataType, ThemeNamespace};
 
+/// How a configured class prefix joins the utility name.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PrefixStyle {
+    /// Tailwind v4: the prefix is a separator-separated first token, `tw:`.
+    Separator,
+    /// Tailwind v3: the prefix is concatenated with the utility name,
+    /// `tw-` + `p-4` = `tw-p-4`, and follows the variants and the negative
+    /// sign (`hover:tw-flex`, `-tw-mt-2`).
+    Concatenated,
+}
+
 /// The parts of a project's Tailwind CSS configuration that change which
 /// classes Tailwind knows and the CSS it generates for them. The default value
-/// describes the built-in Tailwind v4 configuration.
+/// describes the built-in Tailwind v4 configuration; [`Self::v3`] describes the
+/// built-in Tailwind v3 configuration.
 #[derive(Debug, Default, Eq, PartialEq)]
 pub struct TailwindDesignSystem {
     theme: HashMap<ThemeNamespace, ThemeValues>,
     /// Every theme variable the stylesheet defines, such as
-    /// `--percentage-50`, including those outside the known namespaces.
-    theme_variables: HashSet<Box<str>>,
+    /// `--percentage-50`, including those outside the known namespaces, mapped
+    /// to the value in effect (an `initial` reset removes the entry).
+    theme_variables: HashMap<Box<str>, Box<str>>,
     /// The subset of [Self::theme_variables] declared by an `@theme default`
     /// block.
     default_theme_variables: HashSet<Box<str>>,
+    /// Variables removed one at a time with `value: initial`, including names
+    /// that only the built-in theme defines, such as `--spacing`.
+    removed_theme_variables: HashSet<Box<str>>,
+    /// `Some(3)` for the built-in Tailwind v3 design system, `None` for v4.
+    version: Option<u32>,
     utilities: HashMap<Box<str>, CustomUtility>,
     /// Utilities declared with `@utility <name>-*`, by name. A negative
     /// utility's name keeps its sign, as in `-zoom-in`. Tailwind compiles
@@ -155,15 +174,32 @@ impl TailwindDesignSystem {
         &DEFAULT
     }
 
+    /// The built-in Tailwind CSS v3 design system. Its ordering comes from
+    /// `v3_order`; the theme values here only serve option lookups such as
+    /// [`Self::theme_value`].
+    pub fn v3() -> Self {
+        Self {
+            version: Some(3),
+            ..Self::default()
+        }
+    }
+
     /// Reads a project stylesheet model into a design system. The result
     /// describes the default configuration when the model has no theme,
     /// utilities, or variants.
     pub fn from_theme(theme: &ThemeModel) -> Result<Self, EngineError> {
-        let mut design = Self {
-            prefix: normalize_prefix(theme.prefix.as_deref()),
-            important: theme.important,
-            ..Self::default()
-        };
+        Self::build(theme, Self::default())
+    }
+
+    /// Reads a project stylesheet model on top of the built-in v3 design
+    /// system.
+    pub fn from_theme_v3(theme: &ThemeModel) -> Result<Self, EngineError> {
+        Self::build(theme, Self::v3())
+    }
+
+    fn build(theme: &ThemeModel, mut design: Self) -> Result<Self, EngineError> {
+        design.prefix = normalize_prefix(theme.prefix.as_deref(), design.version);
+        design.important = theme.important;
 
         for variable in &theme.theme {
             design.apply_theme_options(&variable.options);
@@ -191,9 +227,102 @@ impl TailwindDesignSystem {
             && self.variants.is_empty()
     }
 
+    /// The Tailwind major version this design system describes: `Some(3)` for
+    /// the built-in v3 order, `None` for v4.
+    pub fn version(&self) -> Option<u32> {
+        self.version
+    }
+
     /// The configured class prefix, if any.
     pub fn prefix(&self) -> Option<&str> {
         self.prefix.as_deref()
+    }
+
+    /// The configured class prefix and how it joins the utility name, if any.
+    pub fn prefix_style(&self) -> Option<(PrefixStyle, &str)> {
+        let prefix = self.prefix.as_deref()?;
+        Some((
+            if self.version == Some(3) {
+                PrefixStyle::Concatenated
+            } else {
+                PrefixStyle::Separator
+            },
+            prefix,
+        ))
+    }
+
+    /// The v3 prefix as a candidate spells it, with the separator that joins it
+    /// to the utility name (`tw-`), or `None` outside a v3 prefix project.
+    ///
+    /// Discovery yields the configured prefix without its trailing separator
+    /// (`tw`), while v3 classes concatenate the two (`tw-p-4`). A stored prefix
+    /// that already ends with `-` or `_` (a raw `tailwind.config.js` value) is
+    /// used as written. v4 uses [`Self::prefix_style`] and its `:` separator
+    /// instead.
+    pub(crate) fn concatenated_prefix(&self) -> Option<Cow<'_, str>> {
+        if self.version != Some(3) {
+            return None;
+        }
+        let prefix = self.prefix.as_deref()?;
+        Some(if prefix.ends_with('-') || prefix.ends_with('_') {
+            Cow::Borrowed(prefix)
+        } else {
+            Cow::Owned(format!("{prefix}-"))
+        })
+    }
+
+    /// The value in effect for a theme variable, such as `0.25rem` for
+    /// `--spacing`. `initial` resets and namespace resets remove the entry, so
+    /// this is always the effective value.
+    ///
+    /// The built-in themes declare `--spacing` as a bare value rather than a
+    /// scale, so both built-in versions answer it without a stylesheet.
+    pub fn theme_value(&self, name: &str) -> Option<&str> {
+        if let Some(value) = self.theme_variables.get(name) {
+            return Some(value);
+        }
+        if self.removed_theme_variables.contains(name) {
+            return None;
+        }
+        // A namespace reset removes the built-in value too.
+        let reset = name
+            .strip_prefix("--")
+            .and_then(|rest| rest.split('-').next())
+            .is_some_and(|namespace| {
+                ThemeNamespace::from_css_name(namespace)
+                    .is_some_and(|namespace| self.theme.get(&namespace).is_some_and(|v| v.reset))
+            });
+        match name {
+            "--spacing" if !reset => Some("0.25rem"),
+            _ => None,
+        }
+    }
+
+    /// Whether the stylesheet touched `name` at all: declared it, or removed it
+    /// with `value: initial`. A caller that must not inherit a built-in value
+    /// has to check this before trusting [`Self::theme_value`].
+    pub fn theme_touched(&self, name: &str) -> bool {
+        self.theme_variables.contains_key(name) || self.removed_theme_variables.contains(name)
+    }
+
+    /// Whether the stylesheet declares `@utility <root>` or
+    /// `@utility <root>-*`, so a caller must not treat the family as a pure
+    /// built-in.
+    pub fn is_project_utility(&self, root: &str) -> bool {
+        self.utilities.contains_key(root) || self.functional_roots.contains(root)
+    }
+
+    /// The longest `@utility <root>-*` root that `name` carries, such as `tab`
+    /// for `tab-4`.
+    pub(super) fn project_functional_root<'a>(&'a self, name: &'a str) -> Option<&'a str> {
+        self.functional_roots
+            .iter()
+            .map(AsRef::as_ref)
+            .filter(|root| {
+                name.strip_prefix(root)
+                    .is_some_and(|rest| rest.starts_with('-'))
+            })
+            .max_by_key(|root| root.len())
     }
 
     /// Whether generated utilities are important by default.
@@ -203,7 +332,7 @@ impl TailwindDesignSystem {
 
     /// Overrides the class prefix, for example from engine options.
     pub fn set_prefix(&mut self, prefix: Option<String>) {
-        self.prefix = normalize_prefix(prefix.as_deref());
+        self.prefix = normalize_prefix(prefix.as_deref(), self.version);
     }
 
     /// Overrides the important setting, for example from engine options.
@@ -223,7 +352,7 @@ impl TailwindDesignSystem {
                 .and_then(|option| option.strip_prefix("prefix("))
                 .and_then(|option| option.strip_suffix(')'))
             {
-                self.prefix = normalize_prefix(Some(inner));
+                self.prefix = normalize_prefix(Some(inner), self.version);
             }
         }
     }
@@ -263,7 +392,7 @@ impl TailwindDesignSystem {
         // block, regardless of source order. A later default block does
         // replace an earlier default one.
         if is_default
-            && self.theme_variables.contains(name)
+            && self.theme_variables.contains_key(name)
             && !self.default_theme_variables.contains(name)
         {
             return;
@@ -274,7 +403,8 @@ impl TailwindDesignSystem {
             return;
         }
 
-        self.theme_variables.insert(name.into());
+        self.theme_variables.insert(name.into(), value.into());
+        self.removed_theme_variables.remove(name);
         if is_default {
             self.default_theme_variables.insert(name.into());
         } else {
@@ -297,6 +427,7 @@ impl TailwindDesignSystem {
     fn remove_theme_variable(&mut self, name: &str) {
         self.theme_variables.remove(name);
         self.default_theme_variables.remove(name);
+        self.removed_theme_variables.insert(name.into());
         let Some((namespace, key)) = theme_key(name) else {
             return;
         };
@@ -317,6 +448,7 @@ impl TailwindDesignSystem {
         if name.is_empty() {
             self.theme_variables.clear();
             self.default_theme_variables.clear();
+            self.removed_theme_variables.clear();
             for namespace in ThemeNamespace::ALL {
                 self.reset_namespace(namespace);
             }
@@ -329,9 +461,11 @@ impl TailwindDesignSystem {
         // `--inset-shadow`, …) keep their values, matching Tailwind's
         // `clearNamespace`.
         self.theme_variables
+            .retain(|variable, _| !matches_theme_reset(variable, reference));
+        self.removed_theme_variables
             .retain(|variable| !matches_theme_reset(variable, reference));
         self.default_theme_variables
-            .retain(|variable| self.theme_variables.contains(variable));
+            .retain(|variable| self.theme_variables.contains_key(variable));
 
         if let Some(namespace) = ThemeNamespace::from_css_name(name) {
             self.reset_namespace(namespace);
@@ -530,7 +664,7 @@ impl TailwindDesignSystem {
         name.push_str(reference);
         name.push('-');
         name.push_str(key);
-        self.theme_variables.contains(name.as_str())
+        self.theme_variables.contains_key(name.as_str())
     }
 
     /// Whether the theme pairs `key` of `namespace` with a value for
@@ -539,7 +673,7 @@ impl TailwindDesignSystem {
     pub(super) fn theme_pairs(&self, namespace: ThemeNamespace, key: &str, property: &str) -> bool {
         if !self.theme_variables.is_empty() {
             let name = format!("--{}-{key}--{property}", namespace.css_name());
-            if self.theme_variables.contains(name.as_str()) {
+            if self.theme_variables.contains_key(name.as_str()) {
                 return true;
             }
         }
@@ -597,9 +731,22 @@ fn is_default_theme_variable(variable: &ThemeVariable) -> bool {
         .any(|option| option.trim().eq_ignore_ascii_case("default"))
 }
 
-fn normalize_prefix(prefix: Option<&str>) -> Option<String> {
+fn normalize_prefix(prefix: Option<&str>, version: Option<u32>) -> Option<String> {
     let prefix = prefix?.trim();
-    (!prefix.is_empty() && prefix.bytes().all(|byte| byte.is_ascii_lowercase()))
+    if prefix.is_empty() {
+        return None;
+    }
+    // v4 `prefix(tw)` is a lowercase identifier the engine joins with `:`.
+    // v3 prefixes are raw strings, conventionally `tw-` or `tw_`.
+    if version == Some(3) {
+        return prefix
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+            .then(|| prefix.to_owned());
+    }
+    prefix
+        .bytes()
+        .all(|byte| byte.is_ascii_lowercase())
         .then(|| prefix.to_owned())
 }
 
@@ -717,7 +864,9 @@ fn strip_outer_braces(body: &str) -> &str {
     }
 }
 
-fn strip_css_comments(input: &str) -> String {
+/// Strip `/* … */` CSS comments. Used for values (a comment is not part of a
+/// value) and for `@utility` bodies.
+pub(super) fn strip_css_comments(input: &str) -> String {
     let bytes = input.as_bytes();
     let mut output = String::with_capacity(input.len());
     let mut copied = 0;

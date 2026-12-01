@@ -12,3 +12,8 @@ No Node, npm, or network is required at test time.
 | `prefix-app.css` | Prefixed `@apply`: variants, important/negative, mixed unknown, dedupe. | Authored for dotfmt from Tailwind CSS v4 prefix docs (MIT) |
 | `prefix-page.html`, `prefix-app.tsx` | Prefixed HTML/JSX class and className attributes plus a mixed prefixed/unprefixed unknown case. | Authored for dotfmt from Tailwind CSS v4 prefix docs (MIT) |
 | `prefix-component.vue`, `prefix-component.svelte`, `prefix-component.astro` | Prefixed Vue `:class`/`v-bind:class`, Svelte/Astro `class:list` expressions. | Authored for dotfmt from Tailwind CSS v4 prefix docs and ARCH.md contexts (MIT) |
+
+Native v3 order parity is a crate fixture, not a CLI one:
+`dotfmt-tailwind/tests/fixtures/tailwind/parity_v3_4_17.json`. CLI v3 behaviour
+(order, notices, `tailwind_order = project` diagnostic) is covered inline by
+`tests/tailwind_order.rs`.

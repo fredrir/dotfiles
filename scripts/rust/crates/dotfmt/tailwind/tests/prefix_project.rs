@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use dotfmt_tailwind::engine::NativeEngine;
 use dotfmt_tailwind::project::project_order_for;
-use dotfmt_tailwind::{Config, OrderSource, Sorter};
+use dotfmt_tailwind::{Config, OrderSource, Sorter, Version};
 
 #[test]
 fn discovered_prefix_stylesheet_sorts_prefixed_classes() {
@@ -49,6 +49,7 @@ fn discovered_prefix_stylesheet_sorts_prefixed_classes() {
         None,
         None,
         OrderSource::Auto,
+        Version::Auto,
         &[],
     )
     .expect("project order");
@@ -107,6 +108,7 @@ fn theme_prefix_option_is_used_when_import_has_no_prefix() {
         None,
         None,
         OrderSource::Auto,
+        Version::Auto,
         &[],
     )
     .expect("project order");
@@ -150,6 +152,7 @@ fn invalid_prefix_is_ignored_and_warned_about() {
         None,
         None,
         OrderSource::Auto,
+        Version::Auto,
         &[],
     )
     .expect("project order");
@@ -192,6 +195,7 @@ fn media_prefix_form_and_utility_import_prefix_handling() {
         None,
         None,
         OrderSource::Auto,
+        Version::Auto,
         &[],
     )
     .expect("project order");
@@ -207,4 +211,92 @@ fn media_prefix_form_and_utility_import_prefix_handling() {
         "utilities.css prefix must be ignored"
     );
     assert!(!engine.is_known("bg-brand-500"));
+}
+
+/// `tailwind_order = rust` keeps the project's class prefix: the built-in
+/// design is used for ordering, but `tw:p-4` is still the class that the
+/// project writes.
+#[test]
+fn rust_order_keeps_the_discovered_prefix() {
+    let directory = tempfile::tempdir().expect("temp project");
+    let root = directory.path();
+    fs::write(
+        root.join("package.json"),
+        r#"{"name":"dotfmt-prefix-test","private":true,"devDependencies":{"tailwindcss":"^4.0.0"}}"#,
+    )
+    .unwrap();
+    let stylesheet = root.join("theme.css");
+    fs::write(
+        &stylesheet,
+        r#"@import "tailwindcss" prefix(tw);
+
+@theme {
+  --color-brand-500: oklch(0.62 0.19 259);
+}
+
+@utility content-auto {
+  content-visibility: auto;
+}
+"#,
+    )
+    .unwrap();
+
+    let order = project_order_for(
+        root,
+        None,
+        None,
+        None,
+        None,
+        None,
+        OrderSource::Rust,
+        Version::Auto,
+        &[],
+    )
+    .expect("rust order");
+    let engine = order.engine;
+    assert_eq!(engine.design().prefix(), Some("tw"));
+    assert!(engine.is_known("tw:flex"));
+    assert!(!engine.is_known("flex"));
+    // The project's own utilities are not part of the built-in design here.
+    assert!(!engine.is_known("tw:content-auto"));
+
+    let sorter = Sorter::native(engine, Config::default());
+    assert_eq!(
+        sorter.sort_list("tw:p-4 tw:m-2 tw:flex"),
+        "tw:m-2 tw:flex tw:p-4"
+    );
+}
+
+/// The prefix is part of the engine cache key, not just of the engine.
+#[test]
+fn rust_order_prefix_engine_is_cached_per_prefix() {
+    let directory = tempfile::tempdir().expect("temp project");
+    let root = directory.path();
+    let stylesheet = root.join("app.css");
+    fs::write(&stylesheet, "@import \"tailwindcss\";\n").unwrap();
+    let call = |version| {
+        project_order_for(
+            root,
+            None,
+            Some(&stylesheet),
+            None,
+            None,
+            None,
+            OrderSource::Rust,
+            version,
+            &[],
+        )
+        .expect("rust order")
+    };
+    let plain = call(Version::Auto);
+    assert!(plain.engine.is_builtin(), "no prefix, no override: builtin");
+    let prefixed = {
+        fs::write(&stylesheet, "@import \"tailwindcss\" prefix(tw);\n").unwrap();
+        call(Version::Auto)
+    };
+    assert_eq!(prefixed.engine.design().prefix(), Some("tw"));
+    assert!(
+        !Arc::ptr_eq(&plain.engine, &prefixed.engine),
+        "a changed stylesheet must rebuild the engine"
+    );
 }

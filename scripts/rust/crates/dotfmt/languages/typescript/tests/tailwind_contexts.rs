@@ -12,6 +12,7 @@ fn table() -> OrderTable {
         ("block".to_owned(), Some(2)),
         ("flex".to_owned(), Some(5)),
         ("p-4".to_owned(), Some(10)),
+        ("p-2".to_owned(), Some(15)),
         ("bg-red-500".to_owned(), Some(20)),
     ])
 }
@@ -33,6 +34,20 @@ fn config_with(tailwind: TailwindConfig) -> Config {
 
 fn config() -> Config {
     config_with(tailwind())
+}
+
+/// A sorter that can really merge. A table sorter has no property or rank
+/// model, so `tailwind_merge` is a deliberate no-op there; merging needs the
+/// built-in design system.
+fn native_config_with(tailwind: TailwindConfig) -> Config {
+    Config {
+        tailwind: tailwind.clone(),
+        tailwind_sorter: Some(Sorter::native(
+            Arc::new(dotfmt_tailwind::engine::NativeEngine::default_v4()),
+            tailwind,
+        )),
+        ..Config::default()
+    }
 }
 
 fn run_with(path: &str, input: &str, config: &Config) -> String {
@@ -77,11 +92,146 @@ fn jsx_class_attributes_and_expression_strings_are_sorted() {
 
 #[test]
 fn curated_tailwind_functions_are_sorted_by_default() {
-    for function in ["clsx", "cn", "cva", "twMerge", "twJoin", "tv"] {
+    // Iterate the real default list so this test cannot drift from
+    // `default_functions()` again.
+    for function in TailwindConfig::default_functions() {
         let input = format!("const value = {function}(\"p-4 flex m-4\");");
         let output = run(&input);
         assert!(output.contains("\"m-4 flex p-4\""), "{function}: {output}");
     }
+}
+
+/// Regex patterns in `tailwind_functions` / `tailwind_attributes` reach oxc only
+/// as pre-expanded literals, so these tests also guard the identifier harvest.
+#[test]
+fn regex_function_patterns_are_expanded_against_the_source() {
+    let mut tailwind = tailwind();
+    tailwind.functions = vec!["/^tw[A-Z]\\w*$/".to_owned()];
+    let config = config_with(tailwind);
+
+    let output = run_with(
+        "component.tsx",
+        "const a = twCard(\"p-4 flex\");\nconst b = xtwCard(\"p-4 flex\");\n",
+        &config,
+    );
+    assert!(output.contains("twCard(\"flex p-4\")"), "{output}");
+    // Anchored: `xtwCard` is not the name the pattern accepts.
+    assert!(output.contains("xtwCard(\"p-4 flex\")"), "{output}");
+}
+
+#[test]
+fn regex_attribute_patterns_are_expanded_against_the_source() {
+    let mut tailwind = tailwind();
+    tailwind.attributes = ["className".to_owned(), "/^data-tw-/".to_owned()].into();
+    let config = config_with(tailwind);
+
+    let output = run_with(
+        "component.tsx",
+        r#"const A = () => <div data-tw-card="p-4 flex" xdata-tw-card="p-4 flex" />;"#,
+        &config,
+    );
+    assert!(output.contains(r#"data-tw-card="flex p-4""#), "{output}");
+    assert!(output.contains(r#"xdata-tw-card="p-4 flex""#), "{output}");
+}
+
+#[test]
+fn case_insensitive_regex_attributes_are_expanded() {
+    let mut tailwind = tailwind();
+    tailwind.attributes = ["className".to_owned(), "/props$/i".to_owned()].into();
+    let config = config_with(tailwind);
+
+    let output = run_with(
+        "component.tsx",
+        r#"const A = () => <div classProps="p-4 flex" />;"#,
+        &config,
+    );
+    assert!(output.contains(r#"classProps="flex p-4""#), "{output}");
+}
+
+#[test]
+fn a_literal_name_and_a_regex_coexist() {
+    // `cn` is a valid regex body, but without slashes it stays a literal name.
+    let mut tailwind = tailwind();
+    tailwind.functions = vec!["cn".to_owned(), "/^tw[A-Z]\\w*$/".to_owned()];
+    let config = config_with(tailwind);
+
+    let output = run_with(
+        "component.tsx",
+        "const a = cn(\"p-4 flex m-4\");\nconst b = twCard(\"p-4 flex m-4\");\n",
+        &config,
+    );
+    assert!(output.contains("cn(\"m-4 flex p-4\")"), "{output}");
+    assert!(output.contains("twCard(\"m-4 flex p-4\")"), "{output}");
+    // The literal must not widen: `cnExtra` is not a configured name.
+    let output = run_with(
+        "component.tsx",
+        "const a = cnExtra(\"p-4 flex m-4\");\n",
+        &config,
+    );
+    assert!(output.contains("cnExtra(\"p-4 flex m-4\")"), "{output}");
+}
+
+#[test]
+fn a_pattern_that_matches_nothing_changes_nothing() {
+    let mut tailwind = tailwind();
+    tailwind.functions = vec!["/^zzz$/".to_owned()];
+    tailwind.attributes = ["className".to_owned(), "/^zzz-/".to_owned()].into();
+    let config = config_with(tailwind);
+
+    let input =
+        "const a = twCard(\"p-4 flex\");\nconst B = () => <div className=\"p-4 flex\" />;\n";
+    let output = run_with("component.tsx", input, &config);
+    assert!(output.contains("twCard(\"p-4 flex\")"), "{output}");
+    // Default attributes never depend on the configured pattern list.
+    assert!(output.contains(r#"className="flex p-4""#), "{output}");
+}
+
+#[test]
+fn tailwind_off_skips_pattern_expansion() {
+    let mut tailwind = tailwind();
+    tailwind.mode = Mode::Off;
+    tailwind.functions = vec!["/^tw.*$/".to_owned()];
+    let config = Config {
+        tailwind,
+        tailwind_sorter: None,
+        ..Config::default()
+    };
+
+    let output = run_with(
+        "component.tsx",
+        "const a = twCard(\"p-4 flex m-4\");\nconst B = () => <div className=\"p-4 flex m-4\" />;\n",
+        &config,
+    );
+    assert!(!output.contains("m-4 flex p-4"), "{output}");
+}
+
+#[test]
+fn verify_accepts_a_regex_matched_function() {
+    let mut tailwind = tailwind();
+    tailwind.functions = vec!["/^tw[A-Z]\\w*$/".to_owned()];
+    // Merge drops the losing side of `p-2 p-4`, which is exactly what `verify`
+    // reports as removed code unless it recognises `twCard` as a class-list
+    // function. A plain reorder is invisible to the detector, so the merge is
+    // what gives this test teeth; `verify` must use the expanded name list.
+    tailwind.merge = true;
+    let mut config = native_config_with(tailwind);
+    config.verify = true;
+
+    let output = run_with(
+        "component.tsx",
+        "const value = twCard(\"p-2 p-4\");\n",
+        &config,
+    );
+    assert!(output.contains("twCard(\"p-4\")"), "{output}");
+
+    // A name the pattern rejects is not a class list on either side, so nothing
+    // is rewritten and nothing is reported.
+    let output = run_with(
+        "component.tsx",
+        "const value = xtwCard(\"p-2 p-4\");\n",
+        &config,
+    );
+    assert!(output.contains("xtwCard(\"p-2 p-4\")"), "{output}");
 }
 
 #[test]

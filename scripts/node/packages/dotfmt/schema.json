@@ -411,7 +411,17 @@
           "rust"
         ],
         "default": "auto",
-        "description": "Where class order comes from: the project stylesheet discovered by the native Rust engine, the built-in v4 order table, or `auto` (project when found, built-in otherwise). A v3 file uses the built-in v4 order with a warning because its JavaScript config is not executed."
+        "description": "Where class order comes from: the project stylesheet discovered by the native Rust engine, the built-in order table for the project's Tailwind major, or `auto` (project when found, built-in otherwise). A v3 project uses the built-in v3 order; its JavaScript config is never executed, so theme extensions and plugin utilities stay unknown."
+      },
+      "tailwind_version": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "3",
+          "4"
+        ],
+        "default": "auto",
+        "description": "Tailwind major version for the built-in order: `auto` reads package metadata, `3` selects the native v3 order, `4` forces the v4 order."
       },
       "tailwind_dedupe": {
         "type": "boolean",
@@ -421,7 +431,7 @@
       "tailwind_merge": {
         "type": "boolean",
         "default": false,
-        "description": "Collapse conflicting utilities with the built-in conservative Rust merge. Off by default because merging can change rendering."
+        "description": "Collapse conflicting utilities with the built-in Rust merge. Two candidates with the same variants and the same importance conflict when they set the same CSS properties; the one Tailwind emits later wins, so the result never depends on attribute order. Property pairs it cannot compare are kept. Off by default because merging can change rendering. Requires a design system, so class lists sorted without a discovered project design are not merged. Skipped when `tailwind_preserve_whitespace` is on; with `tailwind_dedupe` on it also removes known duplicates."
       },
       "tailwind_stylesheet": {
         "type": "string",
@@ -437,6 +447,16 @@
         "type": "boolean",
         "default": false,
         "description": "Off by default. Rewrite class lists to canonical Tailwind form before sorting, for example `!p-4` to `p-4!` and short hex colors; only conservative rewrites are applied."
+      },
+      "tailwind_collapse": {
+        "type": "boolean",
+        "default": false,
+        "description": "Off by default. Combine equal per-side spacing utilities into their axis or shorthand form, for example `mt-2 mr-2 mb-2 ml-2` to `m-2`; only classes the design system knows are combined. Implies `tailwind_canonicalize`."
+      },
+      "tailwind_collapse_logical": {
+        "type": "boolean",
+        "default": false,
+        "description": "Off by default. Combine logical inline margins, paddings and insets into their axis form when both sides carry the same value, for example `ms-2 me-2` to `mx-2`. Never rewrites to a physical left or right utility. Implies `tailwind_canonicalize`."
       },
       "tailwind_apply": {
         "type": "boolean",
@@ -656,7 +676,17 @@
           "rust"
         ],
         "default": "auto",
-        "description": "Where class order comes from: the project stylesheet discovered by the native Rust engine, the built-in v4 order table, or `auto` (project when found, built-in otherwise). A v3 file uses the built-in v4 order with a warning because its JavaScript config is not executed."
+        "description": "Where class order comes from: the project stylesheet discovered by the native Rust engine, the built-in order table for the project's Tailwind major, or `auto` (project when found, built-in otherwise). A v3 project uses the built-in v3 order; its JavaScript config is never executed, so theme extensions and plugin utilities stay unknown."
+      },
+      "tailwind_version": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "3",
+          "4"
+        ],
+        "default": "auto",
+        "description": "Tailwind major version for the built-in order: `auto` reads package metadata, `3` selects the native v3 order, `4` forces the v4 order."
       },
       "tailwind_attributes": {
         "type": "array",
@@ -664,7 +694,7 @@
           "type": "string"
         },
         "defaultDescription": "`class` and `className`",
-        "description": "Attributes whose values hold class lists; built-in `class`, `className`, Vue `:class`/`v-bind:class`, Angular `[ngClass]`/`ngClass` and Svelte/Astro `class:list` are always handled. Array entries are joined with commas; regex patterns are not supported."
+        "description": "Attributes whose values hold class lists; built-in `class`, `className`, Vue `:class`/`v-bind:class`, Angular `[ngClass]`/`ngClass` and Svelte/Astro `class:list` are always handled. Array entries are joined with commas. A name delimited by `/` is a regex pattern, for example `/^.*Props$/`, and literal names are tried first."
       },
       "tailwind_dedupe": {
         "type": "boolean",
@@ -674,7 +704,7 @@
       "tailwind_merge": {
         "type": "boolean",
         "default": false,
-        "description": "Collapse conflicting utilities with the built-in conservative Rust merge. Off by default because merging can change rendering."
+        "description": "Collapse conflicting utilities with the built-in Rust merge. Two candidates with the same variants and the same importance conflict when they set the same CSS properties; the one Tailwind emits later wins, so the result never depends on attribute order. Property pairs it cannot compare are kept. Off by default because merging can change rendering. Requires a design system, so class lists sorted without a discovered project design are not merged. Skipped when `tailwind_preserve_whitespace` is on; with `tailwind_dedupe` on it also removes known duplicates."
       },
       "tailwind_stylesheet": {
         "type": "string",
@@ -690,6 +720,16 @@
         "type": "boolean",
         "default": false,
         "description": "Off by default. Rewrite class lists to canonical Tailwind form before sorting, for example `!p-4` to `p-4!` and short hex colors; only conservative rewrites are applied."
+      },
+      "tailwind_collapse": {
+        "type": "boolean",
+        "default": false,
+        "description": "Off by default. Combine equal per-side spacing utilities into their axis or shorthand form, for example `mt-2 mr-2 mb-2 ml-2` to `m-2`; only classes the design system knows are combined. Implies `tailwind_canonicalize`."
+      },
+      "tailwind_collapse_logical": {
+        "type": "boolean",
+        "default": false,
+        "description": "Off by default. Combine logical inline margins, paddings and insets into their axis form when both sides carry the same value, for example `ms-2 me-2` to `mx-2`. Never rewrites to a physical left or right utility. Implies `tailwind_canonicalize`."
       },
       "tailwind_apply": {
         "type": "boolean",
@@ -1104,15 +1144,25 @@
           "rust"
         ],
         "default": "auto",
-        "description": "Where class order comes from: the project stylesheet discovered by the native Rust engine, the built-in v4 order table, or `auto` (project when found, built-in otherwise). A v3 file uses the built-in v4 order with a warning because its JavaScript config is not executed."
+        "description": "Where class order comes from: the project stylesheet discovered by the native Rust engine, the built-in order table for the project's Tailwind major, or `auto` (project when found, built-in otherwise). A v3 project uses the built-in v3 order; its JavaScript config is never executed, so theme extensions and plugin utilities stay unknown."
+      },
+      "tailwind_version": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "3",
+          "4"
+        ],
+        "default": "auto",
+        "description": "Tailwind major version for the built-in order: `auto` reads package metadata, `3` selects the native v3 order, `4` forces the v4 order."
       },
       "tailwind_functions": {
         "type": "array",
         "items": {
           "type": "string"
         },
-        "defaultDescription": "`clsx`, `cn`, `cva`, `twMerge`, `twJoin` and `tv`",
-        "description": "Functions whose string arguments hold class lists. Defaults to `clsx`, `cn`, `cva`, `twMerge`, `twJoin` and `tv`; array entries are joined with commas. Regex patterns are not supported."
+        "defaultDescription": "`clsx`, `cn`, `cva` and `tv`",
+        "description": "Functions whose string arguments hold class lists. Defaults to `clsx`, `cn`, `cva` and `tv`; array entries are joined with commas. `twMerge` is absent because it is last-wins conflict resolution: sorting inside `twMerge(\"p-4 p-2\")` would make `p-4` win where `p-2` did. `twJoin` is absent only because it is the sibling of `twMerge`; it is a plain concatenator and carries no such hazard, so it can be re-enabled. `cn` is kept deliberately: it is usually `twMerge(clsx(...))`, so it has the same property, and it is the dominant ecosystem helper. Set `tailwind_functions` explicitly when `cn` output must stay byte-stable. A name delimited by `/` is a regex pattern, for example `/^tw[A-Z]\\w*$/`, and literal names are tried first."
       },
       "tailwind_attributes": {
         "type": "array",
@@ -1120,7 +1170,7 @@
           "type": "string"
         },
         "defaultDescription": "the formatter's built-in attribute names",
-        "description": "Attributes whose values hold class lists. Array entries are joined with commas; regex patterns are not supported."
+        "description": "Attributes whose values hold class lists. Array entries are joined with commas. A name delimited by `/` is a regex pattern, for example `/^.*Props$/`, and literal names are tried first."
       },
       "tailwind_dedupe": {
         "type": "boolean",
@@ -1130,7 +1180,7 @@
       "tailwind_merge": {
         "type": "boolean",
         "default": false,
-        "description": "Collapse conflicting utilities with the built-in conservative Rust merge. Off by default because merging can change rendering."
+        "description": "Collapse conflicting utilities with the built-in Rust merge. Two candidates with the same variants and the same importance conflict when they set the same CSS properties; the one Tailwind emits later wins, so the result never depends on attribute order. Property pairs it cannot compare are kept. Off by default because merging can change rendering. Requires a design system, so class lists sorted without a discovered project design are not merged. Skipped when `tailwind_preserve_whitespace` is on; with `tailwind_dedupe` on it also removes known duplicates."
       },
       "tailwind_stylesheet": {
         "type": "string",
@@ -1203,6 +1253,16 @@
         "type": "boolean",
         "default": false,
         "description": "Off by default. Rewrite class lists to canonical Tailwind form before sorting, for example `!p-4` to `p-4!` and short hex colors; only conservative rewrites are applied."
+      },
+      "tailwind_collapse": {
+        "type": "boolean",
+        "default": false,
+        "description": "Off by default. Combine equal per-side spacing utilities into their axis or shorthand form, for example `mt-2 mr-2 mb-2 ml-2` to `m-2`; only classes the design system knows are combined. Implies `tailwind_canonicalize`."
+      },
+      "tailwind_collapse_logical": {
+        "type": "boolean",
+        "default": false,
+        "description": "Off by default. Combine logical inline margins, paddings and insets into their axis form when both sides carry the same value, for example `ms-2 me-2` to `mx-2`. Never rewrites to a physical left or right utility. Implies `tailwind_canonicalize`."
       },
       "tailwind_apply": {
         "type": "boolean",
@@ -1940,15 +2000,25 @@
           "rust"
         ],
         "default": "auto",
-        "description": "Where class order comes from: the project stylesheet discovered by the native Rust engine, the built-in v4 order table, or `auto` (project when found, built-in otherwise). A v3 file uses the built-in v4 order with a warning because its JavaScript config is not executed."
+        "description": "Where class order comes from: the project stylesheet discovered by the native Rust engine, the built-in order table for the project's Tailwind major, or `auto` (project when found, built-in otherwise). A v3 project uses the built-in v3 order; its JavaScript config is never executed, so theme extensions and plugin utilities stay unknown."
+      },
+      "tailwind_version": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "3",
+          "4"
+        ],
+        "default": "auto",
+        "description": "Tailwind major version for the built-in order: `auto` reads package metadata, `3` selects the native v3 order, `4` forces the v4 order."
       },
       "tailwind_functions": {
         "type": "array",
         "items": {
           "type": "string"
         },
-        "defaultDescription": "`clsx`, `cn`, `cva`, `twMerge`, `twJoin` and `tv`",
-        "description": "Functions whose string arguments hold class lists. Defaults to `clsx`, `cn`, `cva`, `twMerge`, `twJoin` and `tv`; array entries are joined with commas. Regex patterns are not supported."
+        "defaultDescription": "`clsx`, `cn`, `cva` and `tv`",
+        "description": "Functions whose string arguments hold class lists. Defaults to `clsx`, `cn`, `cva` and `tv`; array entries are joined with commas. `twMerge` is absent because it is last-wins conflict resolution: sorting inside `twMerge(\"p-4 p-2\")` would make `p-4` win where `p-2` did. `twJoin` is absent only because it is the sibling of `twMerge`; it is a plain concatenator and carries no such hazard, so it can be re-enabled. `cn` is kept deliberately: it is usually `twMerge(clsx(...))`, so it has the same property, and it is the dominant ecosystem helper. Set `tailwind_functions` explicitly when `cn` output must stay byte-stable. A name delimited by `/` is a regex pattern, for example `/^tw[A-Z]\\w*$/`, and literal names are tried first."
       },
       "tailwind_attributes": {
         "type": "array",
@@ -1956,7 +2026,7 @@
           "type": "string"
         },
         "defaultDescription": "the formatter's built-in attribute names",
-        "description": "Attributes whose values hold class lists. Array entries are joined with commas; regex patterns are not supported."
+        "description": "Attributes whose values hold class lists. Array entries are joined with commas. A name delimited by `/` is a regex pattern, for example `/^.*Props$/`, and literal names are tried first."
       },
       "tailwind_dedupe": {
         "type": "boolean",
@@ -1966,7 +2036,7 @@
       "tailwind_merge": {
         "type": "boolean",
         "default": false,
-        "description": "Collapse conflicting utilities with the built-in conservative Rust merge. Off by default because merging can change rendering."
+        "description": "Collapse conflicting utilities with the built-in Rust merge. Two candidates with the same variants and the same importance conflict when they set the same CSS properties; the one Tailwind emits later wins, so the result never depends on attribute order. Property pairs it cannot compare are kept. Off by default because merging can change rendering. Requires a design system, so class lists sorted without a discovered project design are not merged. Skipped when `tailwind_preserve_whitespace` is on; with `tailwind_dedupe` on it also removes known duplicates."
       },
       "tailwind_stylesheet": {
         "type": "string",
@@ -2039,6 +2109,16 @@
         "type": "boolean",
         "default": false,
         "description": "Off by default. Rewrite class lists to canonical Tailwind form before sorting, for example `!p-4` to `p-4!` and short hex colors; only conservative rewrites are applied."
+      },
+      "tailwind_collapse": {
+        "type": "boolean",
+        "default": false,
+        "description": "Off by default. Combine equal per-side spacing utilities into their axis or shorthand form, for example `mt-2 mr-2 mb-2 ml-2` to `m-2`; only classes the design system knows are combined. Implies `tailwind_canonicalize`."
+      },
+      "tailwind_collapse_logical": {
+        "type": "boolean",
+        "default": false,
+        "description": "Off by default. Combine logical inline margins, paddings and insets into their axis form when both sides carry the same value, for example `ms-2 me-2` to `mx-2`. Never rewrites to a physical left or right utility. Implies `tailwind_canonicalize`."
       },
       "tailwind_apply": {
         "type": "boolean",

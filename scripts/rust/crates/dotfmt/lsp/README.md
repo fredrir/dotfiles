@@ -25,6 +25,14 @@ A stdio language server for the dotfmt VS Code extension and any LSP client.
   `stylesheet`, `version` and `orderSource` (`project`, `builtin`, `fallback`).
   Discovery reuses the pure-Rust `dotfmt-tailwind` project API; file watchers
   invalidate its native caches. No Node process is involved.
+- Tailwind v3: a v3 project sorts with the built-in v3 order table, not the v4
+  one, and reports `orderSource: fallback` because its `tailwind.config.js` is
+  never executed.
+- Tailwind incomplete design: the status payload adds `designIncomplete: true`
+  only when the design system is missing what the project's JavaScript would
+  have contributed (`@plugin`/`@config`, a discovered `tailwind.config.*`, an
+  unresolved import). Treat the order as advisory and expect class lists
+  containing unknown classes to keep their input order.
 - `dotfmt.sortTailwind` is sort-only: it rewrites class attributes, configured
   function arguments and CSS `@apply` spans and returns minimal edits, without
   formatting the rest of the document.

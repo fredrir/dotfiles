@@ -2203,6 +2203,7 @@ dependencies = [
  "ignore",
  "phf 0.14.0",
  "proptest",
+ "regex",
  "rustywind_core",
  "serde",
  "serde_json",

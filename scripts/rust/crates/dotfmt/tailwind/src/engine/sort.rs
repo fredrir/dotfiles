@@ -5,7 +5,9 @@ use biome_string_case::Collator;
 use biome_tailwind_parser::parse_tailwind_with_options;
 use biome_tailwind_syntax::TwRoot;
 
+use super::preset_v3::V3_UTILITIES_LAYER;
 use super::sort_variants::{VariantGroups, VariantWeight};
+use super::v3_order::{self, V3Placement};
 use crate::engine::{CandidatePlacement, Signature, TailwindDesignSystem};
 
 /// One sorted candidate and whether Tailwind recognizes it.
@@ -252,6 +254,170 @@ impl SortKey {
             },
         }
     }
+}
+
+/// Sort a class list with the built-in Tailwind v3 order.
+///
+/// v3 has no property signatures. `context.getClassOrder` sorts the candidate
+/// set with plain `<`, generates a rule per candidate and sorts the rules by
+/// the generating plugin's offset, keeping the input order on ties. The emitted
+/// order is therefore
+/// `layer -> parent layer -> variant bits -> plugin rank -> ASCII bytes`,
+/// which is why v3 gives `p-10 p-2` and `inset-10 inset-2`. See
+/// [`super::v3_order`] and `tests/fixtures/tailwind/README.md`.
+///
+/// `prefix` is the v3 concatenated project prefix, such as `tw-`.
+pub(crate) fn sort_v3_tokens(
+    list: &str,
+    design: &TailwindDesignSystem,
+    dedupe: bool,
+    prefix: Option<&str>,
+) -> SortOutcome {
+    let classified: Vec<(String, Option<V3Placement>)> = crate::sorter::split_classes(list)
+        .into_iter()
+        .map(|text| (text.to_owned(), v3_order::place(text, design, prefix)))
+        .collect();
+
+    let pending: Vec<V3Key> = classified
+        .into_iter()
+        .map(|(text, placement)| match placement {
+            Some(placement) => V3Key::Known {
+                placement,
+                text: CandidateText(text),
+            },
+            None => V3Key::Unknown(CandidateText(text)),
+        })
+        .collect();
+
+    let (mut keyed, ellipses): (Vec<_>, Vec<_>) =
+        pending.into_iter().partition(|key| !key.is_ellipsis());
+    let had_unknown = keyed.iter().any(|key| matches!(key, V3Key::Unknown(_)));
+
+    // `Vec::sort_by` is stable, so Unknown-vs-Unknown comparisons returning
+    // `Equal` keep input order, matching the official comparator.
+    keyed.sort_by(compare_v3);
+
+    if dedupe {
+        let mut seen = std::collections::HashSet::new();
+        keyed.retain(|key| match key {
+            V3Key::Known { text, .. } => seen.insert(text.0.clone()),
+            V3Key::Unknown(_) => true,
+        });
+    }
+
+    let mut classes = Vec::with_capacity(keyed.len() + ellipses.len());
+    for key in keyed {
+        classes.push(key.into_sorted());
+    }
+    for key in ellipses {
+        classes.push(SortedClass {
+            text: key.text().0.clone(),
+            known: true,
+        });
+    }
+
+    SortOutcome {
+        classes,
+        had_unknown,
+    }
+}
+
+#[derive(Clone, Debug)]
+enum V3Key {
+    Unknown(CandidateText),
+    Known {
+        placement: V3Placement,
+        text: CandidateText,
+    },
+}
+
+impl V3Key {
+    fn text(&self) -> &CandidateText {
+        match self {
+            Self::Unknown(text) | Self::Known { text, .. } => text,
+        }
+    }
+
+    fn is_ellipsis(&self) -> bool {
+        is_ellipsis_text(&self.text().0)
+    }
+
+    fn into_sorted(self) -> SortedClass {
+        match self {
+            Self::Unknown(text) => SortedClass {
+                text: text.0,
+                known: false,
+            },
+            Self::Known { text, .. } => SortedClass {
+                text: text.0,
+                known: true,
+            },
+        }
+    }
+}
+
+/// v3's layer position for rules carrying variants (`variants` in `Offsets`).
+const V3_VARIANTS_LAYER: u32 = 5;
+
+fn compare_v3(a: &V3Key, b: &V3Key) -> Ordering {
+    match (a, b) {
+        // Unknowns float to the front; relative order between unknowns is
+        // preserved by the stable sort. Official v3 sorts a `null` order first.
+        (V3Key::Unknown(_), V3Key::Unknown(_)) => Ordering::Equal,
+        (V3Key::Unknown(_), V3Key::Known { .. }) => Ordering::Less,
+        (V3Key::Known { .. }, V3Key::Unknown(_)) => Ordering::Greater,
+        (
+            V3Key::Known {
+                placement: p1,
+                text: t1,
+            },
+            V3Key::Known {
+                placement: p2,
+                text: t2,
+            },
+        ) => {
+            v3_layer(p1)
+                .cmp(&v3_layer(p2))
+                .then_with(|| v3_parent_layer(p1).cmp(&v3_parent_layer(p2)))
+                // v3 compares screen values before the variant bits when both
+                // candidates belong to the same screen family.
+                .then_with(|| compare_v3_screen(p1, p2))
+                .then_with(|| p1.variants.cmp(&p2.variants))
+                .then_with(|| p1.rank.cmp(&p2.rank))
+                // v3's last tiebreak is the candidate text, compared as UTF-16
+                // code units (`<` on JS strings); for the ASCII class names
+                // Tailwind emits that is plain byte order.
+                .then_with(|| t1.0.as_bytes().cmp(t2.0.as_bytes()))
+        }
+    }
+}
+
+fn compare_v3_screen(a: &V3Placement, b: &V3Placement) -> Ordering {
+    match (a.screen, b.screen) {
+        (Some(a), Some(b)) if a.descending == b.descending => {
+            if a.descending {
+                b.value.cmp(&a.value)
+            } else {
+                a.value.cmp(&b.value)
+            }
+        }
+        _ => Ordering::Equal,
+    }
+}
+
+/// The `Offsets` layer v3 compares first: a plain utility keeps its own layer,
+/// a variant lands in the `variants` layer, after every plain utility.
+fn v3_layer(placement: &V3Placement) -> u32 {
+    if placement.variants.is_empty() {
+        v3_parent_layer(placement)
+    } else {
+        V3_VARIANTS_LAYER
+    }
+}
+
+/// The layer of the rule the variant is applied to (`parentLayer`).
+fn v3_parent_layer(placement: &V3Placement) -> u32 {
+    placement.rank / V3_UTILITIES_LAYER
 }
 
 /// A candidate's whole text, compared the way Tailwind's `compare()` orders

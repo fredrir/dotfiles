@@ -7,7 +7,11 @@
  */
 
 @import "tailwindcss";
-@import "tailwindcss/theme.css" layer(theme) supports(display: flex) screen prefix(tw);
+/* Import options are exercised here. `prefix(...)` is deliberately absent: the
+   classes below are unprefixed, and a project prefix would make them unknown to
+   the design system. Prefix coverage lives in `dotfmt-tailwind`'s
+   `prefix_project` tests. */
+@import "tailwindcss/theme.css" layer(theme) supports(display: flex) screen;
 @import "./missing-theme.css";
 
 @custom-variant dark (&:where(.dark, .dark *));

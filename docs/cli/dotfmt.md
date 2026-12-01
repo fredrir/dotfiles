@@ -214,42 +214,66 @@ Tailwind is the `tailwindcss` dialect of CSS (alias `tailwind`), not a separate 
 
 | Area | Behavior |
 | --- | --- |
-| Engine | Native Rust port/adaptation of Biome's Tailwind v4 engine. No Node, network or project-code execution in the formatting path. |
+| Engine | Native Rust port/adaptation of Biome's Tailwind v4 engine, plus a native v3 order table. No Node, network or project-code execution in the formatting path. |
 | Detection | `dialect = auto` reads strong v4 markers in the file: `@import "tailwindcss"`, `@tailwind`, `@theme`, `@utility`, `@custom-variant`, `@source`, `@plugin`, `@config`, `@reference`, `@variant`, and `@apply` followed by a utility. Markers inside comments and strings are ignored; a dashed-only `@apply --mixin` stays CSS. |
 | v4 CSS-first | Reads `@theme` (including prefix/theme options), `@utility` (static, functional and negative), `@custom-variant`, `@apply` and `@reference`. `@source`, `@plugin` and `@config` are parsed only to locate files or warn. |
-| v3 fallback | A v3 `@tailwind` stylesheet or `tailwind_config` uses the built-in v4 order with a warning. The config's JavaScript is never executed, so v3-only custom theme/classes may be unknown. |
-| Warnings | Missing or ambiguous stylesheets, unresolved imports and JS-only `@plugin`/`@config` are warnings; `auto` keeps formatting. `--verbose` prints them. Only `tailwind_order = project` turns missing project order into a configuration diagnostic. |
-| Merge | `tailwind_merge = false`; the opt-in Rust merge only collapses same-variant, same-family known classes. |
+| v3 | A v3 `@tailwind` stylesheet or `tailwind_config` uses the native v3 order. The config's JavaScript is never executed, so `theme.extend`, `plugins`, `presets`, `corePlugins`, `prefix` and `separator` are unread and v3-only custom theme/classes may be unknown. `tailwind_version = 3` forces the native v3 order. |
+| Warnings | Missing or ambiguous stylesheets, unresolved imports and JS-only `@plugin`/`@config` are warnings; `auto` keeps formatting. `--verbose` prints the complete list. |
+| Notices | Printed to stderr once per project per run, de-duplicated by message, even without `--verbose`; `--verbose` prints the full discovery warning list. |
+| Incomplete design notice | `Tailwind design is incomplete for <root>: <cause>, so classes it would define are unknown and class lists containing them keep their input order. Use --verbose for details.` `<cause>` is `JavaScript @plugin/@config is not executed` or `part of its stylesheet graph could not be read or resolved`. Suppressed when a v3 notice already reports the same JavaScript cause. |
+| v3 notice | `Tailwind v3 order for <root>: the native v3 order is used, and tailwind.config.js is not read, so theme.extend, plugins, prefix/separator and corePlugins are ignored and prefixed class names may be unknown.` followed by `Set tailwind_version = 4 to force the v4 order.` |
+| v3 notice, `tailwind_order = rust` | `Tailwind v3 project <root>: tailwind_order = rust uses the built-in v4 order, and tailwind.config.js is not read, so theme.extend, plugins, prefix/separator and corePlugins are ignored and prefixed class names may be unknown.` followed by `Use tailwind_order = auto to sort with the native v3 order instead.` |
+| Fallback notice | `{error}; using the built-in order` |
+| Strict order | `tailwind_order = project` turns a missing project order or a detected v3 project into a configuration error (exit 1); `tailwind_version = 3` accepts the native v3 table under strict discovery. |
+| Merge | `tailwind_merge = false`; the opt-in merge drops a candidate only when a later-in-CSS candidate sets the same properties, within the same variant stack and importance. It also removes known duplicates when `tailwind_dedupe = true`, and is skipped when `tailwind_preserve_whitespace = true`. |
 | Dedupe and preserve | `tailwind_dedupe = true` removes duplicate known classes; unknown classes keep their order. `tailwind_preserve_duplicates`, `tailwind_preserve_whitespace` and `tailwind_canonicalize` change that behavior only when enabled. |
-| `@apply` | `tailwind_apply = true` sorts `@apply` class lists while formatting CSS. |
-| Attributes and functions | HTML handles `class`, `className`, Vue `:class`/`v-bind:class`, Angular `[ngClass]`/`ngClass`, Svelte/Astro `class:list` and configured `tailwind_attributes`. TypeScript/JavaScript handle `className`/`class`, configured attributes and `tailwind_functions` (default `clsx`, `cn`, `cva`, `twMerge`, `twJoin`, `tv`). Dynamic expressions and interpolations are left alone. |
-| Limits | No JS `@plugin` execution and no `tailwind.config.js` evaluation, so theme extensions or classes created only by JavaScript are unknown. `tailwind_functions` and `tailwind_attributes` match literal names; regex patterns are not supported. Unknown/custom classes keep their input order when project order is unavailable. |
+| `@apply` | `tailwind_apply = true` sorts `@apply` class lists while formatting CSS. Sorting a list that contains conflicting utilities changes which declaration wins (`@apply text-sm text-lg` → `@apply text-lg text-sm`, 1.125rem → 0.875rem; `@apply flex block` → `@apply block flex`), because inside `@apply` there is no generated-stylesheet order to arbitrate. Not new, and upstream `prettier-plugin-tailwindcss` sorts `@apply` the same way: an `@apply` list should not contain conflicting utilities. |
+| Attributes and functions | HTML handles `class`, `className`, Vue `:class`/`v-bind:class`, Angular `[ngClass]`/`ngClass`, Svelte/Astro `class:list` and configured `tailwind_attributes`. TypeScript/JavaScript handle `className`/`class`, configured attributes and `tailwind_functions` (default `clsx`, `cn`, `cva`, `tv`). Entries may be literal names or `/body/flags` regexes. Dynamic expressions and interpolations are left alone. |
+| Limits | No JS `@plugin` execution and no `tailwind.config.js` evaluation, so theme extensions or classes created only by JavaScript are unknown; a v3 `prefix: 'tw-'` project sees every prefixed class as unknown. Unknown/custom classes keep their input order unless the design system is complete. Single-token class lists in JS/JSX are not canonicalized: `<div className="mt-[16px]">` is left alone while HTML `class` and `@apply mt-[16px]` are rewritten, because the embedded JS formatter routes only string literals that contain whitespace. There is no `extract`-based candidate discovery. |
+| `tailwind_functions` defaults | `twMerge` and `twJoin` are absent. `twMerge` resolves conflicts last-wins, so sorting inside it changes which utility wins; `twJoin` is a plain concatenator, but its output is order-sensitive when the classes conflict, so sorting inside it can change the winner too. Add either name explicitly to restore it. `cn` is kept deliberately: it is usually `twMerge(clsx(...))`, and upstream `prettier-plugin-tailwindcss` ships no defaults. |
 
 | Order source | Behavior |
 | --- | --- |
-| `auto` | Use the discovered project stylesheet order; otherwise use the built-in v4 order. With only the built-in order and unknown classes, keep the list in input order instead of hoisting unknown classes. |
-| `project` | Require discovered project order; a missing stylesheet/config is a configuration diagnostic. |
-| `rust` | Built-in v4 order only; unknown classes sort first, matching official Tailwind behavior. |
+| `auto` | Use the discovered project stylesheet order; otherwise use the built-in table. Unknown classes keep input order unless the design system is complete; `@plugin`/`@config`, an unresolved import, `tailwind.config.*` and every v3 project are incomplete. |
+| `project` | Require discovered project order; a missing stylesheet/config and a detected v3 project are configuration errors. `tailwind_version = 3` is the escape hatch: strict discovery still runs and the native v3 table is accepted. |
+| `rust` | Fixed built-in table only, never switched by detection: v4 under `tailwind_version = auto`, v3 under `3`. Keeps the discovered prefix; unknown classes sort first. |
 
-| `tailwind_canonicalize = true` rewrite | Example |
+| `tailwind_version` | Built-in order |
 | --- | --- |
-| Legacy important | `!p-4` → `p-4!` |
-| Shortenable arbitrary hex color | `bg-[#ffffff]` → `bg-[#fff]` |
-| Arbitrary spacing on known spacing roots | `mt-[16px]` → `mt-4`, `p-[0.25rem]` → `p-1` |
-| Unsupported, custom, ambiguous or off-scale forms | Left byte-for-byte unchanged |
+| `auto` | v4 for `tailwind_order = rust`; otherwise detected by precedence: strong v4 CSS marker > `package.json` major > weak `@tailwind` marker or discovered config > unknown |
+| `3` | Native v3 order table; also the escape hatch under `tailwind_order = project`. Honoured even when `tailwind_order = auto` discovers no stylesheet or config |
+| `4` | Built-in v4 order table |
+
+| Rewrite (opt-in) | Setting | Example |
+| --- | --- | --- |
+| Legacy `!` to suffix | `tailwind_canonicalize` | `!p-4` → `p-4!` |
+| Shortenable arbitrary hex color | `tailwind_canonicalize` | `bg-[#ffffff]` → `bg-[#fff]` |
+| Arbitrary length to spacing step | `tailwind_canonicalize` | `mt-[16px]` → `mt-4` |
+| Per-side to shorthand | `tailwind_collapse` | `mt-2 mr-2 mb-2 ml-2` → `m-2` |
+| Logical inline pair to axis | `tailwind_collapse_logical` | `ms-2 me-2` → `mx-2` |
+
+| Canonicalize rule | Value |
+| --- | --- |
+| Modifiers | `tailwind_collapse` and `tailwind_collapse_logical` imply `tailwind_canonicalize` |
+| Length to step disabled | When `--spacing` is overridden to something that is not a plain rem/px scalar, and on the table backend |
+| Collapse skipped | When the rewritten list would contain an unknown class, or when the project redefines a collapsible root with `@utility` |
+| Logical utilities | `ms-*`/`me-*` are never rewritten to physical left/right utilities, because that breaks RTL |
 
 | Tailwind setting | Default | Applies to | Effect |
 | --- | --- | --- | --- |
 | `dialect` | `auto` | CSS | `auto` detects Tailwind v4 from the file; `tailwindcss`/`tailwind` force it. |
 | `tailwind` | `auto` | CSS, HTML, TS, JS | `auto` sorts when the file or project uses Tailwind; `off` disables sorting. |
 | `tailwind_order` | `auto` | CSS, HTML, TS, JS | `auto`, `project` or `rust`; see the order table. |
+| `tailwind_version` | `auto` | CSS, HTML, TS, JS | `auto`, `3` or `4`; selects the built-in order table. |
 | `tailwind_stylesheet` | unset | CSS, HTML, TS, JS | Explicit v4 entry stylesheet; unset discovers it from imports, package metadata and conventional paths. |
 | `tailwind_config` | unset | CSS, HTML, TS, JS | Explicit v3 config; never executed, so only version detection and warnings use it. |
-| `tailwind_functions` | `clsx`, `cn`, `cva`, `twMerge`, `twJoin`, `tv` | TS, JS | Functions whose string arguments hold class lists. |
-| `tailwind_attributes` | `class`, `className` | HTML, TS, JS | Attributes whose values hold class lists. |
+| `tailwind_functions` | `clsx`, `cn`, `cva`, `tv` | TS, JS | Functions whose string arguments hold class lists; literals or `/body/flags` regexes. |
+| `tailwind_attributes` | `class`, `className`, `:class`, `v-bind:class`, `[ngClass]`, `ngClass`, `class:list` | HTML, TS, JS | Attributes whose values hold class lists; literals or `/body/flags` regexes. |
 | `tailwind_dedupe` | `true` | CSS, HTML, TS, JS | Remove duplicate known classes. |
-| `tailwind_merge` | `false` | CSS, HTML, TS, JS | Opt-in conservative conflict merging. |
+| `tailwind_merge` | `false` | CSS, HTML, TS, JS | Opt-in property-set conflict merging; needs a design system; skipped with `tailwind_preserve_whitespace`. |
 | `tailwind_canonicalize` | `false` | CSS, HTML, TS, JS | Opt-in canonical rewrites before sorting; see the canonicalize table. |
+| `tailwind_collapse` | `false` | CSS, HTML, TS, JS | Per-side spacing to shorthand; implies `tailwind_canonicalize`. |
+| `tailwind_collapse_logical` | `false` | CSS, HTML, TS, JS | Logical inline pair to axis; implies `tailwind_canonicalize`. |
 | `tailwind_apply` | `true` | CSS, HTML, TS, JS | Sort `@apply` class lists; effective in CSS. |
 | `tailwind_preserve_whitespace` | `false` | CSS, HTML, TS, JS | Keep source whitespace between classes. |
 | `tailwind_preserve_duplicates` | `false` | CSS, HTML, TS, JS | Keep duplicates even with `tailwind_dedupe = true`. |
@@ -259,11 +283,14 @@ css {
   dialect = auto
   # dialect = tailwindcss # force Tailwind CSS syntax
   tailwind_order = auto
+  tailwind_version = auto
   tailwind_canonicalize = false
+  tailwind_collapse = false
+  tailwind_collapse_logical = false
 }
 
 typescript {
-  tailwind_functions = "clsx, cn, cva, twMerge, twJoin, tv"
+  tailwind_functions = "clsx, cn, cva, tv"
   tailwind_attributes = "class, className"
 }
 ```
@@ -289,7 +316,7 @@ In VS Code, the extension uses LSP for document/range/ranges formatting, `;`/`}`
 
 `dotfmt.doctor` prints the server and CLI paths and versions, the resolved configuration chain, the `tsc` compiler and version, workspace trust, and a copyable summary. Trust is explicit: the server starts untrusted, and project `tsc` and unsafe fixes run only when the client or `DOTFMT_TRUSTED` grants trust. Tailwind sorting stays native Rust and does not need trust.
 
-`--migrate prettier` reads `package.json#prettier` and JSON `.prettierrc` files and prints a starting configuration; JavaScript configs and unsupported plugins are reported, not guessed. Tailwind plugin options (`tailwindStylesheet`, `tailwindConfig`, attributes, functions and preserve/canonicalize flags) are mapped into the CSS/TS/HTML blocks; a Tailwind plugin, stylesheet or v3 config also writes `dialect = tailwindcss`. Regex function/attribute patterns are skipped with a warning because dotfmt matches literal names. The nearest `.prettierignore` is honored during discovery.
+`--migrate prettier` reads `package.json#prettier` and JSON `.prettierrc` files and prints a starting configuration; JavaScript configs and unsupported plugins are reported, not guessed. Tailwind plugin options (`tailwindStylesheet`, `tailwindConfig`, attributes, functions and preserve/canonicalize flags) are mapped into the CSS/TS/HTML blocks; a Tailwind plugin, stylesheet or v3 config also writes `dialect = tailwindcss`. Regex function/attribute patterns are kept verbatim; a pattern that does not compile is reported with a warning. The nearest `.prettierignore` is honored during discovery.
 
 ## Languages and settings
 
@@ -334,10 +361,10 @@ In VS Code, the extension uses LSP for document/range/ranges formatting, `;`/`}`
 | Plist | `indent`, `indent_type`, `line_endings`, `blank_lines`, `data_width`, `prolog`, `self_closing`, `sort_keys` (must be `false`) |
 | TOML | `line_endings`, `allowed_blank_lines`, `align_entries`, `align_comments`, `align_single_comments`, `array_trailing_comma`, `array_auto_expand`, `array_auto_collapse`, `compact_arrays`, `compact_inline_tables`, `compact_entries`, `inline_table_expand`, `indent_tables`, `indent_entries`, `reorder_keys`, `format_comments` |
 | YAML | `line_endings`, `indent_sequences`, `trailing_comma`, `brace_spacing`, `bracket_spacing`, `dash_spacing`, `prefer_single_line`, `format_comments` |
-| TypeScript | `dialect`, `indent_type`, `line_endings`, `quote_style`, `jsx_quote_style`, `quote_properties`, `semicolons`, `trailing_commas`, `arrow_parentheses`, `bracket_spacing`, `bracket_same_line`, `attribute_position`, `expand`, `jsdoc`, `embedded_css`, `sort_imports`, `import_order`, `import_internal`, `import_side_effects`, `import_newlines`, `import_partition_by_newline`, `import_partition_by_comment`, `type_aware`, `fixes`, `remove_unused_imports`, `remove_unused_exports`, `remove_unused_locals`, `remove_impure_locals`, `remove_unused_parameters`, `convert_type_only_imports`, `organize_imports`, `verify`, `tailwind`, `tailwind_order`, `tailwind_dedupe`, `tailwind_merge`, `tailwind_functions`, `tailwind_attributes`, `tailwind_stylesheet`, `tailwind_config`, `tailwind_canonicalize`, `tailwind_apply`, `tailwind_preserve_whitespace`, `tailwind_preserve_duplicates` |
+| TypeScript | `dialect`, `indent_type`, `line_endings`, `quote_style`, `jsx_quote_style`, `quote_properties`, `semicolons`, `trailing_commas`, `arrow_parentheses`, `bracket_spacing`, `bracket_same_line`, `attribute_position`, `expand`, `jsdoc`, `embedded_css`, `sort_imports`, `import_order`, `import_internal`, `import_side_effects`, `import_newlines`, `import_partition_by_newline`, `import_partition_by_comment`, `type_aware`, `fixes`, `remove_unused_imports`, `remove_unused_exports`, `remove_unused_locals`, `remove_impure_locals`, `remove_unused_parameters`, `convert_type_only_imports`, `organize_imports`, `verify`, `tailwind`, `tailwind_order`, `tailwind_version`, `tailwind_dedupe`, `tailwind_merge`, `tailwind_functions`, `tailwind_attributes`, `tailwind_stylesheet`, `tailwind_config`, `tailwind_canonicalize`, `tailwind_collapse`, `tailwind_collapse_logical`, `tailwind_apply`, `tailwind_preserve_whitespace`, `tailwind_preserve_duplicates` |
 | JavaScript | Same settings as TypeScript; add `javascript {}` to opt in |
-| CSS | `dialect`, `indent_type`, `line_endings`, `hex_case`, `quotes`, `format_comments`, `align_comments`, `single_line_block_threshold`, `tailwind`, `tailwind_order`, `tailwind_dedupe`, `tailwind_merge`, `tailwind_stylesheet`, `tailwind_config`, `tailwind_canonicalize`, `tailwind_apply`, `tailwind_preserve_whitespace`, `tailwind_preserve_duplicates` |
-| HTML | `dialect`, `indent_type`, `line_endings`, `quotes`, `format_comments`, `closing_bracket_same_line`, `max_attrs_per_line`, `script_indent`, `style_indent`, `tailwind`, `tailwind_order`, `tailwind_dedupe`, `tailwind_merge`, `tailwind_attributes`, `tailwind_stylesheet`, `tailwind_config`, `tailwind_canonicalize`, `tailwind_apply`, `tailwind_preserve_whitespace`, `tailwind_preserve_duplicates` |
+| CSS | `dialect`, `indent_type`, `line_endings`, `hex_case`, `quotes`, `format_comments`, `align_comments`, `single_line_block_threshold`, `tailwind`, `tailwind_order`, `tailwind_version`, `tailwind_dedupe`, `tailwind_merge`, `tailwind_stylesheet`, `tailwind_config`, `tailwind_canonicalize`, `tailwind_collapse`, `tailwind_collapse_logical`, `tailwind_apply`, `tailwind_preserve_whitespace`, `tailwind_preserve_duplicates` |
+| HTML | `dialect`, `indent_type`, `line_endings`, `quotes`, `format_comments`, `closing_bracket_same_line`, `max_attrs_per_line`, `script_indent`, `style_indent`, `tailwind`, `tailwind_order`, `tailwind_version`, `tailwind_dedupe`, `tailwind_merge`, `tailwind_attributes`, `tailwind_stylesheet`, `tailwind_config`, `tailwind_canonicalize`, `tailwind_collapse`, `tailwind_collapse_logical`, `tailwind_apply`, `tailwind_preserve_whitespace`, `tailwind_preserve_duplicates` |
 
 Markdown table dividers use three dashes by default, preserving alignment colons. Set `autosize_table = true` in the `markdown` block to size dividers to aligned columns; compact tables keep three dashes.
 

@@ -227,6 +227,7 @@ fn prefix_engine() -> NativeEngine {
         EngineOptions {
             prefix: theme.prefix.clone(),
             important: false,
+            version: theme.version,
         },
     )
     .expect("prefixed custom theme must build a native engine")

@@ -393,6 +393,7 @@ fn engine_options_prefix_and_important_are_accepted() {
         EngineOptions {
             prefix: Some("tw".to_owned()),
             important: true,
+            version: None,
         },
     )
     .expect("project engine with options");

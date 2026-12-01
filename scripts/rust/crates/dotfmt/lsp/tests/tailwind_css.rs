@@ -231,7 +231,7 @@ fn format_text_accepts_the_tailwindcss_language_id_and_alias() {
     let formatted = formatted.as_str().expect("formatText string");
     for marker in [
         "@import \"tailwindcss\";",
-        "@import \"tailwindcss/theme.css\" layer(theme) supports(display: flex) screen prefix(tw);",
+        "@import \"tailwindcss/theme.css\" layer(theme) supports(display: flex) screen;",
         "@import \"./missing-theme.css\";",
         "@custom-variant dark (&:where(.dark, .dark *));",
         "@theme inline {",

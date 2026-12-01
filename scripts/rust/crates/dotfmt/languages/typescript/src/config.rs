@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use dotfmt_core::config::Settings;
 use dotfmt_core::diagnostic::Diagnostic;
 use dotfmt_core::edit::{Fix, FixMode as CoreFixMode};
@@ -386,36 +388,8 @@ impl Config {
                     self.import_groups = Some(groups);
                 }
             }
-            "tailwind" => {
-                self.tailwind.mode = match value {
-                    "off" | "false" => dotfmt_tailwind::Mode::Off,
-                    "on" | "true" => dotfmt_tailwind::Mode::On,
-                    "auto" => dotfmt_tailwind::Mode::Auto,
-                    other => return Err(format!("tailwind must be off, on or auto, not {other}")),
-                }
-            }
-            "tailwind_order" => {
-                self.tailwind.order = match value {
-                    "auto" => dotfmt_tailwind::OrderSource::Auto,
-                    "project" => dotfmt_tailwind::OrderSource::Project,
-                    "rust" => dotfmt_tailwind::OrderSource::Rust,
-                    other => {
-                        return Err(format!(
-                            "tailwind_order must be auto, project or rust, not {other}"
-                        ));
-                    }
-                }
-            }
-            "tailwind_functions" => self.tailwind.functions = dotfmt_tailwind::Config::list(value),
-            "tailwind_attributes" => {
-                self.tailwind.attributes = dotfmt_tailwind::Config::list(value)
-            }
-            "tailwind_dedupe" => self.tailwind.dedupe = flag(key, value)?,
-            "tailwind_merge" => self.tailwind.merge = flag(key, value)?,
-            "tailwind_canonicalize" => self.tailwind.canonicalize = flag(key, value)?,
-            "tailwind_apply" => self.tailwind.apply = flag(key, value)?,
-            "tailwind_preserve_whitespace" => self.tailwind.preserve_whitespace = flag(key, value)?,
-            "tailwind_preserve_duplicates" => self.tailwind.preserve_duplicates = flag(key, value)?,
+            // `stylesheet` and `config` carry the declaring file's directory as
+            // their base, so they stay here instead of in `apply_setting`.
             "tailwind_stylesheet" => {
                 self.tailwind.stylesheet = Some(value.into());
                 self.tailwind.stylesheet_base = setting_base(global, source);
@@ -442,11 +416,25 @@ impl Config {
             "type_aware" => self.type_aware = flag(key, value)?,
             "verify" => self.verify = flag(key, value)?,
             "dialect" => self.dialect = Dialect::parse(value, true)?,
-            other => return Err(format!("unknown setting: {other}")),
+            other => {
+                if !self.tailwind.apply_setting_for(
+                    dotfmt_tailwind::config::Consumers::TYPESCRIPT,
+                    other,
+                    value,
+                )? {
+                    return Err(format!("unknown setting: {other}"));
+                }
+            }
         }
         Ok(())
     }
 
+    /// oxc options for this config, without a source file.
+    ///
+    /// `/.../flags` entries in `tailwind.functions` / `tailwind.attributes` are
+    /// passed through unresolved: oxc compares literal names only. Formatting a
+    /// file goes through this crate's `format`, which expands them per file via
+    /// `config::tailwind_names`.
     pub fn js_options(&self) -> oxc_formatter::JsFormatOptions {
         oxc_formatter::JsFormatOptions {
             indent_style: match self.indent_type {
@@ -530,6 +518,148 @@ impl Config {
         let selection = FixSelection::preset(mode).with_config(self);
         (selection.safe || selection.r#unsafe).then_some(selection)
     }
+}
+
+/// Literal Tailwind function and attribute names for one file, after expanding
+/// the configured regex patterns.
+///
+/// A `None` field means "the configured list is already literal": no entry of
+/// that kind was a regex, so nothing had to be expanded.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct TailwindNames {
+    functions: Option<Vec<String>>,
+    attributes: Option<Vec<String>>,
+}
+
+impl TailwindNames {
+    /// The function names oxc must match against.
+    pub(crate) fn functions<'a>(&'a self, config: &'a dotfmt_tailwind::Config) -> &'a [String] {
+        self.functions.as_deref().unwrap_or(&config.functions)
+    }
+
+    /// The attribute names oxc must match against.
+    pub(crate) fn attributes<'a>(&'a self, config: &'a dotfmt_tailwind::Config) -> &'a [String] {
+        self.attributes.as_deref().unwrap_or(&config.attributes)
+    }
+
+    /// Overwrite the pattern lists in `sort` with the expanded literals.
+    pub(crate) fn apply(&self, sort: &mut oxc_formatter::SortTailwindcssOptions) {
+        if let Some(functions) = &self.functions {
+            sort.functions = functions.clone();
+        }
+        if let Some(attributes) = &self.attributes {
+            sort.attributes = attributes.clone();
+        }
+    }
+}
+
+/// Expand `/.../flags` entries of `config.functions` / `config.attributes`
+/// into the literal names oxc can compare against.
+///
+/// oxc's Tailwind matcher lives inside the pinned `oxc_formatter` dependency
+/// and takes `Vec<String>` compared with `==`, so a regex can only be honoured
+/// by resolving it here, against identifiers harvested from this file's source,
+/// before the options reach the formatter.
+///
+/// Returns `None` when no entry is a regex, which is the common case: the caller
+/// then leaves the configured lists untouched and the harvest never runs.
+pub(crate) fn tailwind_names(
+    config: &dotfmt_tailwind::Config,
+    source: &str,
+) -> Option<TailwindNames> {
+    let functions = has_regex(&config.functions);
+    let attributes = has_regex(&config.attributes);
+    if !functions && !attributes {
+        return None;
+    }
+    let identifiers = identifiers_in(source);
+    Some(TailwindNames {
+        functions: functions.then(|| expand(&config.functions, &identifiers)),
+        attributes: attributes.then(|| expand(&config.attributes, &identifiers)),
+    })
+}
+
+fn has_regex(patterns: &[String]) -> bool {
+    patterns.iter().any(|pattern| is_regex_pattern(pattern))
+}
+
+/// Mirrors [`dotfmt_tailwind::matcher::Pattern::parse`]'s delimiter rule: an
+/// entry is a regex iff it starts with `/` and a later `/` closes the body.
+/// Kept local because the alternative, parsing, would compile every pattern
+/// just to classify it.
+fn is_regex_pattern(pattern: &str) -> bool {
+    let pattern = pattern.trim_ascii();
+    pattern.starts_with('/') && pattern.rfind('/').is_some_and(|close| close > 0)
+}
+
+/// Compile `patterns` and expand them against `identifiers`.
+///
+/// A dotfile goes through `Config::apply_setting`, which already rejects an
+/// invalid pattern with a configuration diagnostic, so a compile failure here
+/// means a `Config` was built in code. Degrade to the non-regex entries instead
+/// of failing the file: sorting fewer names is honest, panicking is not.
+fn expand(patterns: &[String], identifiers: &[String]) -> Vec<String> {
+    match dotfmt_tailwind::matcher::Matchers::new(patterns) {
+        Ok(matchers) => matchers.expand(identifiers),
+        Err(errors) => {
+            crate::format::warn_log(format_args!(
+                "ignoring {} invalid tailwind pattern(s) for this file: {}",
+                errors.len(),
+                errors.join("; ")
+            ));
+            patterns
+                .iter()
+                .filter(|pattern| !is_regex_pattern(pattern))
+                .cloned()
+                .collect()
+        }
+    }
+}
+
+/// Identifier-shaped tokens in `source`.
+///
+/// oxc consults the configured lists at exactly two positions: the root
+/// identifier of a call's callee and a JSX attribute name. So harvesting a
+/// **superset** is safe — a name that never appears at those positions costs one
+/// string comparison — while a subset would silently lose sorting. Everything
+/// that looks like a name is collected: keywords, object keys, identifiers
+/// inside class strings.
+///
+/// Two shapes need care:
+///
+/// - JS identifiers (`twCard`) reach the callee-root check.
+/// - JSX attribute names may be `:`/`-`-joined (`v-bind:class`,
+///   `data-tw-card`). Those are collected whole *and* split on `:`/`-`, so a
+///   pattern can match the full attribute name or a single segment of it, and a
+///   name after a `:` or `.` separator is not lost to the prefix.
+fn identifiers_in(source: &str) -> Vec<String> {
+    let bytes = source.as_bytes();
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    let mut index = 0;
+    while index < bytes.len() {
+        if !continues_name(bytes[index]) {
+            index += 1;
+            continue;
+        }
+        let start = index;
+        while index < bytes.len() && continues_name(bytes[index]) {
+            index += 1;
+        }
+        let run = &source[start..index];
+        seen.insert(run);
+        if run.contains([':', '-']) {
+            seen.extend(run.split([':', '-']).filter(|part| !part.is_empty()));
+        }
+    }
+    seen.into_iter().map(str::to_owned).collect()
+}
+
+/// Bytes that may appear inside a harvested name. `-` and `:` join JSX
+/// attribute segments; bytes `>= 0x80` keep multi-byte identifiers in one piece.
+/// Every rejected byte is ASCII, so each slice of `source` above lands on a
+/// `char` boundary.
+fn continues_name(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'$' | b'-' | b':') || byte >= 0x80
 }
 
 fn setting_base(global: bool, source: &std::path::Path) -> Option<std::path::PathBuf> {

@@ -1,7 +1,8 @@
 # Native Tailwind sorter fixtures
 
-No fixture or test in this directory invokes Node, npm, or the network. The
-normal `cargo test` run reads the checked-in JSON only.
+No fixture or test in this directory starts a process: the normal `cargo test`
+run reads the checked-in JSON only. `generate_parity_v3.mjs` is a dev-only
+generator and is never invoked by a test or by `tailwind/src/**`.
 
 | File | Purpose | Provenance |
 |---|---|---|
@@ -12,3 +13,134 @@ normal `cargo test` run reads the checked-in JSON only.
 `order-oracle-v4.json` records the exact generator, Node and Tailwind versions,
 the custom stylesheet text, and the MIT license. Regenerate it only with a
 local official Tailwind install; never from dotfmt's own output.
+
+## v3 ordering mechanism (settled empirically, `tailwindcss@3.4.17`)
+
+v3 has no plugin-rank→ASCII *rule* as a design; it falls out of the implementation.
+`context.getClassOrder` (`lib/lib/setupContextUtils.js:935`) sorts the candidate set with
+plain string `<`, calls `generateRules`, sorts the rules with `Offsets.compare`
+(`lib/lib/offsets.js`) and assigns positions in that order. Every value of one
+`matchUtilities`/`addUtilities` call shares a single `sort.index` (theme iteration does not
+create per-value offsets), and `Offsets.compare` returns `0` when the offsets are equal, so
+the stable sort keeps the ASCII candidate order. `Object.keys()` enumeration order of the
+theme objects never reaches the sorter.
+
+Measured with official `tailwindcss@3.4.17`, default config, `getClassOrder`:
+
+| Probe | Measured order |
+|---|---|
+| `p-*` | `p-0 p-0.5 p-1 p-1.5 p-10 p-2 p-2.5 p-96 p-px` |
+| `gap-*` | `gap-0 gap-0.5 gap-1 gap-10 gap-2 gap-96 gap-px` |
+| `inset-*` | `inset-0 inset-1 inset-1/2 inset-10 inset-2 inset-2/3` |
+| `top-*` | `top-0 top-1 top-10 top-2 top-auto top-full` |
+| `opacity-*` | `opacity-0 opacity-10 opacity-100 opacity-5 opacity-50 opacity-55` |
+| `leading-*` | `leading-10 leading-3 leading-4 leading-loose leading-none leading-tight` |
+| `border-*` | `border border-0 border-2 border-4 border-8 border-black border-red-500` |
+| `w-*` | `w-1/2 w-1/3 w-10/12 w-2/3 w-full` |
+| `z-*` | `z-0 z-10 z-20 z-50` (`z-100` is unknown → `null`, sorts first) |
+| `text-*` | `text-2xl text-9xl text-base text-sm text-xs` (`text-10xl` unknown) |
+
+`Object.keys(theme.spacing)` really is `0,1,2,…,9,10,11,…,96,px,0.5,1.5,2.5,3.5`
+(integer-like keys hoist numerically, then string keys follow in insertion order) and
+`Object.keys(theme.width)` ends `…,96,auto,px,0.5,1.5,2.5,3.5,1/2,…,11/12,full,…`.
+That enumeration order is *not* the tiebreak: measured `p-10` follows `p-1.5` and
+`opacity-10` follows `opacity-0`, the opposite of what key order would give. The ASCII
+tiebreak is.
+
+Whole-list check: sorting all 11,344 default classes by `(plugin rank, ASCII)` reproduces
+official `getClassOrder` exactly — 11,344/11,344 positions, 0 differences, and 10,847/10,847
+adjacent pairs that share a plugin rank are in ascending byte order with 0 violations.
+A theme-key tiebreak would invert `p-10/p-2`, `gap-10/gap-2`, `inset-10/inset-2`,
+`top-10/top-2`, `opacity-10/opacity-5` and `leading-10/leading-3` at once, in 6 independent
+families, all measured the other way round.
+
+Consequence for the native table: rank per **plugin** (one rank per `matchUtilities` call),
+then plain ASCII byte order on the whole candidate. Values are never ranked.
+
+## v3 parity fixture (`parity_v3_4_17.json`)
+
+| Item | Value |
+|---|---|
+| File | `parity_v3_4_17.json` (222 KB, compact JSON) |
+| Consumed by | `tests/v3_parity.rs` (`NativeEngine::v3()`) |
+| Tailwind | official `tailwindcss@3.4.17`, default config (`resolveConfig({content: []})`) |
+| Node | v26.13.1 |
+| Generator | `createContext(...).getClassList()` / `getClassOrder()`, ordered with prettier-plugin-tailwindcss semantics (unknown first stable, dedupe known, ellipsis last) |
+| Script | `generate_parity_v3.mjs` (dev only; nothing in `tailwind/src/**` runs a process) |
+| Command | `DOTFMT_TAILWIND_V3_MODULE=./node_modules node tests/fixtures/tailwind/generate_parity_v3.mjs > tests/fixtures/tailwind/parity_v3_4_17.json` |
+| Regenerated | 2025-12-01 |
+| License | MIT (Tailwind CSS, Tailwind Labs Inc.) |
+| Contents | `classes` = all 11,344 default v3 classes in official order; `cases` = 235 named list cases; `variants` = the 165 registered variant names |
+
+`getClassOrder`/`getClassList` are the official v3 API used by
+`prettier-plugin-tailwindcss` for Tailwind < 4; the fixture is generated from
+Tailwind itself, never from dotfmt output.
+
+| Audit result (official 3.4.17) | Value |
+|---|---|
+| Built-in class order | 11,344 / 11,344 exact; 0 unknown, 0 rank mismatches, 0 inversions |
+| Targeted list cases | 235 / 235 exact (samples per family, cross-family ASCII counterexamples, arbitrary values, v3-only classes, variants, unknowns, modifiers, prefix) |
+| Recognized v3-only classes | `bg-opacity-50`, `text-opacity-75`, `placeholder-opacity-50`, `border-opacity-50`, `ring-opacity-50`, `divide-opacity-50`, `order-first/last/none`, `blur-0`, `backdrop-blur-0` |
+| Variants | 165 / 165 names; screen family (`sm…2xl`, `min-*`, `max-*`) ordered by breakpoint value, everything else by reserved bit |
+| Prefix | v3 concatenation (`tw-p-4`, `hover:tw-flex`, `-tw-mt-2`, `!tw-p-4`); the v4 spelling `tw:p-4` is unknown there |
+
+### Native v3 data (`src/engine/preset_v3.rs`)
+
+| Item | Value |
+|---|---|
+| Size | 1,221 lines / 69,667 B (rustfmt-clean) |
+| Statics | 360 exact class names → plugin rank |
+| Roots | 174 functional roots → 199 plugin branches, `negative: bool` |
+| Keyword sets | 61 shared sets (1,487 values); `p`, `m`, `gap` and 33 more share one |
+| Colours | 247 default palette keys |
+| Variants | 165 names → reserved bit index (bits 0–166 of a `[u64; 4]` big-int) |
+| Rank | `layer_position * 1_000_000 + sort.index`, one per `matchUtilities`/`addUtilities` call |
+| Shared roots | the 22 roots registered by several plugins (`border` width/colour/style, `bg` colour/image/size/position, `text` font-size/colour, `font` family/weight, `from/via/to` colour/percentage, `stroke`, `decoration`, `shadow`, `outline`, `ring`, `ring-offset`, `flex`) list their branches by rank; value shape (palette key, percentage, keyword set, inferred CSS type of an arbitrary value) selects the branch |
+
+### v3 limitations (deliberate, documented)
+
+| Case | Behaviour |
+|---|---|
+| `min-[…]`, `max-[…]`, `aria-*`, `data-[…]`, `group-*`, `has-*`, `supports-[…]` | resolved to their variant family's bit; v3 records these per candidate at generation time, so its intra-family order depends on the file's content set. dotfmt's order is deterministic (family bit, then rank, then ASCII) |
+| `[&…]` arbitrary variants | all share the highest variant bit (v3 remaps `[`-prefixed variants alphabetically among themselves; ASCII fallback matches that for ASCII selectors) |
+| `separator: '_'` | not modelled; v3's default `:` is assumed |
+| Arbitrary values on shared roots | textual type inference decides the plugin branch; an exotic value can land in a neighbouring plugin branch of the same root (ordering only, never recognition loss) |
+| `@utility`/`@theme` classes in a v3 project | recognized, ranked after every built-in utility |
+| Non-ASCII class names | compared as UTF-8 bytes; v3 compares UTF-16 code units |
+| v3 `tailwind.config.js` theme/plugin extensions | invisible (no JavaScript); the engine is `EngineOrigin::ProjectPartial` and the sorter reports it |
+
+## Regenerating `src/engine/preset_v3.rs`
+
+`preset_v3.rs` is generated, never hand-edited. `generate_preset_v3.mjs` is its
+only generator; it is dev-only like `generate_parity_v3.mjs` (nothing in
+`tailwind/src/**` runs a process, no test invokes it).
+
+| Item | Value |
+|---|---|
+| Generator | `tests/fixtures/tailwind/generate_preset_v3.mjs` (Node, stdout only) |
+| Input | official `tailwindcss@3.4.17` from `DOTFMT_TAILWIND_V3_MODULE`: `candidateRuleMap` (static vs functional, plugin offsets), `getClassList()` (every value), `offsets.sort` (branch per class), `offsets.variantOffsets` (variant bits) |
+| Formatter | `rustfmt --edition 2024`, reading stdin. The file contains no construct affected by a local `rustfmt.toml`, so the default config reproduces it |
+| Output | `tailwind/src/engine/preset_v3.rs` |
+| Version check | the script throws unless `tailwindcss` resolves to exactly `3.4.17` |
+| Expected size | 1,221 lines / 69,667 B |
+| Expected counts | 360 statics, 174 roots, 199 branches, 61 keyword sets (1,487 values), 247 colours, 165 variants |
+| Determinism | every map is emitted sorted (root/keyword-set names, plugin rank, variant bit) and set indices are assigned in that order, so two runs on the same Tailwind produce the same bytes |
+| Byte-identical | regenerating the committed file with the command below produces no diff; `cmp` against `src/engine/preset_v3.rs` must be silent |
+
+```sh
+# in rust/crates/dotfmt/tailwind, with tailwindcss@3.4.17 installed from npm
+tmp=$(mktemp)
+DOTFMT_TAILWIND_V3_MODULE=./node_modules \
+  node tests/fixtures/tailwind/generate_preset_v3.mjs \
+  | rustfmt --edition 2024 > "$tmp"
+
+# the assertion: silence means the committed table is reproducible
+cmp "$tmp" src/engine/preset_v3.rs && rm "$tmp"
+# to regenerate in place instead, redirect into src/engine/preset_v3.rs
+```
+
+| Audit | Value |
+|---|---|
+| Order semantics | plugin offset (`layer_position * 1_000_000 + sort.index`) then ASCII bytes; a value is never ranked |
+| Correctness of the table | `tests/v3_parity.rs` re-measures it against official `getClassOrder`: 11,344 / 11,344 default classes, 235 / 235 list cases, 165 / 165 variants |
+| Arbitrary-value tags | `V3Arbitrary` per `(root, rank)` is a literal table inside the generator, derived from the plugin's `matchUtilities` types; a wrong tag changes only which branch ranks an arbitrary value, never recognition |

@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use dotfmt_core::language::Language;
 use dotfmt_tailwind::engine::NativeEngine;
+use dotfmt_tailwind::matcher::{Matchers, Pattern};
 use dotfmt_tailwind::{Config, Mode, OrderSource, Sorter};
 use serde_json::{Value, json};
 
@@ -37,6 +38,10 @@ pub struct Status {
     pub config_file: Option<PathBuf>,
     pub version: Option<String>,
     pub order: Option<Order>,
+    /// The design system is missing something the project's JavaScript would
+    /// have contributed (`@plugin`/`@config`/`tailwind.config.*`), so the
+    /// reported order is not the project's own.
+    pub design_incomplete: bool,
     pub warnings: Vec<String>,
     pub error: Option<String>,
 }
@@ -55,6 +60,9 @@ impl Status {
         if let Some(version) = &self.version {
             value["version"] = json!(version);
         }
+        if self.design_incomplete {
+            value["designIncomplete"] = json!(true);
+        }
         if !self.warnings.is_empty() {
             value["warnings"] = json!(self.warnings);
         }
@@ -68,15 +76,6 @@ impl Status {
 pub struct Context {
     pub sorter: Option<Sorter>,
     pub status: Status,
-}
-
-fn major_version(version: &str) -> Option<u32> {
-    version
-        .trim()
-        .trim_start_matches(['^', '~', '>', '='])
-        .split(['.', '-', '+'])
-        .next()
-        .and_then(|major| major.parse().ok())
 }
 
 /// Resolve the native Tailwind design system for `source` under `root`.
@@ -95,24 +94,25 @@ pub fn context(root: &Path, source: &Path, config: Config) -> Context {
         config.config_file.as_deref(),
         config.config_base.as_deref(),
         config.order,
+        config.version,
         &[],
     );
     let engine = match discovered {
         Ok(order) => {
+            status.design_incomplete = order.discovery.is_design_incomplete();
             status.stylesheet = order.discovery.stylesheet;
             status.config_file = order.discovery.config;
             status.version = order.discovery.tailwind_version;
             status.warnings = order.discovery.warnings;
-            let v3 = status
-                .version
-                .as_deref()
-                .and_then(major_version)
-                .is_some_and(|major| major <= 3)
-                || status.stylesheet.is_none() && status.config_file.is_some();
-            status.order = Some(if matches!(config.order, OrderSource::Rust) {
-                Order::Builtin
-            } else if v3 {
+            // The engine carries the resolved `ThemeModel.version` (after the
+            // `tailwind_version` override), so the status never re-parses a
+            // version string. A native v3 table cannot read the project's
+            // `tailwind.config.js`, so it is reported as a fallback.
+            let v3 = order.engine.design().version() == Some(3);
+            status.order = Some(if v3 {
                 Order::Fallback
+            } else if matches!(config.order, OrderSource::Rust) {
+                Order::Builtin
             } else if status.stylesheet.is_some() {
                 Order::Project
             } else {
@@ -152,13 +152,72 @@ pub fn context(root: &Path, source: &Path, config: Config) -> Context {
 
 /// Sort only Tailwind class lists, leaving all other layout untouched.
 pub fn sort_only(text: &str, language: Language, sorter: &Sorter) -> String {
+    // Compiled once per pass, exactly like the formatter: `tailwind_functions`
+    // and `tailwind_attributes` accept `/regex/` patterns.
+    let names = Names::new(sorter.config());
     let replacements = match language {
         Language::Css => css_replacements(text, sorter),
-        Language::Html => html_replacements(text, sorter),
-        Language::TypeScript | Language::Javascript => script_replacements(text, sorter),
+        Language::Html => html_replacements(text, sorter, &names),
+        Language::TypeScript | Language::Javascript => script_replacements(text, sorter, &names),
         _ => Vec::new(),
     };
     apply(text, replacements)
+}
+
+/// The configured class-attribute and Tailwind-function patterns.
+#[derive(Debug)]
+struct Names {
+    attributes: Matchers,
+    functions: Matchers,
+    /// Entries [`Matchers::new`] rejected, compared as literal names.
+    attribute_literals: Vec<String>,
+    function_literals: Vec<String>,
+}
+
+impl Names {
+    fn new(config: &Config) -> Self {
+        let (attributes, attribute_literals) = compile(&config.attributes);
+        let (functions, function_literals) = compile(&config.functions);
+        Self {
+            attributes,
+            functions,
+            attribute_literals,
+            function_literals,
+        }
+    }
+
+    fn attribute(&self, name: &str) -> bool {
+        literals_match(&self.attributes, &self.attribute_literals, name)
+    }
+
+    fn function(&self, word: &str) -> bool {
+        literals_match(&self.functions, &self.function_literals, word)
+    }
+}
+
+/// Compile configured patterns, keeping uncompilable entries as literals.
+///
+/// [`Config::apply_setting`] already rejects invalid patterns with a
+/// configuration diagnostic, so this path only runs for a hand-built `Config`
+/// or an editor buffer validated elsewhere. Dropping the whole setting would
+/// silently stop sorting; matching the offending entry literally is what the
+/// editor did before patterns existed, and is never a silent downgrade of a
+/// pattern that *does* compile.
+fn compile(patterns: &[String]) -> (Matchers, Vec<String>) {
+    let Ok(matchers) = Matchers::new(patterns) else {
+        let (valid, invalid): (Vec<String>, Vec<String>) = patterns
+            .iter()
+            .cloned()
+            .partition(|raw| Pattern::parse(raw).is_ok());
+        return (Matchers::new(&valid).unwrap_or_default(), invalid);
+    };
+    (matchers, Vec::new())
+}
+
+fn literals_match(matchers: &Matchers, literals: &[String], name: &str) -> bool {
+    // A plain `matches()` on the literal name: the editor sees a partial buffer
+    // and does not expand patterns against harvested identifiers.
+    matchers.matches(name) || literals.iter().any(|literal| literal == name)
 }
 
 #[derive(Clone, Debug)]
@@ -378,7 +437,7 @@ fn at_keyword(text: &str, start: usize) -> Option<(&str, usize)> {
 // HTML / Vue / Svelte / Astro templates
 // ---------------------------------------------------------------------------
 
-fn html_replacements(text: &str, sorter: &Sorter) -> Vec<Replacement> {
+fn html_replacements(text: &str, sorter: &Sorter, names: &Names) -> Vec<Replacement> {
     let mut replacements = Vec::new();
     let mut offset = 0;
     while offset < text.len() {
@@ -427,7 +486,14 @@ fn html_replacements(text: &str, sorter: &Sorter) -> Vec<Replacement> {
             offset = close;
             continue;
         }
-        scan_attributes(text, name_end, tag_end_offset, sorter, &mut replacements);
+        scan_attributes(
+            text,
+            name_end,
+            tag_end_offset,
+            sorter,
+            names,
+            &mut replacements,
+        );
         offset = tag_end_offset;
     }
     replacements
@@ -452,6 +518,7 @@ fn scan_attributes(
     start: usize,
     end: usize,
     sorter: &Sorter,
+    names: &Names,
     replacements: &mut Vec<Replacement>,
 ) {
     let mut offset = start;
@@ -508,7 +575,7 @@ fn scan_attributes(
                 (start, offset)
             }
         };
-        if !class_attribute(name, &sorter.config().attributes) {
+        if !class_attribute(name, names) {
             continue;
         }
         let Some(value) = sorted_value(&text[value_start..value_end], sorter) else {
@@ -522,13 +589,13 @@ fn scan_attributes(
     }
 }
 
-fn class_attribute(name: &str, configured: &[String]) -> bool {
+fn class_attribute(name: &str, names: &Names) -> bool {
     let lower = name.to_ascii_lowercase();
     // Bindings are expressions, not static class strings.
     if matches!(lower.as_str(), ":class" | "v-bind:class" | "[ngclass]") {
         return false;
     }
-    configured.iter().any(|attribute| attribute == name)
+    names.attribute(name)
         || matches!(
             lower.as_str(),
             "class" | "classname" | "ngclass" | "class:list"
@@ -539,10 +606,9 @@ fn class_attribute(name: &str, configured: &[String]) -> bool {
 // TypeScript / JavaScript / JSX
 // ---------------------------------------------------------------------------
 
-fn script_replacements(text: &str, sorter: &Sorter) -> Vec<Replacement> {
+fn script_replacements(text: &str, sorter: &Sorter, names: &Names) -> Vec<Replacement> {
     let bytes = text.as_bytes();
     let mut replacements = Vec::new();
-    let functions = &sorter.config().functions;
     let mut offset = 0;
     while offset < text.len() {
         let rest = &text[offset..];
@@ -576,9 +642,7 @@ fn script_replacements(text: &str, sorter: &Sorter) -> Vec<Replacement> {
             while after < text.len() && text.as_bytes()[after].is_ascii_whitespace() {
                 after += 1;
             }
-            if class_attribute(word, &sorter.config().attributes)
-                && after < text.len()
-                && text.as_bytes()[after] == b'='
+            if class_attribute(word, names) && after < text.len() && text.as_bytes()[after] == b'='
             {
                 if let Some((value_start, value_end, next)) =
                     script_attribute_value(text, after + 1)
@@ -596,10 +660,7 @@ fn script_replacements(text: &str, sorter: &Sorter) -> Vec<Replacement> {
                 offset = after + 1;
                 continue;
             }
-            if functions.iter().any(|function| function == word)
-                && after < text.len()
-                && text.as_bytes()[after] == b'('
-            {
+            if names.function(word) && after < text.len() && text.as_bytes()[after] == b'(' {
                 offset = scan_call(text, after, sorter, &mut replacements);
                 continue;
             }
@@ -806,6 +867,7 @@ mod tests {
             config_file: None,
             version: Some("4.0.0".to_owned()),
             order: Some(Order::Project),
+            design_incomplete: false,
             warnings: vec!["sample".into()],
             error: None,
         };
@@ -818,5 +880,68 @@ mod tests {
                 "warnings": ["sample"],
             })
         );
+    }
+
+    #[test]
+    fn status_json_marks_an_incomplete_design_system() {
+        let status = Status {
+            order: Some(Order::Fallback),
+            design_incomplete: true,
+            ..Status::default()
+        };
+        assert_eq!(
+            status.json(),
+            json!({ "orderSource": "fallback", "designIncomplete": true })
+        );
+    }
+
+    /// The editor must agree with the formatter about `/regex/` patterns.
+    #[test]
+    fn configured_patterns_are_matched_as_patterns_not_literals() {
+        let regex_attributes = Sorter::native(
+            Arc::new(NativeEngine::default_v4()),
+            Config {
+                attributes: vec!["/^data-tw-/".into()],
+                functions: vec!["/^tw(?:Merge|Join)$/".into()],
+                ..Config::default()
+            },
+        );
+        let html = "<div data-tw-class=\"p-4 m-2 flex\" data-other=\"p-4 m-2 flex\"></div>\n";
+        assert_eq!(
+            sort_only(html, Language::Html, &regex_attributes),
+            "<div data-tw-class=\"m-2 flex p-4\" data-other=\"p-4 m-2 flex\"></div>\n"
+        );
+        let script = concat!(
+            "twMerge(\"p-4 m-2 flex\");\n",
+            "twJoinX(\"p-4 m-2 flex\");\n",
+        );
+        assert_eq!(
+            sort_only(script, Language::TypeScript, &regex_attributes),
+            concat!(
+                "twMerge(\"m-2 flex p-4\");\n",
+                "twJoinX(\"p-4 m-2 flex\");\n",
+            )
+        );
+    }
+
+    /// A pattern that does not compile (a hand-built `Config`; the settings
+    /// parser rejects these) keeps working as a literal instead of dropping the
+    /// whole setting.
+    #[test]
+    fn uncompilable_patterns_fall_back_to_literals() {
+        let names = Names::new(&Config {
+            attributes: vec!["/data-[tw/".into(), "data-class".into()],
+            functions: vec!["/tw(/".into(), "cn".into()],
+            ..Config::default()
+        });
+        assert!(
+            names.attribute("/data-[tw/"),
+            "the invalid entry stays literal"
+        );
+        assert!(names.attribute("data-class"));
+        assert!(!names.attribute("data-other"));
+        assert!(names.function("/tw(/"));
+        assert!(names.function("cn"));
+        assert!(!names.function("clsx"));
     }
 }

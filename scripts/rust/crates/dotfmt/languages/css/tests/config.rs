@@ -7,6 +7,7 @@ use dotfmt_core::diagnostic::DiagnosticKind;
 use dotfmt_css::config::{Config, IndentType, LineEndings};
 use dotfmt_css::dialect::Dialect;
 use dotfmt_css::format;
+use dotfmt_tailwind::config::{Consumers, SETTING_KEYS};
 use malva::config::{
     BlockSelectorLineBreak, DeclarationOrder, HexCase, KeyframeSelectorNotation, OperatorLineBreak,
     Quotes,
@@ -65,6 +66,9 @@ fn defaults_match_the_shared_formatter_defaults() {
     assert!(config.declaration_order.is_none());
     assert!(config.tailwind_enabled());
     assert!(config.tailwind_sorter.is_none());
+    assert_eq!(config.tailwind.version, dotfmt_tailwind::Version::Auto);
+    assert!(!config.tailwind.collapse);
+    assert!(!config.tailwind.collapse_logical);
 }
 
 #[test]
@@ -389,6 +393,75 @@ fn tailwind_settings_map_modes_order_and_paths() {
 }
 
 #[test]
+fn tailwind_version_and_collapse_are_parsed() {
+    let tailwind = config(&[
+        ("tailwind_version", "3"),
+        ("tailwind_collapse", "true"),
+        ("tailwind_collapse_logical", "true"),
+    ]);
+    assert_eq!(tailwind.tailwind.version, dotfmt_tailwind::Version::V3);
+    assert!(tailwind.tailwind.collapse);
+    assert!(tailwind.tailwind.collapse_logical);
+    assert_eq!(
+        config(&[("tailwind_version", "4")]).tailwind.version,
+        dotfmt_tailwind::Version::V4
+    );
+    assert_eq!(
+        config(&[("tailwind_version", "auto")]).tailwind.version,
+        dotfmt_tailwind::Version::Auto
+    );
+}
+
+#[test]
+fn tailwind_consumers_match_what_css_reads() {
+    // CSS sorts `@apply` lists only: it reads neither function nor attribute
+    // patterns, so both must be rejected like any unknown setting.
+    for key in ["tailwind_functions", "tailwind_attributes"] {
+        let error = Config::from_settings(&settings(&[(key, "class")])).unwrap_err();
+        assert_eq!(error.kind, DiagnosticKind::Configuration, "{key}");
+        assert_eq!(error.message, format!("unknown setting: {key}"));
+    }
+
+    let suffixes: Vec<&str> = SETTING_KEYS
+        .iter()
+        .filter(|(_, consumers)| consumers.intersects(Consumers::CSS))
+        .map(|(suffix, _)| *suffix)
+        .collect();
+    assert_eq!(
+        suffixes,
+        [
+            "",
+            "order",
+            "version",
+            "dedupe",
+            "merge",
+            "canonicalize",
+            "collapse",
+            "collapse_logical",
+            "apply",
+            "preserve_whitespace",
+            "preserve_duplicates",
+        ]
+    );
+    for (key, value) in [
+        ("tailwind", "auto"),
+        ("tailwind_order", "auto"),
+        ("tailwind_version", "auto"),
+        ("tailwind_dedupe", "true"),
+        ("tailwind_merge", "true"),
+        ("tailwind_canonicalize", "true"),
+        ("tailwind_collapse", "true"),
+        ("tailwind_collapse_logical", "true"),
+        ("tailwind_apply", "false"),
+        ("tailwind_preserve_whitespace", "true"),
+        ("tailwind_preserve_duplicates", "true"),
+    ] {
+        Config::from_settings(&settings(&[(key, value)]))
+            .unwrap_or_else(|error| panic!("{key}={value}: {error}"));
+    }
+}
+
+#[test]
 fn global_tailwind_paths_have_no_declaring_base() {
     let mut entries = settings(&[
         ("tailwind_stylesheet", "app.css"),
@@ -456,6 +529,8 @@ fn invalid_values_are_rejected_with_the_key_name() {
         ),
         ("declaration_order", "smacss", "none or alphabetical"),
         ("tailwind", "maybe", "off, on or auto"),
+        ("tailwind_version", "5", "auto, 3 or 4"),
+        ("tailwind_collapse", "sometimes", "true or false"),
         ("dialect", "stylus", "unknown css dialect"),
     ] {
         let error = Config::from_settings(&settings(&[(key, value)])).unwrap_err();

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use dotfmt_core::config::{Setting, Settings};
 use dotfmt_core::diagnostic::DiagnosticKind;
 use dotfmt_html::config::{Config, IndentType, LineEndings};
+use dotfmt_tailwind::config::{Consumers, SETTING_KEYS};
 use markup_fmt::config::{ClosingTagLineBreakForEmpty, Quotes};
 
 fn settings(entries: &[(&str, &str)]) -> Settings {
@@ -45,6 +46,9 @@ fn defaults_match_the_documented_markup_options() {
     assert!(config.script_indent);
     assert!(config.style_indent);
     assert_eq!(config.tailwind.attributes, ["class", "className"]);
+    assert_eq!(config.tailwind.version, dotfmt_tailwind::Version::Auto);
+    assert!(!config.tailwind.collapse);
+    assert!(!config.tailwind.collapse_logical);
     assert!(config.tailwind_enabled());
 }
 
@@ -255,6 +259,106 @@ fn settings_cover_layout_options_and_tailwind_attributes() {
 }
 
 #[test]
+fn tailwind_version_collapse_and_patterns_are_parsed() {
+    let config = Config::from_settings(&settings(&[
+        ("tailwind_version", "4"),
+        ("tailwind_collapse", "true"),
+        ("tailwind_collapse_logical", "true"),
+        ("tailwind_attributes", "class, /^ng[A-Z]\\w*$/i"),
+    ]))
+    .unwrap();
+    assert_eq!(config.tailwind.version, dotfmt_tailwind::Version::V4);
+    assert!(config.tailwind.collapse);
+    assert!(config.tailwind.collapse_logical);
+    assert_eq!(config.tailwind.attributes, ["class", "/^ng[A-Z]\\w*$/i"]);
+}
+
+#[test]
+fn tailwind_pattern_settings_are_validated_at_config_time() {
+    let config =
+        Config::from_settings(&settings(&[("tailwind_attributes", "class, /^data-tw-/")])).unwrap();
+    assert_eq!(config.tailwind.attributes, ["class", "/^data-tw-/"]);
+
+    // A pattern that does not compile is a configuration diagnostic, never a
+    // literal name and never a per-file formatting failure.
+    for (key, value) in [
+        ("tailwind_attributes", "class, /(/"),
+        ("tailwind_attributes", "/x/q"),
+    ] {
+        let error = Config::from_settings(&settings(&[(key, value)])).unwrap_err();
+        assert_eq!(error.kind, DiagnosticKind::Configuration);
+        assert!(
+            error.message.starts_with(key),
+            "{key}={value:?} must name the setting: {error}"
+        );
+        assert!(
+            error.message.contains("invalid pattern"),
+            "{key}={value:?}: {error}"
+        );
+        assert_eq!(error.line, Some(7));
+        assert_eq!(
+            error.path.as_deref(),
+            Some(Path::new("project/dotfmt.dotfile"))
+        );
+    }
+
+    // An empty list clears the setting and stays valid.
+    let config = Config::from_settings(&settings(&[("tailwind_attributes", "")])).unwrap();
+    assert!(config.tailwind.attributes.is_empty());
+}
+
+#[test]
+fn tailwind_consumers_match_what_html_reads() {
+    // HTML reads attribute patterns only; function patterns belong to the
+    // TypeScript/JavaScript formatters.
+    let error = Config::from_settings(&settings(&[("tailwind_functions", "cn")])).unwrap_err();
+    assert_eq!(error.kind, DiagnosticKind::Configuration);
+    assert_eq!(error.message, "unknown setting: tailwind_functions");
+
+    let config = Config::from_settings(&settings(&[("tailwind_attributes", "class, tw")])).unwrap();
+    assert_eq!(config.tailwind.attributes, ["class", "tw"]);
+
+    let suffixes: Vec<&str> = SETTING_KEYS
+        .iter()
+        .filter(|(_, consumers)| consumers.intersects(Consumers::HTML))
+        .map(|(suffix, _)| *suffix)
+        .collect();
+    assert_eq!(
+        suffixes,
+        [
+            "",
+            "order",
+            "version",
+            "dedupe",
+            "merge",
+            "canonicalize",
+            "collapse",
+            "collapse_logical",
+            "apply",
+            "preserve_whitespace",
+            "preserve_duplicates",
+            "attributes",
+        ]
+    );
+    for (key, value) in [
+        ("tailwind", "auto"),
+        ("tailwind_order", "auto"),
+        ("tailwind_version", "auto"),
+        ("tailwind_dedupe", "true"),
+        ("tailwind_merge", "true"),
+        ("tailwind_canonicalize", "true"),
+        ("tailwind_collapse", "true"),
+        ("tailwind_collapse_logical", "true"),
+        ("tailwind_apply", "false"),
+        ("tailwind_preserve_whitespace", "true"),
+        ("tailwind_preserve_duplicates", "true"),
+    ] {
+        Config::from_settings(&settings(&[(key, value)]))
+            .unwrap_or_else(|error| panic!("{key}={value}: {error}"));
+    }
+}
+
+#[test]
 fn quote_style_auto_variants_map_to_double_or_single() {
     for (value, expected) in [
         ("auto", Quotes::Double),
@@ -292,6 +396,11 @@ fn invalid_option_values_name_the_setting() {
             "tailwind_order",
             "alphabetical",
             "tailwind_order must be auto, project or rust",
+        ),
+        (
+            "tailwind_version",
+            "5",
+            "tailwind_version must be auto, 3 or 4",
         ),
         ("dialect", "razor", "unknown html dialect"),
     ] {

@@ -38,7 +38,7 @@ pub fn format(
         return Ok(output);
     }
     let source_type = source_type(config, path, dialect);
-    let options = config.js_options_for_path(path);
+    let options = options_for(path, &text, config);
     let services = services(config);
     let mut output = format_pass(&text, config, source_type, &options, &services)?;
     let mut settled = false;
@@ -83,6 +83,28 @@ pub fn format(
     Ok(output)
 }
 
+/// Build the oxc options for one file, expanding Tailwind regex patterns
+/// against that file's own identifiers.
+///
+/// Expansion happens at this single point because oxc's Tailwind matcher is
+/// inside the pinned `oxc_formatter` dependency and only accepts literal names:
+/// the configured `/.../flags` patterns must be resolved into literals before
+/// the options reach the formatter. This is the only place that holds both the
+/// config and the source text, and it runs once per file before the first of the
+/// up-to-[`MAX_FORMAT_PASSES`] passes, so no pass can observe a stale list.
+fn options_for(path: &Path, text: &str, config: &Config) -> JsFormatOptions {
+    let mut options = config.js_options_for_path(path);
+    // `sort_tailwindcss` is `None` when Tailwind is off, so an off mode never
+    // harvests and never expands. `preserve_whitespace` is passed through
+    // untouched: only the pattern lists can hold a regex.
+    if let Some(sort) = options.sort_tailwindcss.as_mut()
+        && let Some(names) = crate::config::tailwind_names(&config.tailwind, text)
+    {
+        names.apply(sort);
+    }
+    options
+}
+
 fn format_pass(
     text: &str,
     config: &Config,
@@ -115,7 +137,7 @@ fn debug_log(message: std::fmt::Arguments<'_>) {
     }
 }
 
-fn warn_log(message: std::fmt::Arguments<'_>) {
+pub(crate) fn warn_log(message: std::fmt::Arguments<'_>) {
     eprintln!("dotfmt: warning: {message}");
 }
 
@@ -500,6 +522,7 @@ mod tests {
             ("m-4".to_owned(), Some(1)),
             ("block".to_owned(), Some(2)),
             ("flex".to_owned(), Some(5)),
+            ("p-2".to_owned(), Some(7)),
             ("p-4".to_owned(), Some(10)),
             ("bg-red-500".to_owned(), Some(20)),
         ])
@@ -545,13 +568,50 @@ mod tests {
     #[test]
     fn curated_tailwind_functions_are_enabled_by_default() {
         let config = config(false);
-        for function in ["clsx", "cn", "cva", "twMerge", "twJoin", "tv"] {
+        // Iterate the real default list so this test cannot drift from
+        // `default_functions()` again.
+        for function in TailwindConfig::default_functions() {
             let output = run(
                 &format!("const value = {function}(\"p-4 flex m-4\");\n"),
                 &config,
             );
             assert!(output.contains("\"m-4 flex p-4\""), "{function}: {output}");
         }
+    }
+
+    /// `twMerge` is a last-wins conflict resolver, so sorting inside it flips the
+    /// winner (`twMerge("p-4 p-2")` resolves to `p-2`, and a sorted list would
+    /// make `p-4` win). It is therefore absent from the default function list and
+    /// its argument must stay byte-identical.
+    ///
+    /// `twJoin` is only its sibling and is a plain concatenator, like `clsx`, so
+    /// its absence carries no hazard of its own.
+    #[test]
+    fn tw_merge_is_not_sorted_by_default_because_it_is_last_wins() {
+        let defaults = TailwindConfig::default_functions();
+        assert!(
+            !defaults.iter().any(|name| name == "twMerge"),
+            "twMerge resolves conflicts last-wins and must not be a default: {defaults:?}"
+        );
+        assert!(
+            !defaults.iter().any(|name| name == "twJoin"),
+            "twJoin must not be a default function: {defaults:?}"
+        );
+
+        let config = config(false);
+        let output = run("const value = twMerge(\"p-4 p-2\");\n", &config);
+        assert!(output.contains("\"p-4 p-2\""), "{output}");
+    }
+
+    /// The deliberate trade-off next to the test above: `cn` is usually
+    /// `twMerge(clsx(...))`, so it carries the same last-wins hazard, but it stays
+    /// a default because it is the dominant ecosystem helper. Sorting inside `cn`
+    /// is the documented consequence.
+    #[test]
+    fn cn_is_sorted_by_default_even_though_it_may_resolve_conflicts() {
+        let config = config(false);
+        let output = run("const value = cn(\"p-4 p-2\");\n", &config);
+        assert!(output.contains("\"p-2 p-4\""), "{output}");
     }
 
     #[test]

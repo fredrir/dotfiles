@@ -13,8 +13,8 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime};
 
 use crate::config::Config;
-use crate::project::MissingPath;
 use crate::project::parse::{self, ParsedStylesheet};
+use crate::project::{DesignIncomplete, MissingPath, VersionConflict};
 
 pub const TAILWIND_CONFIG_NAMES: &[&str] = &[
     "tailwind.config.js",
@@ -65,6 +65,13 @@ pub struct EntryDiscovery {
     pub workspace_root: PathBuf,
     pub package_version: Option<String>,
     pub package_major: Option<u32>,
+    /// The selected stylesheet belongs to another package and its version
+    /// markers disagree with this package's declared major.
+    pub version_conflict: Option<VersionConflict>,
+    /// Discovery itself hit a limit (stylesheet scan or dependency walk), so a
+    /// file the project would have contributed may be missing from this result.
+    /// Feeds [`crate::project::Discovery::design_incomplete`].
+    pub design_incomplete: DesignIncomplete,
     pub warnings: Vec<String>,
     pub missing: Vec<MissingPath>,
     pub dependencies: Vec<PathBuf>,
@@ -94,10 +101,16 @@ pub fn discover_entry(root: &Path, source: Option<&Path>, config: &Config) -> En
     } else {
         package_root.clone()
     };
-    let package_version = tailwind_version(&package_root, &workspace_root);
-    let package_major = package_version.as_deref().and_then(version_major);
+    let package_version = tailwind_version(&package_root);
+    let package_major = package_version
+        .as_deref()
+        .and_then(crate::project::version_major);
     let mut warnings = Vec::new();
     let mut missing = Vec::new();
+    // Set when a scan or import limit truncated discovery: a stylesheet the
+    // project would have contributed may be missing, so the design system this
+    // results in must not be presented as complete.
+    let mut design_incomplete = DesignIncomplete::EMPTY;
 
     if !has_manifest && is_home_dir(&package_root) {
         warnings.push(
@@ -148,9 +161,13 @@ pub fn discover_entry(root: &Path, source: Option<&Path>, config: &Config) -> En
                     );
                 }
             } else {
-                let (found, scan_warnings) =
-                    discover_stylesheet(source.as_deref(), &package_root, &workspace_root);
-                warnings.extend(scan_warnings);
+                let (found, truncated) = discover_stylesheet(
+                    source.as_deref(),
+                    &package_root,
+                    &workspace_root,
+                    &mut warnings,
+                );
+                design_incomplete.insert(DesignIncomplete::stylesheet_graph(truncated));
                 stylesheet = found;
             }
         }
@@ -169,9 +186,13 @@ pub fn discover_entry(root: &Path, source: Option<&Path>, config: &Config) -> En
             stylesheet = match explicit_stylesheet {
                 Some(path) => Some(path),
                 None => {
-                    let (found, scan_warnings) =
-                        discover_stylesheet(source.as_deref(), &package_root, &workspace_root);
-                    warnings.extend(scan_warnings);
+                    let (found, truncated) = discover_stylesheet(
+                        source.as_deref(),
+                        &package_root,
+                        &workspace_root,
+                        &mut warnings,
+                    );
+                    design_incomplete.insert(DesignIncomplete::stylesheet_graph(truncated));
                     found
                 }
             };
@@ -188,9 +209,13 @@ pub fn discover_entry(root: &Path, source: Option<&Path>, config: &Config) -> En
                     );
                 }
             } else if let Some(stylesheet_path) = explicit_config {
-                let (found, scan_warnings) =
-                    discover_stylesheet(source.as_deref(), &package_root, &workspace_root);
-                warnings.extend(scan_warnings);
+                let (found, truncated) = discover_stylesheet(
+                    source.as_deref(),
+                    &package_root,
+                    &workspace_root,
+                    &mut warnings,
+                );
+                design_incomplete.insert(DesignIncomplete::stylesheet_graph(truncated));
                 let found_is_v4 = found
                     .as_deref()
                     .and_then(read_parsed)
@@ -207,9 +232,13 @@ pub fn discover_entry(root: &Path, source: Option<&Path>, config: &Config) -> En
                     stylesheet = found;
                 }
             } else {
-                let (found, scan_warnings) =
-                    discover_stylesheet(source.as_deref(), &package_root, &workspace_root);
-                warnings.extend(scan_warnings);
+                let (found, truncated) = discover_stylesheet(
+                    source.as_deref(),
+                    &package_root,
+                    &workspace_root,
+                    &mut warnings,
+                );
+                design_incomplete.insert(DesignIncomplete::stylesheet_graph(truncated));
                 if let Some(found) = found {
                     let found_is_v3 = read_parsed(&found)
                         .as_ref()
@@ -238,12 +267,12 @@ pub fn discover_entry(root: &Path, source: Option<&Path>, config: &Config) -> En
     }
     if package_major == Some(3) {
         warnings.push(
-            "Tailwind v3 ordering uses the built-in v4 preset; Tailwind v3 JavaScript configs are not executed (known P1 limitation)"
+            "tailwindcss 3.x detected; Tailwind v3 JavaScript configs are not executed, and a Tailwind v4 stylesheet still selects the v4 design system"
                 .to_owned(),
         );
     } else if package_major.is_none() && config_path.is_some() && stylesheet.is_none() {
         warnings.push(
-            "Tailwind v3 config detected; using the built-in v4 order (JavaScript configs are not executed)"
+            "Tailwind v3 config detected; the JavaScript config is not executed, so the native v3 order is used"
                 .to_owned(),
         );
     }
@@ -264,12 +293,40 @@ pub fn discover_entry(root: &Path, source: Option<&Path>, config: &Config) -> En
         ));
     }
 
-    let dependencies = css_dependencies(
+    // A stylesheet discovered in a *different* package decides the order too.
+    // That is correct when its markers disagree with this package's manifest (a
+    // v4 stylesheet beats a `^3` range), but until now only `--verbose`
+    // admitted it, so a v3 package sorted with a sibling's v4 table looked
+    // healthy. The caller reports this unconditionally.
+    let version_conflict = stylesheet.as_deref().and_then(|stylesheet_path| {
+        let declared = package_major?;
+        if stylesheet_path.starts_with(&package_root) {
+            return None;
+        }
+        let detected = detect_version(None, &read_parsed(stylesheet_path)?, false)?;
+        (detected != declared).then(|| VersionConflict {
+            package_version: package_version
+                .clone()
+                .unwrap_or_else(|| declared.to_string()),
+            package_major: declared,
+            stylesheet: stylesheet_path.to_path_buf(),
+            stylesheet_major: detected,
+        })
+    });
+
+    let (dependencies, dependencies_truncated) = css_dependencies(
         stylesheet.as_deref(),
         config_path.as_deref(),
         &package_root,
         &workspace_root,
     );
+    if dependencies_truncated {
+        design_incomplete.insert(DesignIncomplete::STYLESHEET_GRAPH);
+        warnings.push(format!(
+            "Tailwind @import graph of {} hit its depth/file limit; the design system is incomplete",
+            package_root.display()
+        ));
+    }
     warnings.dedup();
 
     EntryDiscovery {
@@ -279,6 +336,8 @@ pub fn discover_entry(root: &Path, source: Option<&Path>, config: &Config) -> En
         workspace_root,
         package_version,
         package_major,
+        design_incomplete,
+        version_conflict,
         warnings,
         missing,
         dependencies,
@@ -290,12 +349,19 @@ pub fn detect_version(
     parsed: &ParsedStylesheet,
     config_present: bool,
 ) -> Option<u32> {
+    // Precedence, strongest first:
+    // 1. a strong v4 CSS marker: the stylesheet is written for v4 whatever the
+    //    manifest range says, so `^3` + `@import "tailwindcss"` is a v4 project;
+    // 2. the `package.json`/installed `tailwindcss` major;
+    // 3. the weak v3 `@tailwind` marker or a discovered JavaScript config;
+    // 4. unknown.
+    if is_v4_stylesheet(parsed) {
+        return Some(4);
+    }
     if package_major.is_some() {
         return package_major;
     }
-    if is_v4_stylesheet(parsed) {
-        Some(4)
-    } else if parsed.has_v3_marker || config_present {
+    if parsed.has_v3_marker || config_present {
         Some(3)
     } else {
         None
@@ -304,6 +370,15 @@ pub fn detect_version(
 
 fn is_v4_stylesheet(parsed: &ParsedStylesheet) -> bool {
     parsed.has_tailwind_import || parsed.has_v4_marker
+}
+
+/// Whether `path` carries `@plugin`/`@config` directives.
+///
+/// Both name JavaScript that this crate never executes, so a design system
+/// parsed from that stylesheet is incomplete. Only the file itself is read;
+/// [`crate::project::discover`] follows the directive graph.
+pub(crate) fn has_javascript_directives(path: &Path) -> bool {
+    read_parsed(path).is_some_and(|parsed| !parsed.plugins.is_empty() || !parsed.configs.is_empty())
 }
 
 fn is_entry_stylesheet(parsed: &ParsedStylesheet) -> bool {
@@ -317,12 +392,18 @@ fn is_entry_stylesheet(parsed: &ParsedStylesheet) -> bool {
         || !parsed.sources.is_empty()
 }
 
+/// Find the entry stylesheet.
+///
+/// The `bool` reports that a limit (stylesheet scan or import walk) truncated the
+/// candidate search, so the winner may not be the real entry.
 fn discover_stylesheet(
     source: Option<&Path>,
     package_root: &Path,
     workspace_root: &Path,
-) -> (Option<PathBuf>, Vec<String>) {
+    warnings: &mut Vec<String>,
+) -> (Option<PathBuf>, bool) {
     let mut candidates = Vec::new();
+    let mut truncated = false;
     if let Some(source) = source {
         let source = canonicalize(source);
         if is_css(&source) {
@@ -341,6 +422,7 @@ fn discover_stylesheet(
             let mut queue = VecDeque::from([(source, 0usize)]);
             while let Some((origin, depth)) = queue.pop_front() {
                 if depth >= MAX_IMPORT_DEPTH || seen.len() >= MAX_IMPORT_FILES {
+                    truncated = true;
                     continue;
                 }
                 let Some(parsed) = read_parsed(&origin) else {
@@ -355,7 +437,8 @@ fn discover_stylesheet(
                         &reference.specifier,
                         package_root,
                         workspace_root,
-                    ) else {
+                    )
+                    .local() else {
                         continue;
                     };
                     let path = canonicalize(&path);
@@ -415,7 +498,15 @@ fn discover_stylesheet(
         }
     }
     if !is_home_dir(package_root) {
-        for path in cached_project_styles(package_root) {
+        let (styles, scan_truncated) = cached_project_styles(package_root);
+        if scan_truncated {
+            truncated = true;
+            warnings.push(format!(
+                "Tailwind stylesheet scan of {} hit its file/size limit; a stylesheet may be missing",
+                package_root.display()
+            ));
+        }
+        for path in styles {
             candidates.push(Candidate {
                 path,
                 stage: 5,
@@ -461,9 +552,8 @@ fn discover_stylesheet(
         ))
     });
 
-    let mut warnings = Vec::new();
     let Some(winner) = candidates.first() else {
-        return (None, warnings);
+        return (None, truncated);
     };
     if candidates.len() > 1 {
         let others = candidates
@@ -484,10 +574,38 @@ fn discover_stylesheet(
             }
         ));
     }
-    (Some(winner.path.clone()), warnings)
+    (Some(winner.path.clone()), truncated)
 }
 
-pub fn resolve_specifier(origin: &Path, specifier: &str, root: &Path) -> Option<PathBuf> {
+/// What a `@import`/`@reference`/plugin specifier names.
+///
+/// The third outcome is the point: a specifier this resolver must not follow is
+/// not a problem with the project. Treating both as "unresolved" made a single
+/// `@import url("https://fonts.googleapis.com/…")` line disable sorting and
+/// print an alarm.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SpecifierOutcome {
+    /// A path inside the project that exists.
+    Local(PathBuf),
+    /// A specifier Tailwind itself does not follow either: an absolute URL
+    /// (`https://…`, `//…`), a `data:` URI, or any other scheme, which includes
+    /// the `url(…)` forms Tailwind skips. Never a design-system problem.
+    Remote,
+    /// A relative or bare specifier that should have resolved and did not.
+    Missing,
+}
+
+impl SpecifierOutcome {
+    /// The resolved path, when there is one.
+    pub fn local(self) -> Option<PathBuf> {
+        match self {
+            Self::Local(path) => Some(path),
+            Self::Remote | Self::Missing => None,
+        }
+    }
+}
+
+pub fn resolve_specifier(origin: &Path, specifier: &str, root: &Path) -> SpecifierOutcome {
     resolve_specifier_in(origin, specifier, root, root)
 }
 
@@ -498,8 +616,29 @@ pub(crate) fn resolve_project_specifier(
     specifier: &str,
     package_root: &Path,
     workspace_root: &Path,
-) -> Option<PathBuf> {
+) -> SpecifierOutcome {
     resolve_specifier_in(origin, specifier, package_root, workspace_root)
+}
+
+/// Whether `specifier` names a resource outside the project.
+///
+/// An absolute URL scheme (`https:`, `data:`, `ftp:`, …) or a protocol-relative
+/// `//host/…` is remote. Tailwind does not fetch these either, so the resolver
+/// reports them as [`SpecifierOutcome::Remote`] instead of a failure.
+fn is_remote_specifier(specifier: &str) -> bool {
+    if specifier.starts_with("//") {
+        return true;
+    }
+    let Some((scheme, _)) = specifier.split_once(':') else {
+        return false;
+    };
+    let mut characters = scheme.chars();
+    characters
+        .next()
+        .is_some_and(|first| first.is_ascii_alphabetic())
+        && characters.all(|character| {
+            character.is_ascii_alphanumeric() || matches!(character, '+' | '-' | '.')
+        })
 }
 
 fn resolve_specifier_in(
@@ -507,18 +646,17 @@ fn resolve_specifier_in(
     specifier: &str,
     package_root: &Path,
     workspace_root: &Path,
-) -> Option<PathBuf> {
+) -> SpecifierOutcome {
     let specifier = specifier
         .split(['?', '#'])
         .next()
         .unwrap_or(specifier)
         .trim();
-    if specifier.is_empty()
-        || specifier.starts_with("http://")
-        || specifier.starts_with("https://")
-        || specifier.starts_with("data:")
-    {
-        return None;
+    if specifier.is_empty() {
+        return SpecifierOutcome::Missing;
+    }
+    if is_remote_specifier(specifier) {
+        return SpecifierOutcome::Remote;
     }
     let path = Path::new(specifier);
     let mut candidates = Vec::new();
@@ -545,6 +683,7 @@ fn resolve_specifier_in(
     candidates
         .into_iter()
         .find_map(|candidate| existing_path(&candidate))
+        .map_or(SpecifierOutcome::Missing, SpecifierOutcome::Local)
 }
 
 fn existing_path(path: &Path) -> Option<PathBuf> {
@@ -702,7 +841,9 @@ fn shallow_named_styles(root: &Path, name: &str) -> Vec<PathBuf> {
         .collect()
 }
 
-fn cached_project_styles(root: &Path) -> Vec<PathBuf> {
+/// Every Tailwind-looking stylesheet under `root`, plus whether the scan hit a
+/// limit before it covered the tree.
+fn cached_project_styles(root: &Path) -> (Vec<PathBuf>, bool) {
     let modified = fs::metadata(root)
         .and_then(|metadata| metadata.modified())
         .ok();
@@ -714,10 +855,10 @@ fn cached_project_styles(root: &Path) -> Vec<PathBuf> {
             && entry.inserted.elapsed() < SCAN_TTL
             && entry.modified == modified
         {
-            return entry.paths.clone();
+            return (entry.paths.clone(), entry.truncated);
         }
     }
-    let paths = scan_project_styles(root);
+    let (paths, truncated) = scan_project_styles(root);
     scan_cache()
         .lock()
         .unwrap_or_else(|error| error.into_inner())
@@ -727,12 +868,13 @@ fn cached_project_styles(root: &Path) -> Vec<PathBuf> {
                 inserted: Instant::now(),
                 modified,
                 paths: paths.clone(),
+                truncated,
             },
         );
-    paths
+    (paths, truncated)
 }
 
-fn scan_project_styles(root: &Path) -> Vec<PathBuf> {
+fn scan_project_styles(root: &Path) -> (Vec<PathBuf>, bool) {
     let walker = ignore::WalkBuilder::new(root)
         .standard_filters(true)
         .require_git(false)
@@ -743,9 +885,11 @@ fn scan_project_styles(root: &Path) -> Vec<PathBuf> {
     let mut paths = Vec::new();
     let mut bytes = 0u64;
     let mut files = 0usize;
+    let mut truncated = false;
     for entry in walker.flatten() {
         files += 1;
         if files > MAX_SCAN_FILES || bytes > MAX_SCAN_BYTES {
+            truncated = true;
             break;
         }
         let path = entry.path();
@@ -765,7 +909,7 @@ fn scan_project_styles(root: &Path) -> Vec<PathBuf> {
     }
     paths.sort();
     paths.dedup();
-    paths
+    (paths, truncated)
 }
 
 fn project_entry(entry: &ignore::DirEntry) -> bool {
@@ -782,6 +926,7 @@ struct ScanCache {
     inserted: Instant,
     modified: Option<SystemTime>,
     paths: Vec<PathBuf>,
+    truncated: bool,
 }
 
 fn scan_cache() -> &'static Mutex<HashMap<PathBuf, ScanCache>> {
@@ -917,13 +1062,25 @@ fn workspace_package_directories(root: &Path) -> Vec<PathBuf> {
     directories
 }
 
-fn tailwind_version(package_root: &Path, workspace_root: &Path) -> Option<String> {
-    installed_tailwind_version(package_root, workspace_root)
-        .or_else(|| manifest_tailwind_version(package_root, workspace_root))
+/// The Tailwind version a package can be sorted with.
+///
+/// Precedence: an installed `node_modules/tailwindcss` above the package wins
+/// over a `package.json` range, and both are read from the *manifest chain* (see
+/// [`manifest_chain`]) rather than from the nearest manifest alone. Whether the
+/// root package happens to list `"workspaces"` must not change the answer, or
+/// adding one key would silently switch a nested package from v4 to the v3
+/// order.
+///
+/// `peerDependencies` is deliberately not consulted: a peer dependency
+/// describes what the *consumer* must provide, so a library that peers on
+/// `tailwindcss@^3` would otherwise sort its own source with the v3 table for
+/// consumers that use v4.
+fn tailwind_version(package_root: &Path) -> Option<String> {
+    installed_tailwind_version(package_root).or_else(|| manifest_tailwind_version(package_root))
 }
 
-fn installed_tailwind_version(package_root: &Path, workspace_root: &Path) -> Option<String> {
-    for directory in ancestor_chain(package_root, workspace_root) {
+fn installed_tailwind_version(package_root: &Path) -> Option<String> {
+    for directory in manifest_chain(package_root) {
         let path = directory
             .join("node_modules")
             .join("tailwindcss")
@@ -935,17 +1092,13 @@ fn installed_tailwind_version(package_root: &Path, workspace_root: &Path) -> Opt
     None
 }
 
-fn manifest_tailwind_version(package_root: &Path, workspace_root: &Path) -> Option<String> {
-    for directory in ancestor_chain(package_root, workspace_root) {
+fn manifest_tailwind_version(package_root: &Path) -> Option<String> {
+    for directory in manifest_chain(package_root) {
         let Some(package) = read_package_json(&directory) else {
             continue;
         };
-        for key in [
-            "dependencies",
-            "devDependencies",
-            "peerDependencies",
-            "optionalDependencies",
-        ] {
+        // `peerDependencies` is not here on purpose; see `tailwind_version`.
+        for key in ["dependencies", "devDependencies", "optionalDependencies"] {
             if let Some(version) = package
                 .get(key)
                 .and_then(serde_json::Value::as_object)
@@ -957,6 +1110,32 @@ fn manifest_tailwind_version(package_root: &Path, workspace_root: &Path) -> Opti
         }
     }
     None
+}
+
+/// Every directory whose `package.json`/`node_modules` can describe Tailwind for
+/// `package_root`: the package itself and every ancestor, bounded by the home
+/// directory (exclusive).
+///
+/// Deliberately independent of [`find_workspace_root`]: a workspace marker
+/// (`"workspaces"`, `pnpm-workspace.yaml`, …) decides where *stylesheets* and
+/// *configs* are looked for, but not which Tailwind version this package is
+/// sorted with. Stopping at the workspace root — or at the nearest manifest —
+/// made the answer depend on whether the checkout root happened to list
+/// `"workspaces"`, so adding one key silently switched a nested package from
+/// the v4 order to the v3 one. Walking the whole chain is also what hoisting
+/// means: a `tailwindcss` installed at the checkout root applies here.
+fn manifest_chain(package_root: &Path) -> Vec<PathBuf> {
+    let package_root = canonicalize(&absolute(package_root));
+    let mut chain = Vec::new();
+    let mut current = Some(package_root.as_path());
+    while let Some(directory) = current {
+        if is_home_dir(directory) {
+            break;
+        }
+        chain.push(directory.to_path_buf());
+        current = directory.parent();
+    }
+    chain
 }
 
 fn ancestor_chain(package_root: &Path, workspace_root: &Path) -> Vec<PathBuf> {
@@ -983,17 +1162,6 @@ fn read_version(path: &Path) -> Option<String> {
         .get("version")
         .and_then(serde_json::Value::as_str)
         .map(str::to_owned)
-}
-
-fn version_major(version: &str) -> Option<u32> {
-    let version = version.trim_start_matches('v');
-    let version = version.rsplit('@').next().unwrap_or(version);
-    let start = version.find(|character: char| character.is_ascii_digit())?;
-    let digits: String = version[start..]
-        .chars()
-        .take_while(char::is_ascii_digit)
-        .collect();
-    digits.parse().ok()
 }
 
 fn find_config_between(package_root: &Path, workspace_root: &Path) -> Option<PathBuf> {
@@ -1063,16 +1231,23 @@ fn is_home_dir(path: &Path) -> bool {
     })
 }
 
+/// Every file the design system was parsed from, in a stable order.
+///
+/// The `bool` reports that a limit cut the walk short, so the list is not the
+/// whole graph: [`crate::project::project_order_for`] stamps its caches with it
+/// and a truncated list can hide a change, so callers must treat the design as
+/// incomplete.
 fn css_dependencies(
     stylesheet: Option<&Path>,
     config: Option<&Path>,
     package_root: &Path,
     workspace_root: &Path,
-) -> Vec<PathBuf> {
+) -> (Vec<PathBuf>, bool) {
     let mut dependencies = Vec::new();
     let mut seen = HashSet::new();
+    let mut truncated = false;
     if let Some(stylesheet) = stylesheet {
-        collect_css_dependencies(
+        truncated = collect_css_dependencies(
             stylesheet,
             &mut seen,
             &mut dependencies,
@@ -1089,9 +1264,10 @@ fn css_dependencies(
     }
     dependencies.sort();
     dependencies.dedup();
-    dependencies
+    (dependencies, truncated)
 }
 
+/// Whether the walk hit a limit (`true`) instead of covering the whole graph.
 fn collect_css_dependencies(
     origin: &Path,
     seen: &mut HashSet<PathBuf>,
@@ -1099,29 +1275,31 @@ fn collect_css_dependencies(
     depth: usize,
     package_root: &Path,
     workspace_root: &Path,
-) {
-    if depth >= MAX_IMPORT_DEPTH {
-        return;
+) -> bool {
+    if depth >= MAX_IMPORT_DEPTH || seen.len() >= MAX_IMPORT_FILES {
+        return true;
     }
     let origin = canonicalize(origin);
     if !seen.insert(origin.clone()) {
-        return;
+        return false;
     }
     dependencies.push(origin.clone());
     let Some(parsed) = read_parsed(&origin) else {
-        return;
+        return false;
     };
+    let mut truncated = false;
     for reference in parsed.imports.iter().chain(parsed.references.iter()) {
         if !is_css_specifier(&reference.specifier) || is_tailwind_specifier(&reference.specifier) {
             continue;
         }
         let Some(path) =
             resolve_specifier_in(&origin, &reference.specifier, package_root, workspace_root)
+                .local()
         else {
             continue;
         };
         if path.is_file() && is_css(&path) {
-            collect_css_dependencies(
+            truncated |= collect_css_dependencies(
                 &path,
                 seen,
                 dependencies,
@@ -1131,6 +1309,7 @@ fn collect_css_dependencies(
             );
         }
     }
+    truncated
 }
 
 fn read_parsed(path: &Path) -> Option<ParsedStylesheet> {
@@ -1202,6 +1381,69 @@ mod tests {
 
     fn discover(root: &Path, source: Option<&Path>) -> EntryDiscovery {
         discover_entry(root, source, &Config::default())
+    }
+
+    /// The detected major, asked exactly the way `load_stylesheet_theme` asks it:
+    /// a `package.json` range string plus the parsed entry stylesheet.
+    fn detected(css: &str, package_version: Option<&str>, config: bool) -> Option<u32> {
+        let parsed = parse::parse_with_metadata(css, None);
+        detect_version(
+            package_version.and_then(crate::project::version_major),
+            &parsed,
+            config,
+        )
+    }
+
+    /// Rung 1: a strong v4 CSS marker beats the manifest range. `^3` plus
+    /// `@import "tailwindcss"` is a v4 project, because v3 never uses that
+    /// directive.
+    #[test]
+    fn version_precedence_strong_v4_css_marker_beats_a_v3_manifest() {
+        assert_eq!(
+            detected("@import \"tailwindcss\";\n", Some("^3.4.0"), false),
+            Some(4)
+        );
+        for css in [
+            "@theme { --color-brand: red; }\n",
+            "@utility tab-4 { tab-size: 4; }\n",
+            "@custom-variant dark (&:is(.dark *));\n",
+            "@source \"./src\";\n",
+            "@plugin \"@tailwindcss/typography\";\n",
+            "@reference \"./globals.css\";\n",
+            "@tailwind base;\n@import \"tailwindcss/utilities.css\";\n",
+        ] {
+            assert_eq!(
+                detected(css, Some("3"), false),
+                Some(4),
+                "{css:?} must be a strong v4 marker"
+            );
+        }
+    }
+
+    /// Rung 2: without a v4 CSS marker the manifest major decides.
+    #[test]
+    fn version_precedence_falls_back_to_the_manifest_major() {
+        assert_eq!(detected("/* plain */\n", Some("^3.4.0"), false), Some(3));
+        assert_eq!(detected("/* plain */\n", Some("~4.1.2"), false), Some(4));
+        // A v3 `@tailwind` marker does not override a v4 manifest either.
+        assert_eq!(
+            detected("@tailwind base;\n", Some("^4.0.0"), false),
+            Some(4)
+        );
+    }
+
+    /// Rung 3: the weak v3 marker, or a discovered JavaScript config, means v3.
+    #[test]
+    fn version_precedence_weak_v3_marker_or_config_is_three() {
+        assert_eq!(detected("@tailwind base;\n", None, false), Some(3));
+        assert_eq!(detected("/* plain */\n", None, true), Some(3));
+        assert_eq!(detected("/* plain */\n", None, false), None);
+    }
+
+    /// Rung 4: nothing to go on stays unknown instead of guessing.
+    #[test]
+    fn version_precedence_without_any_marker_is_unknown() {
+        assert_eq!(detected(":root { --x: 1; }\n", None, false), None);
     }
 
     #[test]

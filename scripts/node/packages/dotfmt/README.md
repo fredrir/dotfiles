@@ -165,11 +165,11 @@ The unsuffixed `source.fixAll` and `source.organizeImports` kinds are deliberate
 | Item | Behavior |
 | --- | --- |
 | Engine | Pure Rust; no Node, no network, no project JavaScript or `tailwind.config.js` execution |
-| Order | Project stylesheet (`@theme`, `@utility`, `@custom-variant`) when discovered, else built-in v4 order; `tailwind_order = rust` forces built-in |
+| Order | Project stylesheet (`@theme`, `@utility`, `@custom-variant`) when discovered, else built-in v4 order; a v3 project (detected or `tailwind_version = 3`) uses the built-in v3 order table, not v4; `tailwind_order = rust` forces built-in |
 | Formatting | Sorts class attributes, configured functions and CSS `@apply` in CSS, HTML, Vue, Svelte, Astro, TypeScript/TSX and JavaScript/JSX |
 | Sort command | `dotfmt.sortTailwind` sends only class-list edits; it does not run the formatter or change layout |
 | Language mode | Activates for `onLanguage:tailwindcss`; honors the Tailwind IntelliSense language id without contributing a language or grammar |
-| Status | `dotfmt/explain` reports `dialect: tailwindcss` plus `tailwind.stylesheet`, `.version` and `.orderSource` (`project`, `builtin`, `fallback`) |
+| Status | `dotfmt/explain` reports `dialect: tailwindcss` plus `tailwind.stylesheet`, `tailwind.version`, `tailwind.orderSource` (`project`, `builtin`, `fallback`) and `tailwind.designIncomplete` (only when true: the design system is missing what the project's JavaScript would have contributed, so the order is advisory and unknown classes keep input order) |
 
 Tailwind IntelliSense owns the `tailwindcss` language id. To use the mode with `.css` files, keep IntelliSense's language association or add it yourself:
 

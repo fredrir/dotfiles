@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 use dotfmt_core::config::{Setting, Settings};
+use dotfmt_tailwind::config::{Consumers, SETTING_KEYS};
 use dotfmt_typescript::config::{Config, FixMode, IndentType, LineEndings, SortOrder};
 use dotfmt_typescript::dialect::Dialect;
 use oxc_formatter::{
@@ -68,6 +69,9 @@ fn defaults_match_prettier() {
     assert!(config.type_aware);
     assert!(config.verify);
     assert_eq!(config.dialect, Dialect::Auto);
+    assert_eq!(config.tailwind.version, dotfmt_tailwind::Version::Auto);
+    assert!(!config.tailwind.collapse);
+    assert!(!config.tailwind.collapse_logical);
 }
 
 #[test]
@@ -119,6 +123,10 @@ fn every_documented_option_changes_the_configuration() {
         ("type_aware", "false"),
         ("verify", "false"),
         ("dialect", "tsx"),
+        ("tailwind_version", "4"),
+        ("tailwind_functions", "clsx, /x{1,3}/i, cn"),
+        ("tailwind_collapse", "true"),
+        ("tailwind_collapse_logical", "true"),
     ] {
         Config::from_settings(&settings(key, value, true))
             .unwrap_or_else(|error| panic!("{key}={value}: {error}"));
@@ -141,6 +149,95 @@ fn every_documented_option_changes_the_configuration() {
             .dialect,
         Dialect::Jsx
     );
+}
+
+#[test]
+fn tailwind_version_collapse_and_patterns_are_parsed() {
+    let mut entries = Settings::new();
+    for (key, value) in [
+        ("tailwind_version", "3"),
+        ("tailwind_collapse", "true"),
+        ("tailwind_collapse_logical", "true"),
+        ("tailwind_functions", "clsx, /^tw[A-Z]\\w*$/i, cn"),
+        ("tailwind_attributes", "class, /^.*Props$/"),
+    ] {
+        for (key, setting) in settings(key, value, false) {
+            entries.insert(key, setting);
+        }
+    }
+    let config = Config::from_settings(&entries).unwrap();
+    assert_eq!(config.tailwind.version, dotfmt_tailwind::Version::V3);
+    assert!(config.tailwind.collapse);
+    assert!(config.tailwind.collapse_logical);
+    assert_eq!(
+        config.tailwind.functions,
+        ["clsx", "/^tw[A-Z]\\w*$/i", "cn"]
+    );
+    assert_eq!(config.tailwind.attributes, ["class", "/^.*Props$/"]);
+    assert_eq!(
+        Config::from_settings(&settings("tailwind_version", "auto", false))
+            .unwrap()
+            .tailwind
+            .version,
+        dotfmt_tailwind::Version::Auto
+    );
+}
+
+#[test]
+fn tailwind_consumers_cover_functions_and_attributes() {
+    let functions = Config::from_settings(&settings(
+        "tailwind_functions",
+        "clsx, /^tw[A-Z]\\w*$/i, cn",
+        false,
+    ))
+    .unwrap();
+    assert_eq!(
+        functions.tailwind.functions,
+        ["clsx", "/^tw[A-Z]\\w*$/i", "cn"]
+    );
+    let attributes =
+        Config::from_settings(&settings("tailwind_attributes", "class, tw", false)).unwrap();
+    assert_eq!(attributes.tailwind.attributes, ["class", "tw"]);
+
+    let suffixes: Vec<&str> = SETTING_KEYS
+        .iter()
+        .filter(|(_, consumers)| consumers.intersects(Consumers::TYPESCRIPT))
+        .map(|(suffix, _)| *suffix)
+        .collect();
+    assert_eq!(
+        suffixes,
+        [
+            "",
+            "order",
+            "version",
+            "dedupe",
+            "merge",
+            "canonicalize",
+            "collapse",
+            "collapse_logical",
+            "apply",
+            "preserve_whitespace",
+            "preserve_duplicates",
+            "functions",
+            "attributes",
+        ]
+    );
+    for (key, value) in [
+        ("tailwind", "auto"),
+        ("tailwind_order", "auto"),
+        ("tailwind_version", "auto"),
+        ("tailwind_dedupe", "true"),
+        ("tailwind_merge", "true"),
+        ("tailwind_canonicalize", "true"),
+        ("tailwind_collapse", "true"),
+        ("tailwind_collapse_logical", "true"),
+        ("tailwind_apply", "false"),
+        ("tailwind_preserve_whitespace", "true"),
+        ("tailwind_preserve_duplicates", "true"),
+    ] {
+        Config::from_settings(&settings(key, value, false))
+            .unwrap_or_else(|error| panic!("{key}={value}: {error}"));
+    }
 }
 
 #[test]

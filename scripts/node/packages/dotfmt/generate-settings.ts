@@ -7,7 +7,9 @@ const PACKAGE_PATH = path.join(PACKAGE_ROOT, "package.json");
 
 const DOTFMT_ROOT = path.resolve(PACKAGE_ROOT, "../../../rust/crates/dotfmt");
 const CORE_PARSE_PATH = path.join(DOTFMT_ROOT, "core/src/config/parse.rs");
+const TAILWIND_CONFIG_PATH = path.join(DOTFMT_ROOT, "tailwind/src/config.rs");
 const LANGUAGES_PATH = path.join(DOTFMT_ROOT, "languages");
+const TAILWIND_SETTING_KEYS = "pub const SETTING_KEYS: &[(&str, Consumers)] = &[";
 
 const SETTING_PREFIX = "dotfmt.format.";
 
@@ -33,6 +35,19 @@ const LANGUAGES = [
 const SHARED_CONFIGS: Record<string, readonly string[]> = {
   typescript: ["typescript", "javascript"],
 };
+
+/// Which `Consumers` names a language crate's formatter accepts. Mirrors the
+/// first argument of `apply_setting_for` in `languages/<crate>/src/config.rs`.
+const TAILWIND_CONSUMERS: Record<string, readonly string[]> = {
+  css: ["ALL"],
+  html: ["ALL", "HTML_AND_TYPESCRIPT"],
+  typescript: ["ALL", "TYPESCRIPT", "HTML_AND_TYPESCRIPT"],
+};
+
+interface TailwindKey {
+  key: string;
+  consumers: string;
+}
 
 type OptionType = "boolean" | "integer" | "string" | "array";
 
@@ -474,8 +489,84 @@ function matchArms(source: string, marker: string): string[] {
   }
 }
 
+function settingsFromTailwindKeys(): TailwindKey[] {
+  const source = readFileSync(TAILWIND_CONFIG_PATH, "utf8");
+  const markerAt = source.indexOf(TAILWIND_SETTING_KEYS);
+  if (markerAt < 0) {
+    fail(`coverage: cannot find ${JSON.stringify(TAILWIND_SETTING_KEYS)}`);
+  }
+  const open = markerAt + TAILWIND_SETTING_KEYS.length;
+  const close = source.indexOf("];", open);
+  if (close < 0) {
+    fail("coverage: unterminated tailwind SETTING_KEYS");
+  }
+  const body = source.slice(open, close);
+  const keys: TailwindKey[] = [];
+  let index = 0;
+  while (index < body.length) {
+    const comment = skipComment(body, index);
+    if (comment >= 0) {
+      index = comment;
+      continue;
+    }
+    const character = body[index];
+    if (character === undefined) {
+      fail("coverage: SETTING_KEYS ended mid-entry");
+    }
+    if (character === '"') {
+      const literal = readString(body, index);
+      index = literal.end;
+      const consumers = /^\s*,\s*Consumers::([A-Z_]+)/.exec(body.slice(index));
+      if (!consumers) {
+        fail(
+          `coverage: SETTING_KEYS entry ${JSON.stringify(literal.value)} has no Consumers::<NAME>`,
+        );
+      }
+      const consumer = consumers[1];
+      if (consumer === undefined) {
+        fail(
+          `coverage: SETTING_KEYS entry ${JSON.stringify(literal.value)} has no Consumers::<NAME>`,
+        );
+      }
+      keys.push({ key: literal.value, consumers: consumer });
+      index += consumers[0].length;
+      continue;
+    }
+    if (!/[\s,()]/.test(character)) {
+      fail(`coverage: unexpected ${JSON.stringify(character)} in SETTING_KEYS`);
+    }
+    index += 1;
+  }
+  if (keys.length === 0) {
+    fail("coverage: tailwind SETTING_KEYS is empty");
+  }
+  const named = new Set<string>();
+  for (const { consumers } of keys) {
+    named.add(consumers);
+  }
+  const known = new Set(Object.values(TAILWIND_CONSUMERS).flat());
+  for (const consumer of named) {
+    if (!known.has(consumer)) {
+      fail(`coverage: SETTING_KEYS names unknown Consumers::${consumer}`);
+    }
+  }
+  return keys;
+}
+
+/// Keys a crate accepts, derived from the consumer column in the Rust literal.
+function tailwindKeysFor(keys: TailwindKey[], crate: string): string[] {
+  const consumers = TAILWIND_CONSUMERS[crate];
+  if (!consumers) {
+    return [];
+  }
+  return keys
+    .filter(({ consumers: allowed }) => consumers.includes(allowed))
+    .map(({ key }) => (key === "" ? "tailwind" : `tailwind_${key}`));
+}
+
 function checkCoverage(schema: Schema): boolean {
   const problems: string[] = [];
+  const tailwindKeys = settingsFromTailwindKeys();
   const known = new Set<string>(LANGUAGES);
   for (const language of LANGUAGES) {
     if (!(language in schema.languages)) {
@@ -494,7 +585,19 @@ function checkCoverage(schema: Schema): boolean {
     if (!existsSync(file)) {
       continue;
     }
-    const keys = [...new Set(matchArms(readFileSync(file, "utf8"), "fn set("))];
+    const source = readFileSync(file, "utf8");
+    const usesTailwind = source.includes("self.tailwind.apply_setting");
+    if (usesTailwind && !(crate in TAILWIND_CONSUMERS)) {
+      problems.push(
+        `${crate}: calls apply_setting, but generate-settings.ts has no TAILWIND_CONSUMERS entry`,
+      );
+    }
+    const keys = [
+      ...new Set([
+        ...matchArms(source, "fn set("),
+        ...(usesTailwind ? tailwindKeysFor(tailwindKeys, crate) : []),
+      ]),
+    ];
     for (const language of SHARED_CONFIGS[crate] ?? [crate]) {
       const options = schema.languages[language];
       if (!options) {

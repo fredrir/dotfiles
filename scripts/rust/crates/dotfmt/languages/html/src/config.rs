@@ -156,35 +156,8 @@ impl Config {
             "single_attr_same_line" => self.single_attr_same_line = flag(key, value)?,
             "script_indent" => self.script_indent = flag(key, value)?,
             "style_indent" => self.style_indent = flag(key, value)?,
-            "tailwind" => {
-                self.tailwind.mode = match value {
-                    "off" | "false" => dotfmt_tailwind::Mode::Off,
-                    "on" | "true" => dotfmt_tailwind::Mode::On,
-                    "auto" => dotfmt_tailwind::Mode::Auto,
-                    other => return Err(format!("tailwind must be off, on or auto, not {other}")),
-                }
-            }
-            "tailwind_order" => {
-                self.tailwind.order = match value {
-                    "auto" => dotfmt_tailwind::OrderSource::Auto,
-                    "project" => dotfmt_tailwind::OrderSource::Project,
-                    "rust" => dotfmt_tailwind::OrderSource::Rust,
-                    other => {
-                        return Err(format!(
-                            "tailwind_order must be auto, project or rust, not {other}"
-                        ));
-                    }
-                }
-            }
-            "tailwind_attributes" => {
-                self.tailwind.attributes = dotfmt_tailwind::Config::list(value)
-            }
-            "tailwind_dedupe" => self.tailwind.dedupe = flag(key, value)?,
-            "tailwind_merge" => self.tailwind.merge = flag(key, value)?,
-            "tailwind_canonicalize" => self.tailwind.canonicalize = flag(key, value)?,
-            "tailwind_apply" => self.tailwind.apply = flag(key, value)?,
-            "tailwind_preserve_whitespace" => self.tailwind.preserve_whitespace = flag(key, value)?,
-            "tailwind_preserve_duplicates" => self.tailwind.preserve_duplicates = flag(key, value)?,
+            // `stylesheet` and `config` carry the declaring file's directory as
+            // their base, so they stay here instead of in `apply_setting`.
             "tailwind_stylesheet" => {
                 self.tailwind.stylesheet = Some(value.into());
                 self.tailwind.stylesheet_base = setting_base(global, source);
@@ -194,7 +167,15 @@ impl Config {
                 self.tailwind.config_base = setting_base(global, source);
             }
             "dialect" => self.dialect = crate::dialect::Dialect::parse(value, true)?,
-            other => return Err(format!("unknown setting: {other}")),
+            other => {
+                if !self.tailwind.apply_setting_for(
+                    dotfmt_tailwind::config::Consumers::HTML,
+                    other,
+                    value,
+                )? {
+                    return Err(format!("unknown setting: {other}"));
+                }
+            }
         }
         Ok(())
     }

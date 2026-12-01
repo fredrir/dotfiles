@@ -28,8 +28,10 @@ let output = dotfmt_typescript::format(
 - `sort_imports` uses oxc's Perfectionist-style grouping; `import_groups`
   accepts `builtin|external|internal|parent|sibling|index` (use `+` to combine
   entries), and `tsconfig` path aliases feed the internal prefixes.
-- Tailwind class sorting supports `className`/`class`, custom functions such as
-  `cn`/`clsx`/`cva`/`twMerge`, custom attributes and template literals.
+- Tailwind class sorting supports `className`/`class`, the default functions
+  `clsx`/`cn`/`cva`/`tv`, custom functions and `/body/flags` regex patterns,
+  custom attributes and template literals. Regex patterns are expanded against
+  the identifiers present in the file before the embedded JS formatter runs.
 - `analyze` returns findings and byte-range fixes (`Safe`/`Unsafe`/`Suggestion`)
   for unused imports, locals, parameters, type parameters, class members,
   type-only imports, organize-import edits and unused exports.

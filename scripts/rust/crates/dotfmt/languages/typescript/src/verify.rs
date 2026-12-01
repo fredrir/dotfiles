@@ -18,23 +18,40 @@ pub fn detect_code_removal(
 ) -> Option<String> {
     let removal = oxc_formatter::detect_code_removal(before, after, source_type)?;
 
-    if let Some(sorter) = tailwind
-        && let (Some(before), Some(after)) = (
-            normalize_class_strings(before, source_type, sorter),
-            normalize_class_strings(after, source_type, sorter),
-        )
-    {
-        match oxc_formatter::detect_code_removal(&before, &after, source_type) {
-            None => return None,
-            Some(normalized) if !normalized.contains("Parse error") => {
-                if !is_known_false_positive(&normalized) {
-                    return Some(removal);
+    if let Some(sorter) = tailwind {
+        let config = sorter.config();
+        // Expand the configured patterns exactly as `format` expands them for
+        // oxc, so both agree on which strings were formatted as class lists. A
+        // regex-matched function that only `format` recognised would look like
+        // lost code here. `format` builds oxc's options from `Config::tailwind`
+        // and the sorter from a clone of it, so `sorter.config()` is that same
+        // list; without a regex pattern this is `None` and the configured lists
+        // are used as-is.
+        let names = crate::config::tailwind_names(config, before);
+        let functions = names
+            .as_ref()
+            .map_or(config.functions.as_slice(), |names| names.functions(config));
+        let attributes = names
+            .as_ref()
+            .map_or(config.attributes.as_slice(), |names| {
+                names.attributes(config)
+            });
+        if let (Some(before), Some(after)) = (
+            normalize_class_strings(before, source_type, sorter, functions, attributes),
+            normalize_class_strings(after, source_type, sorter, functions, attributes),
+        ) {
+            match oxc_formatter::detect_code_removal(&before, &after, source_type) {
+                None => return None,
+                Some(normalized) if !normalized.contains("Parse error") => {
+                    if !is_known_false_positive(&normalized) {
+                        return Some(removal);
+                    }
+                    let before_signature = Signature::collect(&before, source_type)?;
+                    let after_signature = Signature::collect(&after, source_type)?;
+                    return (before_signature != after_signature).then_some(removal);
                 }
-                let before_signature = Signature::collect(&before, source_type)?;
-                let after_signature = Signature::collect(&after, source_type)?;
-                return (before_signature != after_signature).then_some(removal);
+                Some(_) => {}
             }
-            Some(_) => {}
         }
     }
 
@@ -50,6 +67,8 @@ fn normalize_class_strings(
     source: &str,
     source_type: SourceType,
     sorter: &Sorter,
+    functions: &[String],
+    attributes: &[String],
 ) -> Option<String> {
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, source, source_type).parse();
@@ -59,6 +78,8 @@ fn normalize_class_strings(
     let mut visitor = NormalizeVisitor {
         source,
         sorter,
+        functions,
+        attributes,
         depth: 0,
         cache: HashMap::new(),
         replacements: Vec::new(),
@@ -87,6 +108,10 @@ fn normalize_class_strings(
 struct NormalizeVisitor<'s> {
     source: &'s str,
     sorter: &'s Sorter,
+    /// Function and attribute names that `format` handed to oxc, after regex
+    /// expansion. Read-only strings: the visitor only compares them.
+    functions: &'s [String],
+    attributes: &'s [String],
     depth: usize,
     cache: HashMap<String, String>,
     replacements: Vec<(usize, usize, String)>,
@@ -94,7 +119,7 @@ struct NormalizeVisitor<'s> {
 
 impl<'a> Visit<'a> for NormalizeVisitor<'_> {
     fn visit_jsx_attribute(&mut self, attribute: &JSXAttribute<'a>) {
-        let tailwind = is_class_attribute(&attribute.name, self.sorter.config());
+        let tailwind = is_class_attribute(&attribute.name, self.attributes);
         if tailwind {
             self.depth += 1;
         }
@@ -105,7 +130,7 @@ impl<'a> Visit<'a> for NormalizeVisitor<'_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        let tailwind = is_tailwind_function(&call.callee, self.sorter.config());
+        let tailwind = is_tailwind_function(&call.callee, self.functions);
         if tailwind {
             self.depth += 1;
         }
@@ -149,18 +174,21 @@ impl<'a> Visit<'a> for NormalizeVisitor<'_> {
     }
 }
 
-fn is_class_attribute(name: &JSXAttributeName<'_>, config: &dotfmt_tailwind::Config) -> bool {
+/// Mirrors `oxc_formatter`'s `is_tailwind_jsx_attribute` over the **expanded**
+/// name lists that `format` hands to oxc, so the two cannot disagree about which
+/// strings were formatted as class lists.
+fn is_class_attribute(name: &JSXAttributeName<'_>, attributes: &[String]) -> bool {
     let JSXAttributeName::Identifier(identifier) = name else {
         return false;
     };
     let name = identifier.name.as_str();
-    name == "class"
-        || name == "className"
-        || config.attributes.iter().any(|attribute| attribute == name)
+    name == "class" || name == "className" || attributes.iter().any(|attribute| attribute == name)
 }
 
-fn is_tailwind_function(callee: &Expression<'_>, config: &dotfmt_tailwind::Config) -> bool {
-    if config.functions.is_empty() {
+/// Mirrors `oxc_formatter`'s `is_tailwind_function_call` over the **expanded**
+/// name lists that `format` hands to oxc.
+fn is_tailwind_function(callee: &Expression<'_>, functions: &[String]) -> bool {
+    if functions.is_empty() {
         return false;
     }
     let mut node = callee;
@@ -170,8 +198,7 @@ fn is_tailwind_function(callee: &Expression<'_>, config: &dotfmt_tailwind::Confi
             Expression::StaticMemberExpression(member) => node = &member.object,
             Expression::ComputedMemberExpression(member) => node = &member.object,
             Expression::Identifier(identifier) => {
-                return config
-                    .functions
+                return functions
                     .iter()
                     .any(|function| function == identifier.name.as_str());
             }
@@ -339,7 +366,7 @@ fn normalized_words(value: &str) -> String {
 mod tests {
     use std::sync::Arc;
 
-    use dotfmt_tailwind::{Config as TailwindConfig, OrderTable, Sorter};
+    use dotfmt_tailwind::{Config as TailwindConfig, Sorter};
     use oxc_span::SourceType;
 
     use super::detect_code_removal;
@@ -348,16 +375,12 @@ mod tests {
         SourceType::tsx()
     }
 
+    /// A sorter that can really merge. A table sorter has no property or rank
+    /// model, so `tailwind_merge` is a deliberate no-op there and these tests
+    /// would pass trivially; merging needs the built-in design system.
     fn merge_sorter() -> Sorter {
-        let table = OrderTable::from_pairs([
-            ("m-2".to_owned(), Some(0)),
-            ("p-4".to_owned(), Some(1)),
-            ("p-2".to_owned(), Some(2)),
-            ("text-sm".to_owned(), Some(3)),
-            ("flex".to_owned(), Some(4)),
-        ]);
-        Sorter::new(
-            Arc::new(table),
+        Sorter::native(
+            Arc::new(dotfmt_tailwind::engine::NativeEngine::default_v4()),
             TailwindConfig {
                 functions: vec!["cn".to_owned(), "clsx".to_owned(), "cva".to_owned()],
                 merge: true,
@@ -365,6 +388,28 @@ mod tests {
                 ..TailwindConfig::default()
             },
         )
+    }
+
+    /// `format` expands regex patterns into the literals oxc compares, and
+    /// `verify` builds its predicates from the same helper. Pin that agreement:
+    /// if it drifts, a regex-matched function looks like removed code.
+    #[test]
+    fn regex_function_names_are_expanded_the_same_way_as_format_expands_them() {
+        let config = TailwindConfig {
+            functions: vec!["cn".to_owned(), "/^tw[A-Z]\\w*$/".to_owned()],
+            ..TailwindConfig::default()
+        };
+        let source = "const a = twCard(\"p-4 flex\");\nconst b = xtwCard(\"p-4 flex\");\n";
+        let names =
+            crate::config::tailwind_names(&config, source).expect("a regex pattern is configured");
+        // Literals keep configuration order, then the regex hits; the anchored
+        // pattern accepts `twCard` only.
+        assert_eq!(
+            names.functions(&config),
+            ["cn".to_owned(), "twCard".to_owned()].as_slice()
+        );
+        // No attribute pattern is a regex, so the configured list is untouched.
+        assert_eq!(names.attributes(&config), config.attributes.as_slice());
     }
 
     #[test]

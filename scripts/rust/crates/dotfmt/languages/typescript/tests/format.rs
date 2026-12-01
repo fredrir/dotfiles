@@ -351,13 +351,6 @@ fn pathological_nesting_is_a_diagnostic_not_a_stack_overflow() {
 }
 
 fn tailwind_merge_config() -> Config {
-    let table = dotfmt_tailwind::OrderTable::from_pairs([
-        ("m-4".to_owned(), Some(1)),
-        ("m-2".to_owned(), Some(2)),
-        ("flex".to_owned(), Some(5)),
-        ("p-4".to_owned(), Some(10)),
-        ("p-2".to_owned(), Some(11)),
-    ]);
     let tailwind = dotfmt_tailwind::Config {
         mode: dotfmt_tailwind::Mode::On,
         functions: vec!["cn".to_owned(), "clsx".to_owned()],
@@ -367,8 +360,10 @@ fn tailwind_merge_config() -> Config {
     };
     Config {
         tailwind: tailwind.clone(),
-        tailwind_sorter: Some(dotfmt_tailwind::Sorter::new(
-            std::sync::Arc::new(table),
+        // A table sorter has no property or rank model, so `tailwind_merge` is a
+        // deliberate no-op there; merge needs the built-in design system.
+        tailwind_sorter: Some(dotfmt_tailwind::Sorter::native(
+            std::sync::Arc::new(dotfmt_tailwind::engine::NativeEngine::default_v4()),
             tailwind,
         )),
         ..Config::default()
@@ -397,7 +392,9 @@ fn tailwind_merge_formats_class_lists_and_settles() {
         (
             "merge-variants.tsx",
             "export const D=()=> <div className=\"md:p-2 p-2 p-4 hover:p-2\"/>\n",
-            "export const D = () => <div className=\"md:p-2 hover:p-2 p-4\" />;\n",
+            // Native v4 order puts the unvariant utilities first, then the
+            // variants in rank order (`hover:` before `md:`).
+            "export const D = () => <div className=\"p-4 hover:p-2 md:p-2\" />;\n",
         ),
         (
             "merge-cn.ts",

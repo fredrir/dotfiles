@@ -1,11 +1,59 @@
 use std::sync::LazyLock;
 
 use dotfmt_tailwind::Sorter;
+use dotfmt_tailwind::matcher::{Matchers, Pattern};
 
 /// Attributes recognised by the Tailwind layer itself. Kept as a lazily built
 /// list so configuration defaults are honoured without allocating per attribute.
 static DEFAULT_ATTRIBUTES: LazyLock<Vec<String>> =
     LazyLock::new(dotfmt_tailwind::config::default_attributes);
+
+/// Compiled `tailwind_attributes` patterns, built once per format pass.
+///
+/// HTML attribute names are case-insensitive, so literal entries are matched
+/// against the ASCII-lowercased name, exactly as before. `/.../flags` entries
+/// are matched against the **original** name: a regex author asked for a
+/// specific spelling, and `/^data-tw-[a-z]+$/` must be able to tell
+/// `data-tw-card` from `DATA-TW-CARD`.
+///
+/// A valid pattern matches a plain class list (`ClassAttributeKind::Plain`),
+/// like a configured literal name. Invalid patterns are rejected earlier, by
+/// [`dotfmt_tailwind::Config::apply_setting`], as a configuration diagnostic; a
+/// malformed entry reaching this point means the `Config` was built by hand, so
+/// it is dropped rather than matched as a literal (upstream falls back to that)
+/// or panicked on.
+struct AttributeMatchers {
+    literals: Matchers,
+    regexes: Matchers,
+}
+
+impl AttributeMatchers {
+    fn new(configured: &[String]) -> Self {
+        let mut literals = Vec::new();
+        let mut regexes = Vec::new();
+        for raw in DEFAULT_ATTRIBUTES.iter().chain(configured) {
+            match Pattern::parse(raw) {
+                Ok(Pattern::Literal(literal)) => literals.push(literal.to_ascii_lowercase()),
+                Ok(Pattern::Regex(_)) => regexes.push(raw.trim_ascii().to_owned()),
+                Err(_) => {}
+            }
+        }
+        Self {
+            literals: compile(literals),
+            regexes: compile(regexes),
+        }
+    }
+
+    fn matches(&self, name: &str) -> bool {
+        self.regexes.matches(name) || self.literals.matches(&name.to_ascii_lowercase())
+    }
+}
+
+/// Every entry came from a successful [`Pattern::parse`], so it compiles. An
+/// impossible failure yields "matches nothing" instead of a formatter panic.
+fn compile(patterns: Vec<String>) -> Matchers {
+    Matchers::new(&patterns).unwrap_or_default()
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ClassAttributeKind {
@@ -46,11 +94,12 @@ impl ClassWhitespaceMarkers {
     }
 
     pub(crate) fn protect(self, markup: &str, configured: &[String]) -> String {
+        let attributes = AttributeMatchers::new(configured);
         let mut replacements = Vec::new();
         scan(
             markup,
             Some(Rewrite::Protect {
-                configured,
+                attributes: &attributes,
                 markers: self,
                 out: &mut replacements,
             }),
@@ -59,11 +108,12 @@ impl ClassWhitespaceMarkers {
     }
 
     pub(crate) fn restore(self, output: String, configured: &[String]) -> String {
+        let attributes = AttributeMatchers::new(configured);
         let mut replacements = Vec::new();
         scan(
             &output,
             Some(Rewrite::Restore {
-                configured,
+                attributes: &attributes,
                 markers: self,
                 out: &mut replacements,
             }),
@@ -114,12 +164,14 @@ pub(crate) fn sort_class_attributes(
     if file_is_ignored(markup) {
         return markup.to_owned();
     }
+    // Compiled once per pass, not once per attribute.
+    let attributes = AttributeMatchers::new(configured);
     let mut replacements = Vec::new();
     scan(
         markup,
         Some(Rewrite::Sort {
             sorter,
-            configured,
+            attributes: &attributes,
             out: &mut replacements,
         }),
     );
@@ -147,16 +199,16 @@ fn apply_replacements(markup: &str, replacements: Vec<Replacement>) -> String {
 enum Rewrite<'a> {
     Sort {
         sorter: &'a Sorter,
-        configured: &'a [String],
+        attributes: &'a AttributeMatchers,
         out: &'a mut Vec<Replacement>,
     },
     Protect {
-        configured: &'a [String],
+        attributes: &'a AttributeMatchers,
         markers: ClassWhitespaceMarkers,
         out: &'a mut Vec<Replacement>,
     },
     Restore {
-        configured: &'a [String],
+        attributes: &'a AttributeMatchers,
         markers: ClassWhitespaceMarkers,
         out: &'a mut Vec<Replacement>,
     },
@@ -330,26 +382,26 @@ fn start_tag(markup: &str, start: usize, rewrite: Option<&mut Rewrite<'_>>) -> S
 fn rewrite_quoted_value(rewrite: &mut Rewrite<'_>, name: &str, value: &str) -> Option<String> {
     match rewrite {
         Rewrite::Sort {
-            sorter, configured, ..
-        } => rewrite_attribute(name, value, sorter, configured),
+            sorter, attributes, ..
+        } => rewrite_attribute(name, value, sorter, attributes),
         Rewrite::Protect {
-            configured,
+            attributes,
             markers,
             ..
-        } => protect_attribute(name, value, configured, *markers),
+        } => protect_attribute(name, value, attributes, *markers),
         Rewrite::Restore {
-            configured,
+            attributes,
             markers,
             ..
-        } => restore_attribute(name, value, configured, *markers),
+        } => restore_attribute(name, value, attributes, *markers),
     }
 }
 
 fn rewrite_unquoted_value(rewrite: &mut Rewrite<'_>, name: &str, value: &str) -> Option<String> {
     match rewrite {
         Rewrite::Sort {
-            sorter, configured, ..
-        } => rewrite_unquoted_attribute(name, value, sorter, configured),
+            sorter, attributes, ..
+        } => rewrite_unquoted_attribute(name, value, sorter, attributes),
         Rewrite::Protect { .. } | Rewrite::Restore { .. } => None,
     }
 }
@@ -357,10 +409,10 @@ fn rewrite_unquoted_value(rewrite: &mut Rewrite<'_>, name: &str, value: &str) ->
 fn protect_attribute(
     name: &str,
     value: &str,
-    configured: &[String],
+    attributes: &AttributeMatchers,
     markers: ClassWhitespaceMarkers,
 ) -> Option<String> {
-    match class_attribute_kind(name, configured)? {
+    match class_attribute_kind(name, attributes)? {
         ClassAttributeKind::Plain => markers.protect_value(value),
         ClassAttributeKind::Expression | ClassAttributeKind::List => None,
     }
@@ -369,10 +421,10 @@ fn protect_attribute(
 fn restore_attribute(
     name: &str,
     value: &str,
-    configured: &[String],
+    attributes: &AttributeMatchers,
     markers: ClassWhitespaceMarkers,
 ) -> Option<String> {
-    match class_attribute_kind(name, configured)? {
+    match class_attribute_kind(name, attributes)? {
         ClassAttributeKind::Plain => markers.restore_value(value),
         ClassAttributeKind::Expression | ClassAttributeKind::List => None,
     }
@@ -382,9 +434,9 @@ fn rewrite_attribute(
     name: &str,
     value: &str,
     sorter: &Sorter,
-    configured: &[String],
+    attributes: &AttributeMatchers,
 ) -> Option<String> {
-    match class_attribute_kind(name, configured)? {
+    match class_attribute_kind(name, attributes)? {
         ClassAttributeKind::Plain => rewrite_plain_class(value, sorter),
         ClassAttributeKind::Expression => rewrite_expression_class(value, sorter),
         ClassAttributeKind::List => rewrite_list_class(value, sorter),
@@ -395,9 +447,9 @@ fn rewrite_unquoted_attribute(
     name: &str,
     value: &str,
     sorter: &Sorter,
-    configured: &[String],
+    attributes: &AttributeMatchers,
 ) -> Option<String> {
-    match class_attribute_kind(name, configured)? {
+    match class_attribute_kind(name, attributes)? {
         // Astro/Svelte write expression attributes without quotes, e.g.
         // `class={['p-4', condition && 'flex']}`.
         ClassAttributeKind::Plain => rewrite_unquoted_plain(value, sorter),
@@ -415,7 +467,13 @@ fn rewrite_unquoted_plain(value: &str, sorter: &Sorter) -> Option<String> {
     rewrite_plain_class(value, sorter)
 }
 
-fn class_attribute_kind(name: &str, configured: &[String]) -> Option<ClassAttributeKind> {
+/// Which rewrite a matched attribute gets.
+///
+/// The framework bindings are hardcoded because their *value syntax* is what
+/// decides the rewrite; a configured pattern can only say "this holds a class
+/// list", so both [`DEFAULT_ATTRIBUTES`] and configured entries (literal or
+/// `/.../flags`) resolve to [`ClassAttributeKind::Plain`].
+fn class_attribute_kind(name: &str, attributes: &AttributeMatchers) -> Option<ClassAttributeKind> {
     let lower = name.to_ascii_lowercase();
     match lower.as_str() {
         "class:list" => return Some(ClassAttributeKind::List),
@@ -434,15 +492,8 @@ fn class_attribute_kind(name: &str, configured: &[String]) -> Option<ClassAttrib
     if lower == "class" || lower == "classname" {
         return Some(ClassAttributeKind::Plain);
     }
-    if DEFAULT_ATTRIBUTES
-        .iter()
-        .any(|candidate| candidate.eq_ignore_ascii_case(name))
-    {
-        return Some(ClassAttributeKind::Plain);
-    }
-    configured
-        .iter()
-        .any(|candidate| candidate.eq_ignore_ascii_case(name))
+    attributes
+        .matches(name)
         .then_some(ClassAttributeKind::Plain)
 }
 
@@ -1085,7 +1136,12 @@ mod tests {
 
     use dotfmt_tailwind::{Config as TailwindConfig, OrderTable, Sorter};
 
-    use super::sort_class_attributes;
+    use super::{AttributeMatchers, sort_class_attributes};
+
+    fn sort_with(markup: &str, attributes: &[&str]) -> String {
+        let configured: Vec<String> = attributes.iter().map(|name| (*name).to_owned()).collect();
+        sort_class_attributes(markup, &sorter(false), &configured)
+    }
 
     fn sorter(preserve_whitespace: bool) -> Sorter {
         let table = OrderTable::from_pairs([
@@ -1223,6 +1279,76 @@ mod tests {
                 "{path} must be idempotent"
             );
         }
+    }
+
+    #[test]
+    fn custom_attributes_accept_literals_and_regex_patterns() {
+        // A literal name keeps working, case-insensitively.
+        assert_eq!(
+            sort_with(r#"<div TW="p-4 flex"></div>"#, &["tw"]),
+            r#"<div TW="flex p-4"></div>"#
+        );
+        assert_eq!(
+            sort_with(r#"<div data-tw="p-4 flex"></div>"#, &["data-tw"]),
+            r#"<div data-tw="flex p-4"></div>"#
+        );
+        // `/^data-tw-/` carries its own `^`, so it is a prefix.
+        assert_eq!(
+            sort_with(r#"<div data-tw-card="p-4 flex"></div>"#, &["/^data-tw-/"]),
+            r#"<div data-tw-card="flex p-4"></div>"#
+        );
+        assert_eq!(
+            sort_with(r#"<div xdata-tw-card="p-4 flex"></div>"#, &["/^data-tw-/"]),
+            r#"<div xdata-tw-card="p-4 flex"></div>"#
+        );
+        // `/class/` has no anchor of its own, so it is the whole name `class`:
+        // `x-class` and `myClassList` stay untouched.
+        for name in ["x-class", "myClassList", "classListExtra"] {
+            let markup = format!(r#"<div {name}="p-4 flex"></div>"#);
+            assert_eq!(sort_with(&markup, &["/class/"]), markup, "{name}");
+        }
+        assert_eq!(
+            sort_with(r#"<div class="p-4 flex"></div>"#, &["/^class$/"]),
+            r#"<div class="flex p-4"></div>"#
+        );
+    }
+
+    #[test]
+    fn literal_patterns_ignore_case_and_regexes_see_the_original_name() {
+        // Literals are lowercased on both sides, as HTML attributes are
+        // case-insensitive.
+        for name in ["tw-card", "TW-CARD", "Tw-Card"] {
+            let markup = format!(r#"<div {name}="p-4 flex"></div>"#);
+            assert_eq!(
+                sort_with(&markup, &["tw-card"]),
+                format!(r#"<div {name}="flex p-4"></div>"#),
+                "{name}"
+            );
+        }
+        // The same regex is case-sensitive: it sees the spelling in the source.
+        let upper = r#"<div DATA-TW-CARD="p-4 flex"></div>"#;
+        let lower = r#"<div data-tw-card="p-4 flex"></div>"#;
+        let pattern = ["/^DATA-TW-CARD$/"];
+        assert_eq!(
+            sort_with(upper, &pattern),
+            r#"<div DATA-TW-CARD="flex p-4"></div>"#
+        );
+        assert_eq!(sort_with(lower, &pattern), lower);
+        // The `i` flag is how a regex opts into case-insensitive matching.
+        assert_eq!(
+            sort_with(lower, &["/^DATA-TW-CARD$/i"]),
+            r#"<div data-tw-card="flex p-4"></div>"#
+        );
+    }
+
+    #[test]
+    fn invalid_patterns_are_dropped_instead_of_becoming_literals() {
+        // Configuration rejects these before they reach the formatter; a hand
+        // built `Config` must not silently turn the typo into a literal name.
+        let attributes = AttributeMatchers::new(&["/(/".to_owned(), "/x/q".to_owned()]);
+        assert!(!attributes.matches("/(/"));
+        assert!(!attributes.matches("/x/q"));
+        assert!(attributes.matches("class"), "defaults still apply");
     }
 
     #[test]

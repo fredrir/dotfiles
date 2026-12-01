@@ -5,6 +5,7 @@ use std::process::ExitCode;
 use serde_json::{Map, Value};
 
 use crate::args::Cli;
+use dotfmt_tailwind::Config;
 
 pub fn run(cli: &Cli, source: &str) -> Result<ExitCode, String> {
     if source != "prettier" {
@@ -137,9 +138,9 @@ fn render(config: &Map<String, Value>, warnings: &mut Vec<String>) -> String {
         "es5" => "es5",
         _ => "all",
     };
-    let tailwind_functions = literal_list(config, "tailwindFunctions", warnings)
+    let tailwind_functions = pattern_list(config, "tailwindFunctions", warnings)
         .unwrap_or_else(|| DEFAULT_TAILWIND_FUNCTIONS.to_owned());
-    let tailwind_attributes = literal_list(config, "tailwindAttributes", warnings)
+    let tailwind_attributes = pattern_list(config, "tailwindAttributes", warnings)
         .unwrap_or_else(|| DEFAULT_TAILWIND_ATTRIBUTES.to_owned());
     let tailwind_stylesheet = string(config, "tailwindStylesheet");
     let tailwind_config = string(config, "tailwindConfig");
@@ -287,7 +288,7 @@ fn string<'a>(config: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
     config.get(key).and_then(Value::as_str)
 }
 
-const DEFAULT_TAILWIND_FUNCTIONS: &str = "clsx, cn, cva, twMerge, twJoin, tv";
+const DEFAULT_TAILWIND_FUNCTIONS: &str = "clsx, cn, cva, tv";
 const DEFAULT_TAILWIND_ATTRIBUTES: &str = "class, className";
 
 #[allow(clippy::too_many_arguments)]
@@ -345,37 +346,62 @@ fn push_tailwind_settings(
     }
 }
 
-fn literal_list(
+/// Join a `tailwindFunctions` / `tailwindAttributes` array into one setting
+/// value.
+///
+/// Every entry is kept verbatim, including `/.../flags` regexes: `Config::list`
+/// splits the value without breaking a pattern apart and every formatter expands
+/// the patterns against its own source, so a regex is no longer a reason to drop
+/// an entry.
+///
+/// An entry the config parser rejects is dropped instead, and named in a
+/// warning: `dotfmt --migrate prettier > dotfmt.dotfile` is the documented
+/// usage, so a migration must never write a dotfile the tool itself refuses to
+/// read. Every surviving entry is proven to round-trip through
+/// [`Config::apply_setting`], which is the same validation the dotfile reader
+/// runs.
+fn pattern_list(
     config: &Map<String, Value>,
     key: &str,
     warnings: &mut Vec<String>,
 ) -> Option<String> {
     let values = config.get(key).and_then(Value::as_array)?;
-    let mut literals = Vec::new();
+    let mut entries: Vec<&str> = Vec::new();
     for value in values {
-        let Some(value) = value.as_str() else {
+        let Some(entry) = value.as_str() else {
             continue;
         };
-        if is_regex(value) {
+        // A broken pattern would make the migrated dotfile fail on its first
+        // format run, so it is dropped here rather than emitted.
+        let rejected = dotfmt_tailwind::matcher::Pattern::parse(entry)
+            .err()
+            .or_else(|| {
+                let joined = joined_with(&entries, entry);
+                Config::default().apply_setting(key, &joined).err()
+            });
+        if let Some(error) = rejected {
             warnings.push(format!(
-                "{key} entry {value:?} looks like a regex; dotfmt matches literal names only and skips it"
+                "{key} entry {entry:?} was dropped because the migrated config would be rejected when read: {error}"
             ));
             continue;
         }
-        literals.push(value);
+        entries.push(entry);
     }
-    if literals.is_empty() {
+    if entries.is_empty() {
         None
     } else {
-        Some(literals.join(", "))
+        Some(entries.join(", "))
     }
 }
 
-fn is_regex(value: &str) -> bool {
-    let value = value.trim();
-    (value.len() > 1 && value.starts_with('/') && value.ends_with('/'))
-        || value.starts_with('^')
-        || value.ends_with('$')
+/// `entries` plus `entry`, as the dotfile setting value would spell it.
+fn joined_with(entries: &[&str], entry: &str) -> String {
+    let mut joined = entries.join(", ");
+    if !joined.is_empty() {
+        joined.push_str(", ");
+    }
+    joined.push_str(entry);
+    joined
 }
 
 fn quoted(value: &str) -> String {
@@ -388,12 +414,12 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn migrates_tailwind_plugin_settings_and_warns_about_regexes() {
+    fn migrates_tailwind_plugin_settings_and_keeps_regex_patterns() {
         let value = json!({
             "plugins": ["prettier-plugin-tailwindcss"],
             "tailwindStylesheet": "./src/app.css",
             "tailwindConfig": "./tailwind.config.js",
-            "tailwindFunctions": ["cn", "/^tw-/"],
+            "tailwindFunctions": ["cn", "/^tw-[a-z]*$/"],
             "tailwindAttributes": ["class", "^data-"],
             "tailwindCanonicalize": true,
             "tailwindPreserveWhitespace": true,
@@ -405,7 +431,9 @@ mod tests {
         for expected in [
             "  dialect = tailwindcss",
             "  tailwind              = auto",
-            "  tailwind_functions    = \"cn\"",
+            // Patterns are kept verbatim; `^data-` is a literal name, not a regex.
+            r#"  tailwind_functions    = "cn, /^tw-[a-z]*$/""#,
+            r#"  tailwind_attributes   = "class, ^data-""#,
             "  tailwind_stylesheet   = \"./src/app.css\"",
             "  tailwind_config       = \"./tailwind.config.js\"",
             "  tailwind_canonicalize = true",
@@ -414,8 +442,44 @@ mod tests {
         ] {
             assert!(output.contains(expected), "missing {expected}: {output}");
         }
-        assert_eq!(warnings.len(), 2, "{warnings:?}");
-        assert!(warnings.iter().all(|warning| warning.contains("regex")));
+        assert!(warnings.is_empty(), "{warnings:?}");
+    }
+
+    #[test]
+    fn invalid_patterns_are_dropped_and_reported() {
+        let value = json!({"tailwindFunctions": ["cn", "/(/", "tw"]});
+        let mut warnings = Vec::new();
+        let output = render(value.as_object().unwrap(), &mut warnings);
+        // The invalid entry is gone; the valid ones stay, in order.
+        assert!(
+            output.contains(r#"  tailwind_functions    = "cn, tw""#),
+            "{output}"
+        );
+        assert!(!output.contains("/(/"), "{output}");
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].contains("/(/"), "{warnings:?}");
+        assert!(warnings[0].contains("dropped"), "{warnings:?}");
+    }
+
+    #[test]
+    fn an_entry_is_dropped_unless_the_joined_value_is_accepted() {
+        // A comma inside a regex must not split the emitted value into two
+        // broken patterns, so the whole joined value is validated, not just the
+        // entry on its own.
+        let value = json!({"tailwindFunctions": ["cn", "/(/", "/x{1,3}/"]});
+        let mut warnings = Vec::new();
+        let output = render(value.as_object().unwrap(), &mut warnings);
+        assert!(
+            output.contains(r#"  tailwind_functions    = "cn, /x{1,3}/""#),
+            "{output}"
+        );
+        assert!(!output.contains("/(/"), "{output}");
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        // `quoted` leaves this value untouched, so the emitted text and the
+        // validated text are the same string.
+        Config::default()
+            .apply_setting("functions", "cn, /x{1,3}/")
+            .expect("the emitted pattern list is accepted");
     }
 
     #[test]
@@ -474,5 +538,69 @@ mod tests {
         assert!(html.tailwind.preserve_whitespace);
         assert!(html.tailwind.preserve_duplicates);
         assert_eq!(html.tailwind.attributes, vec!["widget-class".to_owned()]);
+    }
+
+    #[test]
+    fn regex_patterns_round_trip_through_the_generated_dotfile() {
+        let value = json!({
+            "plugins": ["prettier-plugin-tailwindcss"],
+            "tailwindFunctions": ["cn", "/^tw[A-Z]\\w*$/"],
+            "tailwindAttributes": ["class", "/^data-tw-/"]
+        });
+        let mut warnings = Vec::new();
+        let output = render(value.as_object().unwrap(), &mut warnings);
+        assert!(warnings.is_empty(), "{warnings:?}");
+        // The migrator writes a dotfile, whose parser hands `\\x` sequences through
+        // as escape pairs: emitting `\\w` is what makes the file and the parsed
+        // value agree on a single `\\w`.
+        assert!(
+            output.contains(r#"  tailwind_functions    = "cn, /^tw[A-Z]\\w*$/""#),
+            "{output}"
+        );
+        assert!(
+            output.contains(r#"  tailwind_attributes   = "class, /^data-tw-/""#),
+            "{output}"
+        );
+
+        let directory = tempfile::tempdir().unwrap();
+        let config_path = directory.path().join("dotfmt.dotfile");
+        fs::write(&config_path, &output).unwrap();
+        let resolver =
+            dotfmt_core::config::Resolver::with_paths(directory.path().to_path_buf(), None);
+        let effective = resolver
+            .for_file(&directory.path().join("App.tsx"))
+            .expect("generated config parses");
+        // `apply_setting` validates every pattern, so a successful parse also
+        // proves the emitted text is a pattern `Matchers` can compile.
+        let typescript = dotfmt_typescript::Config::from_settings(
+            effective.settings(dotfmt_core::language::Language::TypeScript),
+        )
+        .expect("patterns survive config validation");
+        assert_eq!(
+            typescript.tailwind.functions,
+            vec!["cn".to_owned(), "/^tw[A-Z]\\w*$/".to_owned()]
+        );
+        let mut compiled =
+            dotfmt_tailwind::matcher::Matchers::new(&typescript.tailwind.functions).unwrap();
+        assert!(compiled.matches("twCard"));
+        assert!(!compiled.matches("xtwCard"));
+        assert!(compiled.matches("cn"));
+        compiled =
+            dotfmt_tailwind::matcher::Matchers::new(&typescript.tailwind.attributes).unwrap();
+        assert!(compiled.matches("data-tw-card"));
+
+        // And the emitted text really is what a *literal* comparison sees:
+        // `tw$` and `cn` must not be rewritten or dropped.
+        let value = json!({
+            "plugins": ["prettier-plugin-tailwindcss"],
+            "tailwindFunctions": ["cn", "tw$"]
+        });
+        let mut warnings = Vec::new();
+        let output = render(value.as_object().unwrap(), &mut warnings);
+        assert!(warnings.is_empty(), "{warnings:?}");
+        assert!(
+            output.contains(r#"  tailwind_functions    = "cn, tw$""#),
+            "{output}"
+        );
     }
 }

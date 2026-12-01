@@ -39,6 +39,18 @@ fn config(preserve_whitespace: bool) -> Config {
     }
 }
 
+fn config_with_attributes(attributes: &[&str]) -> Config {
+    let tailwind = TailwindConfig {
+        attributes: attributes.iter().map(|name| (*name).to_owned()).collect(),
+        ..TailwindConfig::default()
+    };
+    Config {
+        tailwind: tailwind.clone(),
+        tailwind_sorter: Some(Sorter::new(Arc::new(table()), tailwind)),
+        ..Config::default()
+    }
+}
+
 fn run_with(path: &str, dialect: Dialect, input: &str, config: &Config) -> String {
     let path = Path::new(path);
     let output = format(path, input, config, dialect).unwrap();
@@ -309,6 +321,52 @@ fn plain_and_custom_class_attributes_keep_dynamic_interpolations() {
     ] {
         assert_unchanged("document.html", Dialect::Html, input);
     }
+}
+
+#[test]
+fn regex_attribute_settings_match_attributes_end_to_end() {
+    let config = config_with_attributes(&["class", "/^data-tw-/"]);
+
+    let sorted = run_with(
+        "document.html",
+        Dialect::Html,
+        r#"<div data-tw-card="p-4 flex"></div>"#,
+        &config,
+    );
+    assert!(sorted.contains("flex p-4"), "{sorted}");
+
+    // `/^data-tw-/` is a prefix, so the leading `x` disqualifies the name and
+    // the value is not a class list: leave it byte-for-byte alone.
+    let untouched = run_with(
+        "document.html",
+        Dialect::Html,
+        r#"<div xdata-tw-card="p-4 flex"></div>"#,
+        &config,
+    );
+    assert!(untouched.contains("p-4 flex"), "{untouched}");
+    assert!(!untouched.contains("flex p-4"), "{untouched}");
+}
+
+#[test]
+fn unanchored_regex_patterns_never_match_a_substring_of_a_name() {
+    // `/class/` has no anchor of its own, so it means the whole name `class`.
+    // A non-class attribute that merely contains "class" keeps its value.
+    let config = config_with_attributes(&["class", "/class/"]);
+    for name in ["x-class", "myClassList"] {
+        let input = format!(r#"<div {name}="p-4 flex"></div>"#);
+        let output = run_with("document.html", Dialect::Html, &input, &config);
+        assert!(output.contains("p-4 flex"), "{name}: {output}");
+        assert!(!output.contains("flex p-4"), "{name}: {output}");
+    }
+
+    // The real `class` attribute is still sorted.
+    let sorted = run_with(
+        "document.html",
+        Dialect::Html,
+        r#"<div class="p-4 flex"></div>"#,
+        &config,
+    );
+    assert!(sorted.contains("flex p-4"), "{sorted}");
 }
 
 #[test]
