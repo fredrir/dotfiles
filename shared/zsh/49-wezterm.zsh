@@ -239,11 +239,12 @@ _wezterm_apply_selection_delete() {
   [[ $serial == "$_WEZTERM_SELECTION_SERIAL" && -n ${_WEZTERM_SELECTION_CURSOR-} ]] || return 0
   [[ $BUFFER == "$_WEZTERM_SELECTION_BUFFER" && $CURSOR == "$_WEZTERM_SELECTION_CURSOR" ]] || return 0
   unset _WEZTERM_SELECTION_BUFFER _WEZTERM_SELECTION_CURSOR
-  if [[ $reply != <->:<->:<-> ]]; then
+  start=${${reply#*:}%%:*} end=${reply##*:}
+  if [[ $reply != <->:<->:<-> ]] || ((start >= end || end > $#BUFFER)); then
+    # The selection is outside this line: replay the Backspace WezTerm withheld
+    zle -U $'\x7f'
     return 0
   fi
-  start=${${reply#*:}%%:*} end=${reply##*:}
-  ((start < end && end <= $#BUFFER)) || return 0
   CURSOR=$start
   zle .set-mark-command
   CURSOR=$end

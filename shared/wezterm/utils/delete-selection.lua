@@ -26,9 +26,7 @@ wezterm.on("user-var-changed", function(window, pane, name, value)
   local range = selected:get_range(buffer, math.floor(cursor_offset))
   local reply = range and (range.start .. ":" .. range["end"]) or "-1:-1"
   window:perform_action(act.SendString("\x1b[5;30023~" .. serial .. ":" .. reply .. "\a"), pane)
-  if range then
-    window:perform_action(act.ClearSelection, pane)
-  end
+  window:perform_action(act.ClearSelection, pane)
 end)
 
 return wezterm.action_callback(function(window, pane)
@@ -52,9 +50,8 @@ return wezterm.action_callback(function(window, pane)
     return
   end
   if not snapshot then
-    if window:get_selection_text_for_pane(pane) == "" then
-      window:perform_action(act.SendKey { key = "Backspace", mods = "NONE" }, pane)
-    end
+    window:perform_action(act.ClearSelection, pane)
+    window:perform_action(act.SendKey { key = "Backspace", mods = "NONE" }, pane)
     return
   end
   pending[id] = snapshot
