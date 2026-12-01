@@ -430,7 +430,7 @@ fn install(
     Ok(report)
 }
 
-const RETIRED: [&str; 15] = [
+const RETIRED: [&str; 16] = [
     "doc-keybinds",
     "sysinfo-collect",
     "tardirs",
@@ -446,6 +446,7 @@ const RETIRED: [&str; 15] = [
     "confmt",
     "luafmt",
     "mdfmt",
+    "dogit",
 ];
 
 fn prune(context: &Context) -> Result<usize, String> {

@@ -332,8 +332,7 @@ pub fn choose(
         ..Default::default()
     })
     .map_err(|e| e.to_string())?;
-    let mut surface = ui_terminal::Alternate::new(ui_terminal::MouseCapture::Disabled)
-        .map_err(|e| e.to_string())?;
+    let mut surface = ui_terminal::Alternate::new().map_err(|e| e.to_string())?;
     let keys = ui_terminal::Input::new().map_err(|e| e.to_string())?;
     let mut theme = ThemeHandle::from_path(repo.root.join("config/theme/theme.json"));
     let mode = if ColorMode::Auto.enabled(true) {

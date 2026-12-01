@@ -24,11 +24,11 @@ pub use policy::{UiPolicy, capable, environment_flag_enabled, reduced_motion_req
 pub use surface::{ScriptedSurface, Surface};
 
 #[cfg(feature = "ratatui")]
-pub use alternate::{Alternate, MouseCapture};
+pub use alternate::Alternate;
 #[cfg(feature = "ratatui")]
 pub use inline::{Inline, Teardown};
 #[cfg(feature = "crossterm")]
-pub use input::{Input, InputWake, Waited};
+pub use input::{Input, Waited};
 #[cfg(feature = "crossterm")]
 pub use raw::RawSession;
 pub use screen::{

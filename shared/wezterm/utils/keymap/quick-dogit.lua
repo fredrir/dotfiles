@@ -17,6 +17,6 @@ local function action(command)
 end
 
 return {
-  open = action "\"$DOTFILES_COMPILED/dogit\"",
-  log = action "\"$DOTFILES_COMPILED/dogit\" log",
+  open = action "\"$HOME/.cargo/bin/dogit\"",
+  log = action "\"$HOME/.cargo/bin/dogit\" log",
 }

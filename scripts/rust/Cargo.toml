@@ -29,7 +29,6 @@ members = [
   "crates/dotfmt/tailwind",
   "crates/dotfmt/lsp",
   "crates/git/gdd",
-  "crates/git/dogit",
   "crates/git/gdelta",
   "crates/git/gget",
   "crates/git/gitkit",
@@ -126,7 +125,6 @@ ui-theme             = { path = "crates/ui/theme" }
 ui-widgets           = { path = "crates/ui/widgets" }
 zsh-build            = { path = "crates/zsh/build" }
 unicode-width        = "0.2"
-unicode-segmentation = "1.13"
 similar              = "2"
 thiserror            = "2"
 anyhow               = "1"

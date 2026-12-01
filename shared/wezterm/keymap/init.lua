@@ -136,7 +136,6 @@ local bindings = {
   keybind(go_to "DOTFILES", MOD.SHIFT_RIGHT, "d"),
   keybind(go_to "DOTFILES/shared/zsh", MOD.SHIFT_RIGHT, "z"),
   keybind(go_to "DOTFILES/scripts/node", MOD.SHIFT_RIGHT, "t"),
-  keybind(go_to "DOTFILES/scripts/rust/crates/git/dogit", MOD.SHIFT_RIGHT, "x"),
   keybind(go_to "HOME/infra", MOD.SHIFT_RIGHT, "i"),
   keybind(cd_git_root, MOD.SHIFT_RIGHT, "g"),
   keybind(go_to "OLDPWD", MOD.SHIFT_RIGHT, "j"),
@@ -146,6 +145,7 @@ local bindings = {
   keybind(go_to "HOME/ArchTeX", { MOD.SHIFT_RIGHT }, "a"),
 
   keybind(go_to "HOME/projects", MOD.SHIFT_RIGHT, "p"),
+  keybind(go_to "HOME/projects/dogit", MOD.SHIFT_RIGHT, "x"),
   keybind(go_to "HOME/projects/obsidian", MOD.SHIFT_RIGHT, "o"),
   keybind(go_to "HOME/projects/shucked", MOD.SHIFT_RIGHT, "s"),
   keybind(go_to "HOME/projects/wez-plugins/vertical-tabs", MOD.SHIFT_RIGHT, "v"),

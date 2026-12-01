@@ -328,7 +328,7 @@ pub fn run(palette: Option<Palette>) -> io::Result<()> {
     }
     let color = ColorMode::Auto.enabled(true);
     let _signals = ui_terminal::SignalGuard::new()?;
-    let mut terminal = ui_terminal::Alternate::new(ui_terminal::MouseCapture::Disabled)?;
+    let mut terminal = ui_terminal::Alternate::new()?;
     let mut gallery = Gallery::default();
     let keys = ui_terminal::Input::new()?;
     let start = Instant::now();
