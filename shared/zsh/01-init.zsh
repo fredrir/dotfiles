@@ -1,6 +1,6 @@
 # ~/.zshrc
-# zsh-build: omit
-if [[ -z $ZSH_BUILD_SKIP && -r $DOTFILES_ZSH_CACHE/build/zshrc.zsh ]]; then
+# dot-zsh: omit
+if [[ -z $DOT_ZSH_SKIP && -r $DOTFILES_ZSH_CACHE/build/zshrc.zsh ]]; then
   source "$DOTFILES_ZSH_CACHE/build/zshrc.zsh"
   return
 fi

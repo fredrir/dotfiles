@@ -1,5 +1,5 @@
 # ~/.zprofile
-((${+_zsh_build_rcs})) && return
+((${+_dot_zsh_rcs})) && return
 
 [[ -x /opt/homebrew/bin/brew ]] && eval "$(/opt/homebrew/bin/brew shellenv zsh)"
 [[ -r $HOME/.swiftly/env.sh ]] && source "$HOME/.swiftly/env.sh"

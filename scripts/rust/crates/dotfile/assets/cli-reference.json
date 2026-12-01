@@ -181,14 +181,6 @@
         "zcomp"
       ],
       "source": "scripts/rust/crates/zsh/completions/"
-    },
-    {
-      "name": "zsh-build",
-      "title": "zsh-build",
-      "programs": [
-        "zsh-build"
-      ],
-      "source": "scripts/rust/crates/zsh/build/"
     }
   ],
   "native": [
@@ -216,8 +208,7 @@
     "size",
     "dotfile",
     "sysinfo",
-    "zcomp",
-    "zsh-build"
+    "zcomp"
   ],
   "standard": {
     "--help": "Shows help for the selected command and exits.",
@@ -343,10 +334,7 @@
     "zcomp": "Prints zsh completion candidates for npm, pnpm, yarn, bun, their runners, pi, shadcn, and jq.",
     "zcomp complete": "Prints the candidates for the word under the cursor; called by the zsh integration.",
     "zcomp refresh": "Rebuilds one cached source; started in the background when a cache goes stale.",
-    "zcomp warm": "Starts background rebuilds for missing or stale caches; run at shell start.",
-    "zsh-build": "Compiles the zsh startup config into one bundle with fixed command output folded in.",
-    "zsh-build where": "Prints the file and line where bundled shell functions were defined.",
-    "zsh-build verify": "Compares the state a login shell reaches from the bundle and from the sources."
+    "zcomp warm": "Starts background rebuilds for missing or stale caches; run at shell start."
   },
   "flags": {
     "count": {
@@ -603,12 +591,6 @@
       "--color": "Colors the candidates with the dotfile theme; set by the zsh integration under fzf-tab.",
       "--lbuffer": "Sets the command line left of the cursor, like `$LBUFFER`; passed for `jq`.",
       "--rbuffer": "Sets the command line right of the cursor, like `$RBUFFER`; passed for `jq`."
-    },
-    "zsh-build": {
-      "--dry-run": "Shows whether the bundle would change without writing it.",
-      "--root": "Sets the dotfiles checkout; defaults to `$DOTFILES`, then `~/dotfiles`.",
-      "--verbose": "Shows differing values in full; multi-line ones as a diff.",
-      "--direct": "Sources the bundle in place of `~/.zshrc`, for one built under `--root`."
     }
   }
 }

@@ -65,7 +65,6 @@ members = [
   "crates/utility/rm-emptydirs",
   "crates/utility/size",
   "crates/workstation",
-  "crates/zsh/build",
   "crates/zsh/completions",
 ]
 
@@ -125,7 +124,6 @@ ui-progress          = { path = "crates/ui/progress" }
 ui-terminal          = { path = "crates/ui/terminal" }
 ui-theme             = { path = "crates/ui/theme" }
 ui-widgets           = { path = "crates/ui/widgets" }
-zsh-build            = { path = "crates/zsh/build" }
 unicode-width        = "0.2"
 similar              = "2"
 thiserror            = "2"

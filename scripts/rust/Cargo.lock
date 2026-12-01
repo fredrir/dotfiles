@@ -2019,7 +2019,6 @@ dependencies = [
  "workstation",
  "workstation-sysinfo",
  "zeroize",
- "zsh-build",
 ]
 
 [[package]]
@@ -6400,15 +6399,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "pty-process"
-version = "0.5.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5f0cff49b5194f464ce14bfaef7d6dba180889934e9bfa37ca5f2528ea515c0b"
-dependencies = [
- "rustix",
-]
-
-[[package]]
 name = "quick-error"
 version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9488,31 +9478,3 @@ name = "zmij_ecma"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "458b3e7a977f14499066b6bdb63d69da30ce337d6c160f077e6c575c82a44db9"
-
-[[package]]
-name = "zsh-build"
-version = "0.1.0"
-dependencies = [
- "clap 4.6.7",
- "glob",
- "hostkit",
- "nix 0.30.1",
- "pty-process",
- "serde",
- "serde_json",
- "similar",
- "tempfile",
- "testkit",
- "toml 1.1.8+spec-1.1.0",
- "workstation",
- "zshrs-parse",
-]
-
-[[package]]
-name = "zshrs-parse"
-version = "0.10.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c6a0600b84ac2fc2def1637c68a84d976d188224df136b16154c3554591d31f8"
-dependencies = [
- "serde",
-]

@@ -4,7 +4,7 @@ alias cdw="cd $DOTFILES/shared/wezterm"
 alias cdz="cd $DOTFILES/shared/zsh"
 alias cdhh="cd $DOTFILES/macos/hammerspoon"
 
-alias exz="zsh-build > /dev/null 2>&1 && exec zsh"
+alias exz="dot-zsh > /dev/null 2>&1 && exec zsh"
 
 # Git
 alias gdd="git-discard"

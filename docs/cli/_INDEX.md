@@ -25,5 +25,4 @@
 | sysinfo      | [sysinfo.md](./sysinfo.md)           | [scripts/rust/crates/sysinfo/]               |
 | transcript   | [transcript.md](./transcript.md)     | [scripts/python/src/tools/transcript/]       |
 | zcomp        | [zcomp.md](./zcomp.md)               | [scripts/rust/crates/zsh/completions/]       |
-| zsh-build    | [zsh-build.md](./zsh-build.md)       | [scripts/rust/crates/zsh/build/]             |
 <!-- cli:index:end -->

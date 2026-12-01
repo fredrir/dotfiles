@@ -26,5 +26,5 @@ if [[ $OSTYPE == linux* ]]; then
   }
 fi
 
-# zsh-build: omit
-[[ -o interactive && -o global_rcs && -z $ZSH_BUILD_SKIP && -r $DOTFILES_ZSH_CACHE/build/zshrc.rcs.zsh ]] && source "$DOTFILES_ZSH_CACHE/build/zshrc.rcs.zsh"
+# dot-zsh: omit
+[[ -o interactive && -o global_rcs && -z $DOT_ZSH_SKIP && -r $DOTFILES_ZSH_CACHE/build/zshrc.rcs.zsh ]] && source "$DOTFILES_ZSH_CACHE/build/zshrc.rcs.zsh"

@@ -45,7 +45,6 @@ tempfile.workspace          = true
 toml                        = { version = "0.9", default-features = false, features = ["parse", "serde", "std", "preserve_order"] }
 ui-terminal                 = { workspace = true, features = ["ratatui"] }
 workstation.workspace       = true
-zsh-build.workspace         = true
 
 hwtune  = { path = "../hwtune" }
 sysinfo = { package = "workstation-sysinfo", path = "../sysinfo" }
