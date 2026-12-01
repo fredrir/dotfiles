@@ -332,6 +332,35 @@ fn tool_directives_stay() {
 }
 
 #[test]
+fn todo_comments_stay() {
+    for source in [
+        "// TODO: something to do\nlet x = 1;\n",
+        "//TODO\nlet x = 1;\n",
+        "//TODO do something\nlet x = 1;\n",
+        "// TODO do something\nlet x = 1;\n",
+        "// TODO(name) do something\nlet x = 1;\n",
+        "let x = 1; // TODO do something\n",
+        "/* TODO do something */\nlet x = 1;\n",
+    ] {
+        survives(source, Dialect::Rust);
+    }
+    survives("x = 1  # TODO do something\n", Dialect::Python);
+    survives("-- TODO do something\nlocal x = 1\n", Dialect::Lua);
+}
+
+#[test]
+fn todo_needs_to_be_an_uppercase_word() {
+    assert_eq!(
+        purged("// todo list rendering\nlet x = 1;\n", Dialect::Rust),
+        "let x = 1;\n"
+    );
+    assert_eq!(
+        purged("// TODOS live elsewhere\nlet x = 1;\n", Dialect::Rust),
+        "let x = 1;\n"
+    );
+}
+
+#[test]
 fn a_leading_licence_header_stays() {
     survives(
         "// SPDX-License-Identifier: MIT\nlet x = 1;\n",

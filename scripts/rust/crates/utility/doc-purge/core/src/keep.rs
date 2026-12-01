@@ -6,7 +6,7 @@
 //! opens the comment. Anywhere else it is prose and goes.
 
 use crate::lang::Dialect;
-use crate::scan::Comment;
+use crate::scan::{Comment, identifier_byte};
 
 const BOM: &[u8] = b"\xef\xbb\xbf";
 
@@ -46,6 +46,9 @@ const GLOBAL_OPENINGS: &[&str] = &[
     "$non-nls-",
 ];
 
+/// Matched at the body start as a whole word, case-sensitive and colon-free.
+const TASK_TAGS: &[&str] = &["TODO"];
+
 /// Matched anywhere in the body, any language: provenance notices that stay
 /// true wherever they sit.
 const GLOBAL_ANYWHERE: &[&str] = &[
@@ -82,18 +85,19 @@ pub fn kept(
     {
         return Some((Kept::Important, "/*!"));
     }
-    let body = String::from_utf8_lossy(&source[comment.body.clone()]).to_lowercase();
+    let raw = String::from_utf8_lossy(&source[comment.body.clone()]);
+    let body = raw.to_lowercase();
     if body.contains("@license") {
         return Some((Kept::License, "@license"));
     }
     if body.contains("@preserve") {
         return Some((Kept::Directive, "@preserve"));
     }
-    let opening = body
-        .trim_start()
-        .trim_start_matches(['*', '/'])
-        .trim_start();
+    let opening = opening_of(&body);
     if let Some(marker) = opening_marker(GLOBAL_OPENINGS, opening) {
+        return Some((Kept::Directive, marker));
+    }
+    if let Some(marker) = word_marker(TASK_TAGS, opening_of(&raw)) {
         return Some((Kept::Directive, marker));
     }
     if let Some(marker) = anywhere_marker(GLOBAL_ANYWHERE, &body) {
@@ -106,6 +110,20 @@ pub fn kept(
         return Some((Kept::License, marker));
     }
     None
+}
+
+fn opening_of(body: &str) -> &str {
+    body.trim_start()
+        .trim_start_matches(['*', '/'])
+        .trim_start()
+}
+
+/// The first marker in `table` that `body` starts with as a whole word.
+fn word_marker(table: &[&'static str], body: &str) -> Option<&'static str> {
+    table.iter().copied().find(|marker| {
+        body.strip_prefix(marker)
+            .is_some_and(|rest| !rest.bytes().next().is_some_and(identifier_byte))
+    })
 }
 
 /// The first marker in `table` that `body` starts with.
