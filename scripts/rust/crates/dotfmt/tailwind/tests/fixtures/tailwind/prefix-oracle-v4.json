@@ -1,0 +1,83 @@
+{
+  "provenance": {
+    "generator": "Tailwind CSS 4 official __unstable__loadDesignSystem/getClassOrder with prefix(tw), sorted with Prettier-plugin semantics (unknown null first stable, dedupe known, ellipsis last)",
+    "tailwindcss": "4.3.5",
+    "node": "v26.13.1",
+    "generated": "2026-12-01",
+    "license": "MIT (Tailwind CSS, Copyright Tailwind Labs Inc.)",
+    "source": "https://github.com/tailwindlabs/tailwindcss",
+    "stylesheet": "@import \"tailwindcss\" prefix(tw);\n@theme {\n  --color-brand-500: oklch(0.62 0.19 259);\n  --color-brand-600: oklch(0.55 0.19 259);\n  --spacing: 0.25rem;\n  --font-display: \"Inter\", sans-serif;\n  --radius-card: 1.25rem;\n  --breakpoint-3xl: 120rem;\n}\n@utility content-auto { content-visibility: auto; }\n@utility tab-* { tab-size: --value(integer); }\n@custom-variant dark (&:where(.dark, .dark *));\n"
+  },
+  "cases": [
+    {
+      "name": "prefix-1",
+      "input": "tw:p-4 tw:m-2 tw:flex",
+      "expected": "tw:m-2 tw:flex tw:p-4"
+    },
+    {
+      "name": "prefix-2",
+      "input": "tw:md:flex tw:hover:flex tw:flex tw:dark:flex",
+      "expected": "tw:flex tw:hover:flex tw:md:flex tw:dark:flex"
+    },
+    {
+      "name": "prefix-3",
+      "input": "tw:p-4 custom tw:flex flex prem tw:m-2",
+      "expected": "custom flex prem tw:m-2 tw:flex tw:p-4"
+    },
+    {
+      "name": "prefix-4",
+      "input": "hover:tw:flex -tw:mt-2 !tw:p-4 tw:flex",
+      "expected": "hover:tw:flex -tw:mt-2 !tw:p-4 tw:flex"
+    },
+    {
+      "name": "prefix-5",
+      "input": "tw:-mt-2 tw:!p-4 tw:p-4! tw:-inset-1/2",
+      "expected": "tw:-inset-1/2 tw:-mt-2 tw:!p-4 tw:p-4!"
+    },
+    {
+      "name": "prefix-6",
+      "input": "tw:bg-red-500/50 tw:text-sm/6 tw:shadow-sm/50 tw:shadow-sm",
+      "expected": "tw:bg-red-500/50 tw:text-sm/6 tw:shadow-sm/50 tw:shadow-sm"
+    },
+    {
+      "name": "prefix-7",
+      "input": "tw:w-[calc(100%-2rem)] tw:bg-[#fff] tw:text-[14px] tw:p-4",
+      "expected": "tw:w-[calc(100%-2rem)] tw:bg-[#fff] tw:p-4 tw:text-[14px]"
+    },
+    {
+      "name": "prefix-8",
+      "input": "tw:[&>svg]:size-4 tw:[@supports(display:grid)]:grid tw:flex",
+      "expected": "tw:flex tw:[&>svg]:size-4 tw:[@supports(display:grid)]:grid"
+    },
+    {
+      "name": "prefix-9",
+      "input": "tw:@container tw:@container-normal tw:@container/main",
+      "expected": "tw:@container/main tw:@container tw:@container-normal"
+    },
+    {
+      "name": "prefix-10",
+      "input": "tw:flex tw:flex tw:p-4 tw:p-4",
+      "expected": "tw:flex tw:p-4"
+    },
+    {
+      "name": "prefix-11",
+      "input": "p-4 flex bg-red-500",
+      "expected": "p-4 flex bg-red-500"
+    },
+    {
+      "name": "prefix-12",
+      "input": "tw:p-4 ... tw:flex …",
+      "expected": "tw:flex tw:p-4 ... …"
+    },
+    {
+      "name": "prefix-13",
+      "input": "tw:bg-brand-500 tw:bg-brand-600 tw:rounded-card tw:font-display tw:tab-4 tw:content-auto",
+      "expected": "tw:rounded-card tw:bg-brand-500 tw:bg-brand-600 tw:font-display tw:tab-4 tw:content-auto"
+    },
+    {
+      "name": "prefix-14",
+      "input": "tw:dark:bg-brand-500 tw:dark:flex tw:bg-brand-500",
+      "expected": "tw:bg-brand-500 tw:dark:flex tw:dark:bg-brand-500"
+    }
+  ]
+}

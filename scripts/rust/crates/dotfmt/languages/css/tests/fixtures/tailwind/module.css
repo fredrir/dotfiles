@@ -1,0 +1,19 @@
+/* Provenance: synthetic CSS-module fixture authored for dotfmt. Models the
+ * Tailwind v4 + CSS Modules @reference workflow documented by Tailwind CSS
+ * (MIT). The stylesheet it references lives next to this fixture.
+ */
+
+@reference "./v4-features.css";
+
+.card {
+  @apply p-4 m-2 flex items-center rounded-card bg-brand-500 text-white;
+}
+
+.card:hover {
+  @apply bg-brand-600;
+}
+
+/* A dashed-only CSS mixin must not be treated as a Tailwind candidate. */
+.legacy {
+  @apply --card-base;
+}

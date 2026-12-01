@@ -913,6 +913,72 @@ fn overlay_enabled_only_changes_when_explicit() {
 }
 
 #[test]
+fn overlay_enabled_without_a_dotfile_keeps_defaults_and_enables_javascript() {
+    let root = tempfile::tempdir().unwrap();
+    let effective = overlaid_resolver(
+        root.path(),
+        overlay(root.path(), json!({"javascript": {"enabled": true}})),
+    )
+    .for_directory(root.path())
+    .unwrap();
+    assert!(effective.languages[&Language::Javascript].enabled);
+    // The overlay must not suppress the shipped defaults for other languages.
+    assert!(effective.languages[&Language::Css].enabled);
+    assert!(effective.languages[&Language::TypeScript].enabled);
+    assert!(effective.languages[&Language::Json].enabled);
+}
+
+#[test]
+fn overlay_disabled_without_a_dotfile_overrides_a_default_language() {
+    let root = tempfile::tempdir().unwrap();
+    let effective = overlaid_resolver(
+        root.path(),
+        overlay(root.path(), json!({"typescript": {"enabled": false}})),
+    )
+    .for_directory(root.path())
+    .unwrap();
+    assert_eq!(
+        effective
+            .selection(&root.path().join("a.ts"), &[], None)
+            .unwrap(),
+        Selection::Disabled(Language::TypeScript)
+    );
+    assert!(effective.languages[&Language::Css].enabled);
+}
+
+#[test]
+fn explicit_dotfile_blocks_keep_the_legacy_subset_without_overlays() {
+    let root = tempfile::tempdir().unwrap();
+    config(root.path(), "json {}\n");
+    let effective = resolver(root.path()).for_directory(root.path()).unwrap();
+    assert!(effective.languages[&Language::Json].enabled);
+    // A dotfile with language blocks still opts out of the shipped defaults.
+    assert!(!effective.languages[&Language::TypeScript].enabled);
+    assert!(!effective.languages[&Language::Css].enabled);
+}
+
+#[test]
+fn overlay_enabled_and_included_languages_still_filter_the_default_set() {
+    let root = tempfile::tempdir().unwrap();
+    let effective = overlaid_resolver(
+        root.path(),
+        overlay(
+            root.path(),
+            json!({
+                "global": { "included_languages": ["js", "css"] },
+                "javascript": { "enabled": true },
+            }),
+        ),
+    )
+    .for_directory(root.path())
+    .unwrap();
+    assert_eq!(
+        enabled_languages(&effective),
+        [Language::Javascript, Language::Css]
+    );
+}
+
+#[test]
 fn overlay_converts_numbers_booleans_and_arrays_to_settings() {
     let root = tempfile::tempdir().unwrap();
     config(root.path(), "typescript {}\n");

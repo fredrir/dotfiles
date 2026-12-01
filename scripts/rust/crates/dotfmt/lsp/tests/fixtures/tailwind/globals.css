@@ -1,0 +1,30 @@
+/* Provenance: synthetic LSP fixture authored for dotfmt from the Tailwind CSS
+ * v4 editor setup and directive docs (MIT,
+ * https://tailwindcss.com/docs/editor-setup,
+ * https://tailwindcss.com/docs/functions-and-directives). Exercises the
+ * `tailwindcss` language id, auto-detection, explain/status and the sort-only
+ * command against a realistic entry stylesheet.
+ */
+
+@import "tailwindcss";
+@import "tailwindcss/theme.css" layer(theme) supports(display: flex) screen prefix(tw);
+@import "./missing-theme.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --color-brand-500: oklch(0.62 0.19 259);
+}
+
+@utility content-auto {
+  content-visibility: auto;
+}
+
+.card {
+  @apply p-4 m-2 flex items-center bg-brand-500 text-white;
+}
+
+.important {
+  @apply p-4 m-2 !important;
+}

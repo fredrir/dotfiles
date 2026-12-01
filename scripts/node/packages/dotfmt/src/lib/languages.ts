@@ -30,6 +30,7 @@ export const LANGUAGES: readonly string[] = [
   "scss",
   "skill",
   "svelte",
+  "tailwindcss",
   "tex",
   "toml",
   "typescript",
@@ -53,7 +54,7 @@ const LANGUAGE_IDS: Record<string, readonly string[]> = {
   yaml: ["yaml", "dockercompose"],
   typescript: ["typescript", "typescriptreact"],
   javascript: ["javascript", "javascriptreact"],
-  css: ["css", "scss", "sass", "less"],
+  css: ["css", "scss", "sass", "less", "tailwindcss"],
   html: ["html", "vue", "svelte", "astro"],
 };
 

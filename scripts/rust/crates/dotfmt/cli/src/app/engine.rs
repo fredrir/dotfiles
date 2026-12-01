@@ -13,14 +13,14 @@ use std::sync::Arc;
 const REPAIR: &str = "repair";
 
 fn export_fixes_trusted() -> bool {
-    dotfmt_tailwind::bridge::trusted()
-        && std::env::var_os("DOTFMT_TRUSTED").is_none_or(|value| value != "0" && value != "false")
+    std::env::var_os("DOTFMT_TRUSTED").is_none_or(|value| value != "0" && value != "false")
 }
 
 #[derive(Clone)]
 pub struct Engine {
     kind: Kind,
     repair: bool,
+    verbose: bool,
 }
 
 #[derive(Clone)]
@@ -62,10 +62,20 @@ pub enum Formatted {
 }
 
 impl Engine {
+    #[cfg(test)]
     pub fn new(
         language: Language,
         settings: &Settings,
         dialect: Option<&str>,
+    ) -> Result<Self, Diagnostic> {
+        Self::with_verbose(language, settings, dialect, false)
+    }
+
+    pub fn with_verbose(
+        language: Language,
+        settings: &Settings,
+        dialect: Option<&str>,
+        verbose: bool,
     ) -> Result<Self, Diagnostic> {
         let repair = match settings.get(REPAIR) {
             None => true,
@@ -131,7 +141,12 @@ impl Engine {
                 dotfmt_html::dialect::Dialect::Auto,
             ),
         };
-        Self { kind, repair }.with_dialect(dialect)
+        Self {
+            kind,
+            repair,
+            verbose,
+        }
+        .with_dialect(dialect)
     }
 
     pub fn with_dialect(mut self, dialect: Option<&str>) -> Result<Self, Diagnostic> {
@@ -532,42 +547,36 @@ impl Engine {
             return Ok(());
         }
         let root = path.parent().unwrap_or(Path::new("."));
-        let source_uses_tailwind = input.contains("@import \"tailwindcss\"")
+        let source_uses_tailwind = input.contains("@import \"tailwindcss")
+            || input.contains("@import 'tailwindcss")
             || input.contains("@tailwind")
             || input.contains("@theme")
-            || input.contains("@utility");
+            || input.contains("@utility")
+            || input.contains("@custom-variant")
+            || input.contains("@reference")
+            || input.contains("@plugin")
+            || input.contains("@config");
         let explicit_path = config.stylesheet.is_some() || config.config_file.is_some();
         if matches!(config.mode, dotfmt_tailwind::Mode::Auto)
             && !source_uses_tailwind
             && !explicit_path
-            && !dotfmt_tailwind::bridge::is_tailwind_project(root)
+            && !dotfmt_tailwind::project::is_tailwind_project(root)
         {
             return Ok(());
         }
-        let trusted = dotfmt_tailwind::bridge::trusted()
-            && std::env::var_os("DOTFMT_TRUSTED")
-                .is_none_or(|value| value != "0" && value != "false");
-        if !trusted {
-            let mut safe = config.clone();
-            safe.merge = false;
-            *sorter = Some(
-                dotfmt_tailwind::Sorter::new(Arc::new(dotfmt_tailwind::OrderTable::empty()), safe)
-                    .with_project_root(root),
-            );
-            return Ok(());
-        }
+
         if matches!(config.order, dotfmt_tailwind::OrderSource::Rust) {
             *sorter = Some(
-                dotfmt_tailwind::Sorter::new(
-                    Arc::new(dotfmt_tailwind::OrderTable::empty()),
+                dotfmt_tailwind::Sorter::native(
+                    Arc::new(dotfmt_tailwind::engine::NativeEngine::default_v4()),
                     config.clone(),
                 )
                 .with_project_root(root),
             );
             return Ok(());
         }
-        let classes = dotfmt_tailwind::extract::candidates(input);
-        match dotfmt_tailwind::bridge::project_order_for(
+
+        match dotfmt_tailwind::project::project_order_for(
             root,
             Some(path),
             config.stylesheet.as_deref(),
@@ -575,11 +584,13 @@ impl Engine {
             config.config_file.as_deref(),
             config.config_base.as_deref(),
             config.order,
-            &classes,
+            &[],
         ) {
             Ok(order) => {
-                for warning in &order.discovery.warnings {
-                    eprintln!("dotfmt: tailwind: {warning} for {}", path.display());
+                if self.verbose {
+                    for warning in &order.discovery.warnings {
+                        eprintln!("dotfmt: tailwind: {warning} for {}", path.display());
+                    }
                 }
                 let mut resolved = config.clone();
                 resolved.stylesheet = order.discovery.stylesheet.clone();
@@ -587,7 +598,7 @@ impl Engine {
                 resolved.config_file = order.discovery.config.clone();
                 resolved.config_base = None;
                 *sorter = Some(
-                    dotfmt_tailwind::Sorter::new(Arc::new(order.table), resolved)
+                    dotfmt_tailwind::Sorter::native(order.engine, resolved)
                         .with_project_root(order.discovery.package_root),
                 );
                 Ok(())
@@ -600,13 +611,15 @@ impl Engine {
                     )
                     .with_path(path));
                 }
-                eprintln!(
-                    "dotfmt: tailwind: {error}; using the Rust order for {}",
-                    path.display()
-                );
+                if self.verbose {
+                    eprintln!(
+                        "dotfmt: tailwind: {error}; using the built-in order for {}",
+                        path.display()
+                    );
+                }
                 *sorter = Some(
-                    dotfmt_tailwind::Sorter::new(
-                        Arc::new(dotfmt_tailwind::OrderTable::empty()),
+                    dotfmt_tailwind::Sorter::native(
+                        Arc::new(dotfmt_tailwind::engine::NativeEngine::default_v4()),
                         config.clone(),
                     )
                     .with_project_root(root),
@@ -743,9 +756,14 @@ pub(super) struct Engines {
     validated: HashMap<usize, (Arc<Effective>, Result<(), Diagnostic>)>,
     configured: HashMap<(usize, Language), Arc<Engine>>,
     overridden: HashMap<(usize, Language, String), Arc<Engine>>,
+    verbose: bool,
 }
 
 impl Engines {
+    pub fn set_verbose(&mut self, verbose: bool) {
+        self.verbose = verbose;
+    }
+
     pub fn validate(&mut self, config: &Arc<Effective>) -> Result<(), Diagnostic> {
         let id = Arc::as_ptr(config) as usize;
         self.validated
@@ -754,7 +772,12 @@ impl Engines {
                 let result = (|| {
                     for (&language, settings) in &config.languages {
                         if settings.enabled {
-                            let mut engine = Engine::new(language, &settings.settings, None)?;
+                            let mut engine = Engine::with_verbose(
+                                language,
+                                &settings.settings,
+                                None,
+                                self.verbose,
+                            )?;
                             if let Kind::Html(html, _) = &mut engine.kind {
                                 embedded_html(html, config)?;
                             }

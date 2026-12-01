@@ -17,6 +17,8 @@ fn language_aliases_and_default_stdin_paths_agree_with_detection() {
     assert_eq!(Language::parse("tsx"), Ok(Language::TypeScript));
     assert_eq!(Language::parse("jsx"), Ok(Language::Javascript));
     assert_eq!(Language::parse("scss"), Ok(Language::Css));
+    assert_eq!(Language::parse("tailwindcss"), Ok(Language::Css));
+    assert_eq!(Language::parse("tailwind"), Ok(Language::Css));
     assert_eq!(Language::parse("vue"), Ok(Language::Html));
     for language in Language::ALL {
         assert_eq!(Language::parse(language.name()), Ok(language));

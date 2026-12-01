@@ -1,0 +1,50 @@
+/* Provenance: synthetic Tailwind CSS v4 `@theme` option matrix authored for
+ * dotfmt from the Tailwind CSS theme docs (MIT,
+ * https://tailwindcss.com/docs/theme) and the v4 directive reference
+ * https://tailwindcss.com/docs/functions-and-directives#theme-directive.
+ * Covers every documented option and multi-option combinations. Option order
+ * and namespace values must be preserved verbatim.
+ */
+
+@theme inline reference {
+  --color-inline-reference: oklch(0.72 0.19 149.58);
+  --font-inline-reference: "Inter", sans-serif;
+}
+
+@theme static prefix(tw) {
+  --color-static-prefixed: oklch(0.62 0.19 259);
+  --breakpoint-3xl: 120rem;
+}
+
+@theme default {
+  --radius-default: 0.5rem;
+}
+
+@theme reference {
+  --font-reference: ui-monospace, monospace;
+}
+
+@theme prefix(tw) {
+  --spacing: 0.25rem;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --color-background: var(--background);
+}
+
+@theme {
+  --color-*: initial;
+  --color-brand-50: oklch(0.97 0.02 259);
+  --color-brand-500: oklch(0.62 0.19 259);
+  --color-brand-600: oklch(0.55 0.19 259);
+  --spacing: 0.25rem;
+  --text-display: 3rem;
+  --text-display--line-height: 1;
+  --breakpoint-3xl: 120rem;
+  --radius-card: 1.25rem;
+}
+
+.card {
+  @apply p-4 m-2 flex;
+}

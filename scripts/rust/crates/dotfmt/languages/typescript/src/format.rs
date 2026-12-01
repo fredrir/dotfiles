@@ -342,10 +342,8 @@ fn format_css_template(content: &str, config: &Config) -> Option<String> {
         width: config.width,
         indent: config.indent,
         final_newline: false,
-        tailwind: dotfmt_tailwind::Config {
-            mode: dotfmt_tailwind::Mode::Off,
-            ..Default::default()
-        },
+        tailwind: config.tailwind.clone(),
+        tailwind_sorter: config.tailwind_sorter.clone(),
         ..Default::default()
     };
     let formatted = dotfmt_css::format(
@@ -377,7 +375,7 @@ fn services(config: &Config) -> SessionServices {
             Arc::new(move |lists: Vec<String>| {
                 lists
                     .into_iter()
-                    .map(|list| sorter.sort_list(&list))
+                    .map(|list| sort_list(&sorter, &list))
                     .collect()
             }) as TailwindSorter
         })
@@ -390,6 +388,93 @@ fn services(config: &Config) -> SessionServices {
     }
 }
 
+fn sort_list(sorter: &dotfmt_tailwind::Sorter, list: &str) -> String {
+    if !sorter.config().preserve_whitespace {
+        return sorter.sort_list(list);
+    }
+    let spans = class_spans(list);
+    let Some(first) = spans.first() else {
+        return list.to_owned();
+    };
+    let last = spans.last().expect("spans is not empty");
+    let sorted = sorter.sort_list(&list[first.0..last.1]);
+    if sorted.is_empty() {
+        return String::new();
+    }
+    let sorted_spans = class_spans(&sorted);
+    if sorted_spans.is_empty() {
+        return String::new();
+    }
+    // Separators are positional, so duplicate removal cannot shift the
+    // remaining whitespace runs or make a second pass unstable.
+    let mut output = String::with_capacity(list.len());
+    output.push_str(&list[..first.0]);
+    for (index, (start, end)) in sorted_spans.iter().enumerate() {
+        if index > 0 {
+            let separator = spans
+                .get(index)
+                .map_or(" ", |span| &list[spans[index - 1].1..span.0]);
+            output.push_str(separator);
+        }
+        output.push_str(&sorted[*start..*end]);
+    }
+    output.push_str(&list[last.1..]);
+    output
+}
+
+/// Top-level class token ranges. Mirrors `dotfmt_tailwind::sorter::split_classes`
+/// so separator reconstruction agrees with the sorter's tokenizer.
+fn class_spans(value: &str) -> Vec<(usize, usize)> {
+    let mut spans = Vec::new();
+    let mut start = None;
+    let mut depth = 0usize;
+    let mut quote = None;
+    let mut escaped = false;
+    for (offset, character) in value.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if character == '\\' {
+            escaped = true;
+            start.get_or_insert(offset);
+            continue;
+        }
+        if let Some(current) = quote {
+            if character == current {
+                quote = None;
+            }
+            continue;
+        }
+        match character {
+            '\'' | '"' => {
+                start.get_or_insert(offset);
+                quote = Some(character);
+            }
+            '[' | '(' | '{' => {
+                start.get_or_insert(offset);
+                depth += 1;
+            }
+            ']' | ')' | '}' => {
+                start.get_or_insert(offset);
+                depth = depth.saturating_sub(1);
+            }
+            _ if character.is_whitespace() && depth == 0 => {
+                if let Some(start) = start.take() {
+                    spans.push((start, offset));
+                }
+            }
+            _ => {
+                start.get_or_insert(offset);
+            }
+        }
+    }
+    if let Some(start) = start {
+        spans.push((start, value.len()));
+    }
+    spans
+}
+
 fn source_type(config: &Config, path: &Path, dialect: Dialect) -> SourceType {
     let dialect = dialect.resolve(config.dialect, path);
     dialect.source_type_for_path(path)
@@ -397,4 +482,88 @@ fn source_type(config: &Config, path: &Path, dialect: Dialect) -> SourceType {
 
 fn internal(message: impl Into<String>) -> Diagnostic {
     Diagnostic::new(DiagnosticKind::Internal, message)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+    use std::sync::Arc;
+
+    use dotfmt_tailwind::{Config as TailwindConfig, Mode, OrderTable, Sorter};
+
+    use super::format;
+    use crate::config::Config;
+    use crate::dialect::Dialect;
+
+    fn table() -> OrderTable {
+        OrderTable::from_pairs([
+            ("m-4".to_owned(), Some(1)),
+            ("block".to_owned(), Some(2)),
+            ("flex".to_owned(), Some(5)),
+            ("p-4".to_owned(), Some(10)),
+            ("bg-red-500".to_owned(), Some(20)),
+        ])
+    }
+
+    fn tailwind(preserve_whitespace: bool) -> TailwindConfig {
+        TailwindConfig {
+            mode: Mode::On,
+            preserve_whitespace,
+            ..TailwindConfig::default()
+        }
+    }
+
+    fn config(preserve_whitespace: bool) -> Config {
+        let tailwind = tailwind(preserve_whitespace);
+        Config {
+            tailwind: tailwind.clone(),
+            tailwind_sorter: Some(Sorter::new(Arc::new(table()), tailwind)),
+            ..Config::default()
+        }
+    }
+
+    fn run(input: &str, config: &Config) -> String {
+        let output = format(Path::new("a.tsx"), input, config, Dialect::Tsx).unwrap();
+        assert_eq!(
+            format(Path::new("a.tsx"), &output, config, Dialect::Tsx).unwrap(),
+            output,
+            "formatting must settle after one pass"
+        );
+        output
+    }
+
+    #[test]
+    fn embedded_css_sorts_apply_with_the_configured_sorter() {
+        let config = config(false);
+        let output = run(
+            "const Button = styled.button`\n  @apply p-4 flex m-4;\n`;\n",
+            &config,
+        );
+        assert!(output.contains("@apply m-4 flex p-4;"), "{output}");
+    }
+
+    #[test]
+    fn curated_tailwind_functions_are_enabled_by_default() {
+        let config = config(false);
+        for function in ["clsx", "cn", "cva", "twMerge", "twJoin", "tv"] {
+            let output = run(
+                &format!("const value = {function}(\"p-4 flex m-4\");\n"),
+                &config,
+            );
+            assert!(output.contains("\"m-4 flex p-4\""), "{function}: {output}");
+        }
+    }
+
+    #[test]
+    fn preserve_whitespace_is_forwarded_to_tailwind_formatting() {
+        let input = "const A = () => <div className=\"  p-4 flex  \" />;\n";
+        let preserved = run(input, &config(true));
+        assert!(
+            preserved.contains("className=\"  flex p-4  \""),
+            "{preserved}"
+        );
+
+        let trimmed = run(input, &config(false));
+        assert!(trimmed.contains("className=\"flex p-4\""), "{trimmed}");
+    }
 }

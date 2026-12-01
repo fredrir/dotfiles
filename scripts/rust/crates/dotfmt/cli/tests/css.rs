@@ -49,3 +49,39 @@ fn formats_css_scss_and_tailwind_apply() {
     assert!(scss.contains("&:hover"), "{scss}");
     assert!(scss.contains("color: darken($brand, 10%);"), "{scss}");
 }
+
+#[test]
+fn tailwindcss_language_alias_forces_the_dialect_for_extension_paths() {
+    let root = tree_pairs(&[
+        ("dotfmt.dotfile", "css {}\n"),
+        (
+            "tailwind.scss",
+            "@import \"tailwindcss/theme.css\" layer(theme) supports(display: flex) screen prefix(tw);\n.card{color:red}\n",
+        ),
+    ]);
+    // The alias must survive the `.scss` extension and force the Tailwind
+    // shield; the plain SCSS dialect rejects this Tailwind import.
+    let output = dotfmt(root.path())
+        .args(["-l", "tailwindcss", "tailwind.scss"])
+        .run();
+    assert!(output.success(), "{output:?}");
+    let formatted = fs::read_to_string(root.path().join("tailwind.scss")).unwrap();
+    assert!(
+        formatted.contains(
+            "@import \"tailwindcss/theme.css\" layer(theme) supports(display: flex) screen prefix(tw);"
+        ),
+        "{formatted}"
+    );
+    assert!(formatted.contains(".card {"), "{formatted}");
+
+    fs::write(
+        root.path().join("tailwind.scss"),
+        "@import \"tailwindcss/theme.css\" layer(theme) supports(display: flex) screen prefix(tw);\n.card{color:red}\n",
+    )
+    .unwrap();
+    let plain = dotfmt(root.path())
+        .args(["-l", "css", "tailwind.scss"])
+        .run();
+    assert_eq!(plain.code(), Some(1), "{plain:?}");
+    assert!(plain.stderr.contains("syntax error"), "{plain:?}");
+}

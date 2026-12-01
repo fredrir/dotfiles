@@ -5,6 +5,7 @@ use dotfmt_core::diagnostic::{Diagnostic, DiagnosticKind};
 
 use crate::config::{Config, LineEndings};
 use crate::dialect::Dialect;
+use crate::tailwind::{ClassWhitespaceMarkers, sort_class_attributes};
 
 const MAX_TAILWIND_LAYOUT_PASSES: usize = 3;
 
@@ -36,12 +37,25 @@ pub fn format(
     let dialect = dialect.resolve(config.dialect, path);
     let format_markup = |source: &str| {
         let (protected, preserved) = protect(source, dialect, config);
+        let markers = config
+            .tailwind
+            .preserve_whitespace
+            .then(|| ClassWhitespaceMarkers::for_source(source))
+            .flatten();
+        let protected = match markers {
+            Some(markers) => Cow::Owned(markers.protect(&protected, &config.tailwind.attributes)),
+            None => protected,
+        };
         let output = markup_fmt::format_text(
             &protected,
             dialect.language(),
             &config.markup_options(),
             |code, hints| Ok(embedded(code, hints.ext, config)),
         )?;
+        let output = match markers {
+            Some(markers) => markers.restore(output, &config.tailwind.attributes),
+            None => output,
+        };
         Ok(restore(output, &preserved))
     };
     let mut prepared = Cow::Borrowed(text.as_str());
@@ -62,14 +76,14 @@ pub fn format(
         && let Some(sorter) = &config.tailwind_sorter
     {
         let sorted =
-            crate::tailwind::sort_class_attributes(&output, sorter, &config.tailwind.attributes);
+            sort_class_attributes(&output, sorter, &config.tailwind.attributes);
         if sorted != output {
             output = sorted;
             for _ in 0..MAX_TAILWIND_LAYOUT_PASSES {
                 let laid_out = format_markup(&output).map_err(|_| invalid_markup())?;
                 let mut laid_out = laid_out;
                 laid_out.truncate(laid_out.trim_end_matches('\n').len());
-                let sorted = crate::tailwind::sort_class_attributes(
+                let sorted = sort_class_attributes(
                     &laid_out,
                     sorter,
                     &config.tailwind.attributes,

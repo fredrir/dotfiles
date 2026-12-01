@@ -1,0 +1,22 @@
+<!-- Provenance: synthetic prefixed HTML fixture authored for dotfmt from the
+     Tailwind CSS prefix documentation (MIT,
+     https://tailwindcss.com/docs/functions-and-directives#import-instead-of-tailwindcss)
+     and the framework class contexts in ARCH.md. Formatting must use the
+     prefix(tw) project stylesheet. Framework expression syntax lives in the
+     `.vue`/`.svelte`/`.astro` fixtures because the HTML parser intentionally
+     stays plain HTML. -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <style type="text/tailwindcss">
+      .card {
+        @apply tw:p-4 tw:m-2 tw:flex;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="tw:p-4 tw:m-2 tw:flex">plain</div>
+    <div className="tw:p-4 tw:m-2 tw:flex">react</div>
+    <div class="tw:p-4 custom tw:flex unprefixed-legacy">mixed-unknown</div>
+  </body>
+</html>

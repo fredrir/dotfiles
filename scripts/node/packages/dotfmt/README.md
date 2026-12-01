@@ -126,7 +126,7 @@ The implemented import and local-variable categories are available interactively
 | ------------------------------ | -------------------------------------------------------------------------------------- |
 | `dotfmt.fixAll`                | Apply safe fixes and format the active file                                            |
 | `dotfmt.organizeImports`       | Organize imports and format                                                            |
-| `dotfmt.sortTailwind`          | Format, including Tailwind class order                                                 |
+| `dotfmt.sortTailwind`          | Sort Tailwind class lists and `@apply` only; never reformat the rest of the file         |
 | `dotfmt.restartServer`         | Restart the language server                                                            |
 | `dotfmt.showOutput`            | Show the dotfmt output channel                                                         |
 | `dotfmt.showStatus`            | Show the active file's resolved language, configuration, tsc state and server version   |
@@ -162,13 +162,32 @@ The unsuffixed `source.fixAll` and `source.organizeImports` kinds are deliberate
 
 ## Tailwind
 
-Tailwind class sorting is part of formatting when the applicable `dotfmt.dotfile` enables it; **dotfmt: Sort Tailwind Classes** runs the same formatter path. Tailwind order can come from the project stylesheet or the built-in order, as configured in `dotfmt.dotfile`.
+| Item | Behavior |
+| --- | --- |
+| Engine | Pure Rust; no Node, no network, no project JavaScript or `tailwind.config.js` execution |
+| Order | Project stylesheet (`@theme`, `@utility`, `@custom-variant`) when discovered, else built-in v4 order; `tailwind_order = rust` forces built-in |
+| Formatting | Sorts class attributes, configured functions and CSS `@apply` in CSS, HTML, Vue, Svelte, Astro, TypeScript/TSX and JavaScript/JSX |
+| Sort command | `dotfmt.sortTailwind` sends only class-list edits; it does not run the formatter or change layout |
+| Language mode | Activates for `onLanguage:tailwindcss`; honors the Tailwind IntelliSense language id without contributing a language or grammar |
+| Status | `dotfmt/explain` reports `dialect: tailwindcss` plus `tailwind.stylesheet`, `.version` and `.orderSource` (`project`, `builtin`, `fallback`) |
 
-In untrusted workspaces the server disables project JavaScript execution for Tailwind ordering, unsafe fixes and `tsc`; deterministic Rust Tailwind ordering still works.
+Tailwind IntelliSense owns the `tailwindcss` language id. To use the mode with `.css` files, keep IntelliSense's language association or add it yourself:
+
+```json
+{
+  "files.associations": { "*.css": "tailwindcss" },
+  "[tailwindcss]": {
+    "editor.defaultFormatter": "fredrir.dotfmt",
+    "editor.formatOnSave": true
+  }
+}
+```
+
+`dotfmt.format.css.dialect = "tailwindcss"` (or the CLI `-l tailwindcss`) forces the syntax when no filename association is available. Tailwind ordering has no trust gate and never executes project code; trust still controls unsafe fixes and `tsc`.
 
 ## Coverage
 
-dotfmt's built-in filenames plus languages for TypeScript, TSX, JavaScript, JSX, CSS, SCSS, Sass, Less, HTML, Vue, Svelte, Astro and the existing config/data languages. Files mapped only through an `include` rule need a matching `files.associations` entry.
+dotfmt's built-in filenames plus languages for TypeScript, TSX, JavaScript, JSX, CSS, SCSS, Sass, Less, HTML, Vue, Svelte, Astro, the Tailwind CSS language mode and the existing config/data languages. Files mapped only through an `include` rule need a matching `files.associations` entry.
 
 ## Build and install
 

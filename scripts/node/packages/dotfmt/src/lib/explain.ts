@@ -1,11 +1,21 @@
 import type * as vscode from "vscode";
 import type { Client } from "../client";
 
+export interface TailwindStatus {
+  stylesheet?: string;
+  config?: string;
+  version?: string;
+  orderSource?: string;
+  warnings?: string[];
+  error?: string;
+}
+
 export interface Explanation {
   language?: string;
   dialect?: string;
   skipped?: string;
   configs: string[];
+  tailwind?: TailwindStatus;
   error?: string;
 }
 

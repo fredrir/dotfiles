@@ -19,6 +19,15 @@ A stdio language server for the dotfmt VS Code extension and any LSP client.
 - `dotfmt.fixes.onSave` is applied through `willSaveWaitUntil`, before the file
   is written. Safe fixes also run on Format Document untrusted; unsafe/export
   categories require trust.
+- Tailwind: the `tailwindcss` (alias `tailwind`) editor language id maps to CSS
+  with a forced `tailwindcss` dialect and `stdin.css`. Explain/status read the
+  document and report the auto-detected dialect plus native
+  `stylesheet`, `version` and `orderSource` (`project`, `builtin`, `fallback`).
+  Discovery reuses the pure-Rust `dotfmt-tailwind` project API; file watchers
+  invalidate its native caches. No Node process is involved.
+- `dotfmt.sortTailwind` is sort-only: it rewrites class attributes, configured
+  function arguments and CSS `@apply` spans and returns minimal edits, without
+  formatting the rest of the document.
 - Commands: `dotfmt.fixAll`, `dotfmt.organizeImports`, `dotfmt.sortTailwind`,
   `dotfmt.explain`, `dotfmt/reloadConfig`; custom requests `dotfmt/explain`,
   `dotfmt/formatText` (paste, dialect-aware) and `dotfmt/languages` (enabled

@@ -1,10 +1,12 @@
 #![forbid(unsafe_code)]
 
-pub mod bridge;
+pub mod canonicalize;
 pub mod config;
+pub mod engine;
 pub mod extract;
 mod merge;
 pub mod order;
+pub mod project;
 pub mod sorter;
 
 pub use config::{Config, Mode, OrderSource};

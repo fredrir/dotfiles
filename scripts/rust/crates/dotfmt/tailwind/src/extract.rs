@@ -2,26 +2,94 @@ use std::collections::BTreeSet;
 
 use crate::sorter::split_classes;
 
+/// Upper bound for a single file's extracted candidate set.
+pub const MAX_CANDIDATES: usize = 8192;
+
 pub fn candidates(source: &str) -> Vec<String> {
     let mut found = BTreeSet::new();
     for text in quoted_text(source) {
-        for class in split_classes(&text) {
-            if plausible(class) {
-                found.insert(class.to_owned());
-            }
-        }
+        insert_quoted_text(&mut found, &text);
     }
     for class in apply_classes(source) {
-        if plausible(&class) {
-            found.insert(class);
-        }
+        insert_candidate(&mut found, &class);
     }
     for class in selector_classes(source) {
-        if plausible(class) {
-            found.insert(class.to_owned());
-        }
+        insert_candidate(&mut found, class);
     }
     found.into_iter().collect()
+}
+
+fn insert_quoted_text(found: &mut BTreeSet<String>, text: &str) {
+    if let Some(inner) = tilde_wrapped(text.trim()) {
+        for class in split_classes(inner) {
+            insert_candidate(found, class);
+        }
+        return;
+    }
+    for class in split_classes(text) {
+        insert_candidate(found, class);
+    }
+}
+
+fn insert_candidate(found: &mut BTreeSet<String>, raw: &str) {
+    let raw = raw.trim();
+    if let Some(inner) = tilde_wrapped(raw) {
+        for class in split_classes(inner) {
+            insert_candidate(found, class);
+        }
+        return;
+    }
+    let Some(class) = normalize_candidate(raw) else {
+        return;
+    };
+    if found.len() < MAX_CANDIDATES || found.contains(&class) {
+        found.insert(class);
+    }
+}
+
+fn tilde_wrapped(raw: &str) -> Option<&str> {
+    let rest = raw.strip_prefix('~')?.trim_start();
+    let quote = rest.chars().next()?;
+    if !matches!(quote, '\'' | '"') || rest.len() < 2 || !rest.ends_with(quote) {
+        return None;
+    }
+    Some(&rest[1..rest.len() - 1])
+}
+
+fn normalize_candidate(raw: &str) -> Option<String> {
+    let mut class = raw.trim();
+    if class.is_empty() {
+        return None;
+    }
+    if let Some(inner) = tilde_wrapped(class) {
+        class = inner.trim();
+    }
+    if class.is_empty()
+        || class.eq_ignore_ascii_case("!important")
+        || class.starts_with('~')
+        || class.starts_with("--")
+        || class.chars().all(|character| character == '-')
+        || class.contains('$')
+        || class.contains("@{")
+        || class.contains("#{")
+    {
+        return None;
+    }
+
+    let lower = class.to_ascii_lowercase();
+    if let Some(index) = lower.rfind("!important")
+        && index > 0
+        && class[..index]
+            .chars()
+            .next_back()
+            .is_none_or(|character| character.is_whitespace())
+    {
+        class = class[..index].trim_end();
+    }
+    if class.is_empty() || !plausible(class) {
+        return None;
+    }
+    Some(class.to_owned())
 }
 
 fn quoted_text(source: &str) -> Vec<String> {
@@ -94,7 +162,7 @@ fn quote_boundary(previous: Option<char>) -> bool {
         character.is_whitespace()
             || matches!(
                 character,
-                '=' | '(' | '[' | '{' | ',' | ':' | '!' | '&' | '|' | '?' | '>' | ';' | '+'
+                '=' | '(' | '[' | '{' | ',' | ':' | '!' | '&' | '|' | '?' | '>' | ';' | '+' | '~'
             )
     })
 }
@@ -517,6 +585,50 @@ const t = tw`bg-red-500 items-center`;
         assert!(!found.iter().any(|class| class.contains("://")));
         assert!(!found.iter().any(|class| class.contains('=')));
         assert!(found.contains(&"p-4".to_owned()));
+    }
+
+    #[test]
+    fn strips_important_and_tilde_wrappers() {
+        let found = candidates(
+            r#"<div className="p-4 !important !m-2" x='~"flex items-center"' y="~'block hidden'" />"#,
+        );
+        for class in ["p-4", "!m-2", "flex", "items-center", "block", "hidden"] {
+            assert!(found.contains(&class.to_owned()), "{class}: {found:?}");
+        }
+        assert!(
+            !found
+                .iter()
+                .any(|class| class.eq_ignore_ascii_case("!important"))
+        );
+        assert!(!found.iter().any(|class| class.contains('~')));
+    }
+
+    #[test]
+    fn skips_dashed_mixins_and_interpolation() {
+        let found = candidates(
+            r#"
+.a { @apply --mixin --another-mixin -mt-4 p-4 !important; }
+.b { color: theme(${color}); }
+.c { @apply @{prefix}-4 $dynamic flex; }
+"#,
+        );
+        assert!(found.contains(&"p-4".to_owned()));
+        assert!(found.contains(&"-mt-4".to_owned()));
+        assert!(found.contains(&"flex".to_owned()));
+        for class in ["--mixin", "--another-mixin", "@{prefix}-4", "$dynamic"] {
+            assert!(!found.contains(&class.to_owned()), "{class}: {found:?}");
+        }
+    }
+
+    #[test]
+    fn caps_candidate_count() {
+        let mut source = String::from("<div className=\"");
+        for index in 0..MAX_CANDIDATES + 50 {
+            source.push_str(&format!("p-{index} "));
+        }
+        source.push_str("\" />");
+        let found = candidates(&source);
+        assert!(found.len() <= MAX_CANDIDATES, "{}", found.len());
     }
 
     #[test]

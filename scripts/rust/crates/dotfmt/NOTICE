@@ -2,11 +2,23 @@ dotfmt
 Copyright (c) fredrir and contributors
 
 This product includes software developed by third parties. The following
-notice is retained for the Apache-2.0 licensed component:
+notices are retained for the Apache-2.0 component and the bundled Tailwind
+preset data/engine port:
 
 rustywind_core
 Copyright (c) Avencera and contributors
 Licensed under the Apache License, Version 2.0.
 https://github.com/avencera/rustywind
+
+Tailwind CSS preset data
+Copyright (c) Tailwind Labs, Inc.
+Licensed under the MIT License.
+https://github.com/tailwindlabs/tailwindcss
+
+Biome Tailwind engine and generated preset data
+Copyright (c) 2023-present Biome Developers and Contributors.
+Copyright (c) 2020-2023 Rome Tools is Rome Tools, Inc. and its affiliates.
+Licensed under MIT or Apache-2.0.
+https://github.com/biomejs/biome
 
 Other components and their licenses are listed in THIRD_PARTY_LICENSES.md.

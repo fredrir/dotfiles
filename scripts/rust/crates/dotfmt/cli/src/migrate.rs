@@ -132,18 +132,21 @@ fn render(config: &Map<String, Value>, warnings: &mut Vec<String>) -> String {
             warnings.push(format!("unsupported Prettier plugin: {plugin}"));
         }
     }
-    if let Some(functions) = config.get("tailwindFunctions").and_then(Value::as_array) {
-        let _ = functions;
-    }
     let trailing = match trailing {
         "none" => "none",
         "es5" => "es5",
         _ => "all",
     };
-    let tailwind_functions = string_list(config, "tailwindFunctions")
-        .unwrap_or_else(|| "cn, clsx, cva, twMerge".to_owned());
-    let tailwind_attributes =
-        string_list(config, "tailwindAttributes").unwrap_or_else(|| "class, className".to_owned());
+    let tailwind_functions = literal_list(config, "tailwindFunctions", warnings)
+        .unwrap_or_else(|| DEFAULT_TAILWIND_FUNCTIONS.to_owned());
+    let tailwind_attributes = literal_list(config, "tailwindAttributes", warnings)
+        .unwrap_or_else(|| DEFAULT_TAILWIND_ATTRIBUTES.to_owned());
+    let tailwind_stylesheet = string(config, "tailwindStylesheet");
+    let tailwind_config = string(config, "tailwindConfig");
+    let tailwind_detected = tailwind || tailwind_stylesheet.is_some() || tailwind_config.is_some();
+    let canonicalize = boolean(config, "tailwindCanonicalize");
+    let preserve_whitespace = boolean(config, "tailwindPreserveWhitespace");
+    let preserve_duplicates = boolean(config, "tailwindPreserveDuplicates");
 
     let mut output = String::new();
     output.push_str("# Migrated from Prettier. Review plugin-specific options.\n\n");
@@ -182,18 +185,28 @@ fn render(config: &Map<String, Value>, warnings: &mut Vec<String>) -> String {
     output.push_str(&format!("  bracket_spacing       = {bracket_spacing}\n"));
     output.push_str(&format!("  bracket_same_line     = {bracket_same_line}\n"));
     output.push_str(&format!("  sort_imports          = {organize}\n"));
-    output.push_str(&format!(
-        "  tailwind              = {}\n",
-        if tailwind { "auto" } else { "off" }
-    ));
-    output.push_str(&format!(
-        "  tailwind_functions    = \"{tailwind_functions}\"\n"
-    ));
-    output.push_str(&format!(
-        "  tailwind_attributes   = \"{tailwind_attributes}\"\n"
-    ));
+    push_tailwind_settings(
+        &mut output,
+        tailwind_detected,
+        Some(&tailwind_functions),
+        Some(&tailwind_attributes),
+        tailwind_stylesheet,
+        tailwind_config,
+        canonicalize,
+        Some(true),
+        preserve_whitespace,
+        preserve_duplicates,
+    );
     output.push_str("}\n\n");
     output.push_str("css {\n  enabled = true\n");
+    output.push_str(&format!(
+        "  dialect = {}\n",
+        if tailwind_detected {
+            "tailwindcss"
+        } else {
+            "auto"
+        }
+    ));
     output.push_str(&format!("  width = {width}\n  indent = {indent}\n"));
     output.push_str(&format!(
         "  indent_type = {}\n",
@@ -205,6 +218,18 @@ fn render(config: &Map<String, Value>, warnings: &mut Vec<String>) -> String {
         "  quotes = {}\n",
         if single { "single" } else { "double" }
     ));
+    push_tailwind_settings(
+        &mut output,
+        tailwind_detected,
+        None,
+        None,
+        tailwind_stylesheet,
+        tailwind_config,
+        canonicalize,
+        Some(true),
+        preserve_whitespace,
+        preserve_duplicates,
+    );
     output.push_str("}\n\n");
     output.push_str("html {\n  enabled = true\n");
     output.push_str(&format!("  width = {width}\n  indent = {indent}\n"));
@@ -218,6 +243,22 @@ fn render(config: &Map<String, Value>, warnings: &mut Vec<String>) -> String {
         "  quotes = {}\n",
         if single { "single" } else { "double" }
     ));
+    push_tailwind_settings(
+        &mut output,
+        tailwind_detected,
+        None,
+        if tailwind_detected {
+            Some(&tailwind_attributes)
+        } else {
+            None
+        },
+        tailwind_stylesheet,
+        tailwind_config,
+        canonicalize,
+        Some(true),
+        preserve_whitespace,
+        preserve_duplicates,
+    );
     output.push_str("}\n\n");
     output
         .push_str("# An explicit language block selects the legacy subset, so keep the shipped\n");
@@ -246,12 +287,192 @@ fn string<'a>(config: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
     config.get(key).and_then(Value::as_str)
 }
 
-fn string_list(config: &Map<String, Value>, key: &str) -> Option<String> {
-    config.get(key).and_then(Value::as_array).map(|values| {
-        values
-            .iter()
-            .filter_map(Value::as_str)
-            .collect::<Vec<_>>()
-            .join(", ")
-    })
+const DEFAULT_TAILWIND_FUNCTIONS: &str = "clsx, cn, cva, twMerge, twJoin, tv";
+const DEFAULT_TAILWIND_ATTRIBUTES: &str = "class, className";
+
+#[allow(clippy::too_many_arguments)]
+fn push_tailwind_settings(
+    output: &mut String,
+    detected: bool,
+    functions: Option<&str>,
+    attributes: Option<&str>,
+    stylesheet: Option<&str>,
+    config: Option<&str>,
+    canonicalize: Option<bool>,
+    apply: Option<bool>,
+    preserve_whitespace: Option<bool>,
+    preserve_duplicates: Option<bool>,
+) {
+    output.push_str(&format!(
+        "  tailwind              = {}\n",
+        if detected { "auto" } else { "off" }
+    ));
+    output.push_str("  tailwind_order        = auto\n");
+    output.push_str("  tailwind_dedupe       = true\n");
+    output.push_str("  tailwind_merge        = false\n");
+    if let Some(functions) = functions {
+        output.push_str(&format!(
+            "  tailwind_functions    = {}\n",
+            quoted(functions)
+        ));
+    }
+    if let Some(attributes) = attributes {
+        output.push_str(&format!(
+            "  tailwind_attributes   = {}\n",
+            quoted(attributes)
+        ));
+    }
+    if let Some(stylesheet) = stylesheet {
+        output.push_str(&format!(
+            "  tailwind_stylesheet   = {}\n",
+            quoted(stylesheet)
+        ));
+    }
+    if let Some(config) = config {
+        output.push_str(&format!("  tailwind_config       = {}\n", quoted(config)));
+    }
+    if let Some(value) = canonicalize {
+        output.push_str(&format!("  tailwind_canonicalize = {value}\n"));
+    }
+    if let Some(value) = apply {
+        output.push_str(&format!("  tailwind_apply        = {value}\n"));
+    }
+    if let Some(value) = preserve_whitespace {
+        output.push_str(&format!("  tailwind_preserve_whitespace = {value}\n"));
+    }
+    if let Some(value) = preserve_duplicates {
+        output.push_str(&format!("  tailwind_preserve_duplicates = {value}\n"));
+    }
+}
+
+fn literal_list(
+    config: &Map<String, Value>,
+    key: &str,
+    warnings: &mut Vec<String>,
+) -> Option<String> {
+    let values = config.get(key).and_then(Value::as_array)?;
+    let mut literals = Vec::new();
+    for value in values {
+        let Some(value) = value.as_str() else {
+            continue;
+        };
+        if is_regex(value) {
+            warnings.push(format!(
+                "{key} entry {value:?} looks like a regex; dotfmt matches literal names only and skips it"
+            ));
+            continue;
+        }
+        literals.push(value);
+    }
+    if literals.is_empty() {
+        None
+    } else {
+        Some(literals.join(", "))
+    }
+}
+
+fn is_regex(value: &str) -> bool {
+    let value = value.trim();
+    (value.len() > 1 && value.starts_with('/') && value.ends_with('/'))
+        || value.starts_with('^')
+        || value.ends_with('$')
+}
+
+fn quoted(value: &str) -> String {
+    format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn migrates_tailwind_plugin_settings_and_warns_about_regexes() {
+        let value = json!({
+            "plugins": ["prettier-plugin-tailwindcss"],
+            "tailwindStylesheet": "./src/app.css",
+            "tailwindConfig": "./tailwind.config.js",
+            "tailwindFunctions": ["cn", "/^tw-/"],
+            "tailwindAttributes": ["class", "^data-"],
+            "tailwindCanonicalize": true,
+            "tailwindPreserveWhitespace": true,
+            "tailwindPreserveDuplicates": true
+        });
+        let config = value.as_object().unwrap();
+        let mut warnings = Vec::new();
+        let output = render(config, &mut warnings);
+        for expected in [
+            "  dialect = tailwindcss",
+            "  tailwind              = auto",
+            "  tailwind_functions    = \"cn\"",
+            "  tailwind_stylesheet   = \"./src/app.css\"",
+            "  tailwind_config       = \"./tailwind.config.js\"",
+            "  tailwind_canonicalize = true",
+            "  tailwind_preserve_whitespace = true",
+            "  tailwind_preserve_duplicates = true",
+        ] {
+            assert!(output.contains(expected), "missing {expected}: {output}");
+        }
+        assert_eq!(warnings.len(), 2, "{warnings:?}");
+        assert!(warnings.iter().all(|warning| warning.contains("regex")));
+    }
+
+    #[test]
+    fn generated_config_parses_for_css_html_and_typescript() {
+        let value = json!({
+            "plugins": ["prettier-plugin-tailwindcss"],
+            "tailwindStylesheet": "./src/app.css",
+            "tailwindFunctions": ["cn"],
+            "tailwindAttributes": ["widget-class"],
+            "tailwindCanonicalize": true,
+            "tailwindPreserveWhitespace": true,
+            "tailwindPreserveDuplicates": true
+        });
+        let mut warnings = Vec::new();
+        let output = render(value.as_object().unwrap(), &mut warnings);
+        let directory = tempfile::tempdir().unwrap();
+        let config_path = directory.path().join("dotfmt.dotfile");
+        fs::write(&config_path, &output).unwrap();
+        let resolver =
+            dotfmt_core::config::Resolver::with_paths(directory.path().to_path_buf(), None);
+        let effective = resolver
+            .for_file(&directory.path().join("App.tsx"))
+            .expect("generated config parses");
+
+        let typescript = dotfmt_typescript::Config::from_settings(
+            effective.settings(dotfmt_core::language::Language::TypeScript),
+        )
+        .expect("typescript block is valid");
+        assert_eq!(typescript.tailwind.functions, vec!["cn".to_owned()]);
+        assert_eq!(
+            typescript.tailwind.stylesheet.as_deref(),
+            Some(std::path::Path::new("./src/app.css"))
+        );
+        assert!(typescript.tailwind.canonicalize);
+        assert!(typescript.tailwind.apply);
+        assert!(typescript.tailwind.preserve_whitespace);
+        assert!(typescript.tailwind.preserve_duplicates);
+
+        let css = dotfmt_css::Config::from_settings(
+            effective.settings(dotfmt_core::language::Language::Css),
+        )
+        .expect("css block is valid");
+        assert_eq!(css.dialect, dotfmt_css::Dialect::Tailwind);
+        assert_eq!(
+            css.tailwind.stylesheet.as_deref(),
+            Some(std::path::Path::new("./src/app.css"))
+        );
+        assert!(css.tailwind.canonicalize);
+
+        let html = dotfmt_html::Config::from_settings(
+            effective.settings(dotfmt_core::language::Language::Html),
+        )
+        .expect("html block is valid");
+        assert!(html.tailwind.canonicalize);
+        assert!(html.tailwind.apply);
+        assert!(html.tailwind.preserve_whitespace);
+        assert!(html.tailwind.preserve_duplicates);
+        assert_eq!(html.tailwind.attributes, vec!["widget-class".to_owned()]);
+    }
 }

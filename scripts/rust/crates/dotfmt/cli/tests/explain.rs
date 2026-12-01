@@ -71,6 +71,13 @@ fn explain_uses_extensionless_language_alias_dialects() {
         ("tsx", "Untitled-1", "language typescript\ndialect  tsx\n"),
         ("tsx", "a.ts", "language typescript\ndialect  ts\n"),
         ("scss", "Untitled-1", "language css\ndialect  scss\n"),
+        (
+            "tailwindcss",
+            "plain.css",
+            "language css\ndialect  tailwindcss\n",
+        ),
+        ("tailwind", "a.css", "language css\ndialect  tailwindcss\n"),
+        ("css", "plain.css", "language css\ndialect  css\n"),
     ] {
         assert!(
             explain(root.path(), &["-l", language, "--explain", path]).starts_with(expected),

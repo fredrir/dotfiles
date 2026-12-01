@@ -27,6 +27,7 @@ fn dialect_hint(value: &str) -> Option<&'static str> {
         "scss" => Some("scss"),
         "sass" => Some("sass"),
         "less" => Some("less"),
+        "tailwindcss" | "tailwind" => Some("tailwindcss"),
         _ => None,
     }
 }
@@ -113,5 +114,34 @@ fn language() -> impl TypedValueParser<Value = LanguageArg> {
 impl Completable for Cli {
     fn completions(&self) -> &Completions {
         &self.completions
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tailwind_aliases_select_css_with_a_tailwind_dialect() {
+        for alias in ["tailwindcss", "tailwind"] {
+            let parsed = LanguageArg::parse(alias).unwrap();
+            assert_eq!(parsed.language, Language::Css);
+            assert_eq!(parsed.dialect, Some("tailwindcss"));
+        }
+        assert_eq!(dialect_hint("css"), None);
+    }
+
+    #[test]
+    fn lang_flag_accepts_tailwind_aliases() {
+        use clap::Parser as _;
+
+        let cli = Cli::try_parse_from(["dotfmt", "--lang", "tailwindcss"]).unwrap();
+        assert_eq!(cli.languages.len(), 1);
+        assert_eq!(cli.languages[0].language, Language::Css);
+        assert_eq!(cli.languages[0].dialect, Some("tailwindcss"));
+
+        let cli = Cli::try_parse_from(["dotfmt", "--lang", "tailwind"]).unwrap();
+        assert_eq!(cli.languages[0].language, Language::Css);
+        assert_eq!(cli.languages[0].dialect, Some("tailwindcss"));
     }
 }

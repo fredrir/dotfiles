@@ -26,7 +26,7 @@ pub fn language_for(language_id: &str) -> Option<Language> {
         "toml" => Some(Language::Toml),
         "typescript" | "typescriptreact" => Some(Language::TypeScript),
         "javascript" | "javascriptreact" => Some(Language::Javascript),
-        "css" | "scss" | "sass" | "less" => Some(Language::Css),
+        "css" | "scss" | "sass" | "less" | "tailwindcss" | "tailwind" => Some(Language::Css),
         "html" | "vue" | "svelte" | "astro" => Some(Language::Html),
         _ => None,
     }
@@ -51,6 +51,7 @@ pub fn stdin_path(language_id: &str) -> Option<PathBuf> {
         "scss" => Path::new("stdin.scss"),
         "sass" => Path::new("stdin.sass"),
         "less" => Path::new("stdin.less"),
+        "tailwindcss" | "tailwind" => Path::new("stdin.css"),
         "jsonc" => Path::new("stdin.jsonc"),
         "jsonl" => Path::new("stdin.jsonl"),
         "vue" => Path::new("stdin.vue"),
@@ -68,6 +69,13 @@ pub fn is_typescript(path: &Path) -> bool {
     )
 }
 
+/// The CSS dialect an editor language id forces, if any. The
+/// `tailwindcss` language id comes from Tailwind IntelliSense's language mode;
+/// dotfmt does not contribute that language, it only honours it.
+pub fn dialect_hint(language_id: &str) -> Option<&'static str> {
+    matches!(language_id, "tailwindcss" | "tailwind").then_some("tailwindcss")
+}
+
 #[allow(clippy::collapsible_match)]
 pub fn format(
     session: &mut Session,
@@ -75,6 +83,18 @@ pub fn format(
     text: &str,
     languages: Vec<Language>,
     fixes: bool,
+) -> Result<String, Vec<Diagnostic>> {
+    format_with_dialect(session, path, text, languages, fixes, None)
+}
+
+#[allow(clippy::collapsible_match)]
+pub fn format_with_dialect(
+    session: &mut Session,
+    path: &Path,
+    text: &str,
+    languages: Vec<Language>,
+    fixes: bool,
+    dialect: Option<&str>,
 ) -> Result<String, Vec<Diagnostic>> {
     let request = Request {
         operation: Operation::Format {
@@ -87,7 +107,7 @@ pub fn format(
             fixes,
         },
         languages,
-        dialect: None,
+        dialect: dialect.map(str::to_owned),
         clean: false,
     };
     match session.run(request)? {
@@ -228,6 +248,8 @@ mod tests {
         assert_eq!(language_for("typescriptreact"), Some(Language::TypeScript));
         assert_eq!(language_for("svelte"), Some(Language::Html));
         assert_eq!(language_for("scss"), Some(Language::Css));
+        assert_eq!(language_for("tailwindcss"), Some(Language::Css));
+        assert_eq!(language_for("tailwind"), Some(Language::Css));
         assert_eq!(language_for("plaintext"), None);
     }
 
@@ -246,12 +268,18 @@ mod tests {
             buffer_path(&uri, "scss").as_deref(),
             Some(Path::new("stdin.scss"))
         );
+        assert_eq!(
+            buffer_path(&uri, "tailwindcss").as_deref(),
+            Some(Path::new("stdin.css"))
+        );
         for (language_id, expected) in [
             ("typescriptreact", "stdin.tsx"),
             ("javascriptreact", "stdin.jsx"),
             ("scss", "stdin.scss"),
             ("sass", "stdin.sass"),
             ("less", "stdin.less"),
+            ("tailwindcss", "stdin.css"),
+            ("tailwind", "stdin.css"),
             ("jsonc", "stdin.jsonc"),
         ] {
             assert_eq!(
@@ -262,5 +290,23 @@ mod tests {
         }
         assert_eq!(stdin_path("plaintext"), None);
         assert!(forced(Path::new("stdin.json"), &uri, "json").contains(&Language::Json));
+    }
+
+    #[test]
+    fn tailwindcss_language_id_forces_the_css_language() {
+        let untitled = Uri::from_str("untitled:tailwind").unwrap();
+        assert_eq!(dialect_hint("tailwindcss"), Some("tailwindcss"));
+        assert_eq!(dialect_hint("tailwind"), Some("tailwindcss"));
+        assert_eq!(dialect_hint("css"), None);
+        assert_eq!(
+            forced(Path::new("stdin.css"), &untitled, "tailwindcss"),
+            vec![Language::Css]
+        );
+
+        // A real .css file is already selected by its path; the language id
+        // supplies only the dialect hint, not a duplicate language entry.
+        let file = Uri::from_str("file:///tmp/globals.css").unwrap();
+        assert!(forced(Path::new("/tmp/globals.css"), &file, "tailwindcss").is_empty());
+        assert_eq!(dialect_hint("tailwindcss"), Some("tailwindcss"));
     }
 }

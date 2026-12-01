@@ -1,0 +1,36 @@
+/* Provenance: synthetic CLI fixture authored for dotfmt from the Tailwind CSS
+ * v4 import documentation (MIT,
+ * https://tailwindcss.com/docs/functions-and-directives#importing-styles).
+ * Exercises every valid @import option combination through editor mode.
+ */
+
+@import "tailwindcss";
+@import "tailwindcss" source(none);
+@import "tailwindcss" source("../src");
+@import "tailwindcss" theme(static);
+@import "tailwindcss" theme(inline);
+@import "tailwindcss" theme(reference);
+@import "tailwindcss" theme(default);
+@import "tailwindcss" prefix(tw);
+@import "tailwindcss" important;
+@import "tailwindcss" layer(theme);
+@import "tailwindcss" source(none) theme(static) prefix(tw) important layer(theme);
+@import "tailwindcss/theme.css" layer(theme) supports(display: flex) screen prefix(tw);
+@import "tailwindcss/utilities.css" source(none) theme(inline) prefix(tw) layer(utilities);
+@import "./local.css" layer(components) supports(selector(:has(*))) screen;
+@import url("https://fonts.example.invalid/css2?family=Inter:wght@400;700&display=swap");
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-brand-500: oklch(0.62 0.19 259);
+  --radius-card: 1.25rem;
+}
+
+@utility tab-* {
+  tab-size: --value(integer);
+}
+
+.card {
+  @apply p-4 m-2 flex items-center rounded-card bg-brand-500 text-white;
+}

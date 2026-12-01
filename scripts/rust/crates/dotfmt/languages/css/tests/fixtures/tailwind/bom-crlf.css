@@ -1,0 +1,10 @@
+﻿/* Provenance: synthetic byte-preservation fixture authored for dotfmt.
+ * This file starts with U+FEFF and every line ends in CRLF. Do not
+ * normalize it in scripts; tests read the bytes on purpose.
+ */
+@import "tailwindcss";
+@theme { --color-brand-500: oklch(0.62 0.19 259); }
+.card {
+  @apply p-4 /* keep */ m-2;
+  content: "→ ✓ 🚀";
+}

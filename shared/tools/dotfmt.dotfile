@@ -77,7 +77,7 @@ typescript {
 }
 
 css {
-  enabled  = false
+  enabled  = true
 }
 
 html {

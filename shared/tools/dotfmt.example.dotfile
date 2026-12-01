@@ -202,12 +202,18 @@ typescript {
   import_groups         = default
   type_aware            = true
   verify                = true
-  tailwind              = auto
-  tailwind_order        = auto
-  tailwind_dedupe       = true
-  tailwind_merge        = false
-  tailwind_functions    = "cn, clsx, cva, twMerge"
-  tailwind_attributes   = "class, className"
+  tailwind                     = auto
+  tailwind_order               = auto
+  tailwind_dedupe              = true
+  tailwind_merge               = false
+  tailwind_functions           = "clsx, cn, cva, twMerge, twJoin, tv"
+  tailwind_attributes          = "class, className"
+  tailwind_canonicalize        = false
+  tailwind_apply               = true
+  tailwind_preserve_whitespace = false
+  tailwind_preserve_duplicates = false
+  # tailwind_stylesheet = src/app.css
+  # tailwind_config     = tailwind.config.js
 
   included_files {}
   excluded_files {}
@@ -220,7 +226,8 @@ typescript {
 
 css {
   enabled                     = true
-  dialect                     = auto
+  dialect                     = auto # auto | css | tailwindcss | scss | sass | less
+  # dialect = tailwindcss # force Tailwind CSS syntax
   width                       = 80
   indent                      = 2
   indent_type                 = spaces
@@ -231,10 +238,16 @@ css {
   format_comments             = false
   align_comments              = true
   single_line_block_threshold = none
-  tailwind                    = auto
-  tailwind_order              = auto
-  tailwind_dedupe             = true
-  tailwind_merge              = false
+  tailwind                     = auto
+  tailwind_order               = auto
+  tailwind_dedupe              = true
+  tailwind_merge               = false
+  tailwind_canonicalize        = false
+  tailwind_apply               = true
+  tailwind_preserve_whitespace = false
+  tailwind_preserve_duplicates = false
+  # tailwind_stylesheet = src/app.css
+  # tailwind_config = tailwind.config.js
 
   included_files {}
   excluded_files {}
@@ -254,8 +267,15 @@ html {
   max_attrs_per_line        = none
   script_indent             = true
   style_indent              = true
-  tailwind                  = auto
-  tailwind_dedupe           = true
+  tailwind                     = auto
+  tailwind_order               = auto
+  tailwind_dedupe              = true
+  tailwind_merge               = false
+  tailwind_attributes          = "class, className"
+  tailwind_canonicalize        = false
+  tailwind_apply               = true
+  tailwind_preserve_whitespace = false
+  tailwind_preserve_duplicates = false
 
   included_files {}
   excluded_files {}

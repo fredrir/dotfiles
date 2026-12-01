@@ -6,7 +6,11 @@ import {
   tscState,
   type DoctorReport,
 } from "./lib/doctor";
-import { explain, type Explanation } from "./lib/explain";
+import {
+  explain,
+  type Explanation,
+  type TailwindStatus,
+} from "./lib/explain";
 import { CONFIG_NAME, SECTION, SELECTOR } from "./lib/languages";
 import { expandHome, tildify } from "./lib/paths";
 import { readSettings } from "./lib/settings";
@@ -90,7 +94,12 @@ export class Status implements vscode.Disposable {
     ]
       .filter(Boolean)
       .join(" ");
-    const tooltip = this.tooltip(document, configs, result.report);
+    const tooltip = this.tooltip(
+      document,
+      configs,
+      result.report,
+      result.value.tailwind,
+    );
     this.item.command = nearest
       ? {
           title: CONFIG_NAME,
@@ -108,7 +117,8 @@ export class Status implements vscode.Disposable {
   private tooltip(
     document: vscode.TextDocument,
     configs: string[],
-    report?: DoctorReport,
+    report: DoctorReport | undefined,
+    tailwind: TailwindStatus | undefined,
   ): string {
     const settings = readSettings(document.uri);
     const project = report
@@ -140,6 +150,25 @@ export class Status implements vscode.Disposable {
       `TypeScript SDK: ${
         settings.tsdk ? tildify(expandHome(settings.tsdk)) : "auto"
       }`,
+      ...(tailwind
+        ? [
+            `Tailwind: ${tailwind.orderSource ?? "builtin"}${
+              tailwind.version ? ` · ${tailwind.version}` : ""
+            }`,
+            ...(tailwind.stylesheet
+              ? [`stylesheet: ${tildify(tailwind.stylesheet)}`]
+              : tailwind.config
+                ? [`config: ${tildify(tailwind.config)}`]
+                : []),
+            ...(tailwind.error ? [`tailwind error: ${tailwind.error}`] : []),
+            ...(tailwind.warnings && tailwind.warnings.length > 0
+              ? [
+                  "tailwind warnings:",
+                  ...tailwind.warnings.map((warning) => `  ${warning}`),
+                ]
+              : []),
+          ]
+        : []),
     ];
     if (configs.length > 0) {
       lines.push(

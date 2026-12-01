@@ -1,0 +1,25 @@
+/* Provenance: synthetic prefixed `@apply` fixture authored for dotfmt from the
+ * Tailwind CSS prefix documentation (MIT,
+ * https://tailwindcss.com/docs/functions-and-directives#import-instead-of-tailwindcss).
+ * Formatting must use the prefix(tw) design system from `prefix-stylesheet.css`.
+ */
+
+.card {
+  @apply tw:p-4 tw:m-2 tw:flex;
+}
+
+.variants {
+  @apply tw:md:flex tw:hover:flex tw:flex tw:dark:flex;
+}
+
+.important {
+  @apply tw:-mt-2 tw:!p-4 tw:p-4! tw:-inset-1/2;
+}
+
+.mixed-unknown {
+  @apply tw:p-4 custom tw:flex unprefixed-legacy;
+}
+
+.dedupe {
+  @apply tw:flex tw:flex tw:p-4 tw:p-4;
+}

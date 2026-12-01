@@ -1,0 +1,67 @@
+/* Provenance: synthetic Tailwind CSS v3 conformance fixture authored for
+ * dotfmt from the v3 directive docs (Tailwind CSS MIT). Covers @tailwind,
+ * @layer, @screen, @variants, @responsive and v3 @apply forms.
+ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@config "./tailwind.config.js";
+
+@layer base {
+  html {
+    font-family: theme("fontFamily.sans");
+  }
+  body {
+    @apply bg-white text-slate-900 antialiased;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply px-4 py-2 font-bold text-white bg-blue-500 hover:bg-blue-700 focus:ring-2;
+  }
+  .btn-with-comment {
+    @apply p-4 /* keep */ m-2;
+  }
+  .btn-important {
+    @apply p-4 m-2 !important;
+  }
+  .btn-tilde {
+    @apply ~"p-4 m-2";
+  }
+  .btn-mixin {
+    @apply --btn-base;
+  }
+}
+
+@layer utilities {
+  .content-auto {
+    content-visibility: auto;
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+@screen md {
+  .container {
+    @apply px-8;
+  }
+}
+
+@variants hover, focus {
+  .btn-inverted {
+    @apply bg-white text-blue-500;
+  }
+}
+
+@responsive {
+  .stack {
+    @apply flex flex-col gap-2;
+  }
+}
+
+/* prettier-ignore */
+.legacy-ignored{@apply p-4   m-2;}

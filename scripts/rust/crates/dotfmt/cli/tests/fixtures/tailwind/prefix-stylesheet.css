@@ -1,0 +1,27 @@
+/* Provenance: synthetic prefixed Tailwind CSS v4 project stylesheet authored
+ * for dotfmt from the Tailwind CSS prefix documentation (MIT,
+ * https://tailwindcss.com/docs/functions-and-directives#import-instead-of-tailwindcss).
+ * The class prefix must flow from this stylesheet through project discovery
+ * into CSS `@apply`, HTML/JSX class attributes and framework class lists.
+ */
+
+@import "tailwindcss" prefix(tw);
+
+@theme {
+  --color-brand-500: oklch(0.62 0.19 259);
+  --color-brand-600: oklch(0.55 0.19 259);
+  --spacing: 0.25rem;
+  --font-display: "Inter", sans-serif;
+  --radius-card: 1.25rem;
+  --breakpoint-3xl: 120rem;
+}
+
+@utility content-auto {
+  content-visibility: auto;
+}
+
+@utility tab-* {
+  tab-size: --value(integer);
+}
+
+@custom-variant dark (&:where(.dark, .dark *));

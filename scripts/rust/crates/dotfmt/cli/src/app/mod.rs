@@ -58,6 +58,7 @@ pub struct Request {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Options {
     pub workers: Option<usize>,
+    pub verbose: bool,
 }
 
 pub struct Session {
@@ -76,9 +77,11 @@ impl Default for Session {
 
 impl Session {
     pub fn new(resolver: Resolver, options: Options) -> Self {
+        let mut engines = engine::Engines::default();
+        engines.set_verbose(options.verbose);
         Self {
             resolver,
-            engines: engine::Engines::default(),
+            engines,
             context: engine::DirectoryContext::default(),
             options,
             pool: OnceLock::new(),

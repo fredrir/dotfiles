@@ -59,6 +59,7 @@
     "onLanguage:scss",
     "onLanguage:skill",
     "onLanguage:svelte",
+    "onLanguage:tailwindcss",
     "onLanguage:tex",
     "onLanguage:toml",
     "onLanguage:typescript",
@@ -565,12 +566,14 @@
           "enum": [
             "auto",
             "css",
+            "tailwindcss",
+            "tailwind",
             "scss",
             "sass",
             "less"
           ],
           "scope": "resource",
-          "markdownDescription": "Stylesheet syntax; `auto` reads the extension, and `pcss` is accepted as an alias for `css`."
+          "markdownDescription": "Stylesheet syntax; `auto` reads the extension and strong Tailwind v4 markers. `tailwindcss` (alias `tailwind`) enables Tailwind CSS v4 syntax and reads the project content; `pcss` is accepted as an alias for `css`."
         },
         "dotfmt.format.css.indent": {
           "type": "integer",
@@ -746,7 +749,7 @@
             "auto"
           ],
           "scope": "resource",
-          "markdownDescription": "Tailwind class sorting: `auto` engages only when the file or project uses Tailwind. `true` and `false` are accepted aliases for `on` and `off`."
+          "markdownDescription": "Tailwind class sorting with the native Rust engine: `auto` engages when the file or project uses Tailwind. No Node, network or project JavaScript runs. `true` and `false` are accepted aliases for `on` and `off`."
         },
         "dotfmt.format.css.tailwind_order": {
           "type": "string",
@@ -757,31 +760,55 @@
             "rust"
           ],
           "scope": "resource",
-          "markdownDescription": "Where the class order comes from: the project's own Tailwind, the Rust pattern sorter, or `auto` (project when available, Rust otherwise)."
+          "markdownDescription": "Where class order comes from: the project stylesheet discovered by the native Rust engine, the built-in v4 order table, or `auto` (project when found, built-in otherwise). A v3 file uses the built-in v4 order with a warning because its JavaScript config is not executed."
         },
         "dotfmt.format.css.tailwind_dedupe": {
           "type": "boolean",
           "default": null,
           "scope": "resource",
-          "markdownDescription": "Remove duplicate classes from a class list."
+          "markdownDescription": "Remove duplicate known classes from a class list. Defaults to `true`; unknown classes keep their input order."
         },
         "dotfmt.format.css.tailwind_merge": {
           "type": "boolean",
           "default": null,
           "scope": "resource",
-          "markdownDescription": "Collapse conflicting utilities with `tailwind-merge`. Off by default because merging can change rendering."
+          "markdownDescription": "Collapse conflicting utilities with the built-in conservative Rust merge. Off by default because merging can change rendering."
         },
         "dotfmt.format.css.tailwind_stylesheet": {
           "type": "string",
           "default": null,
           "scope": "resource",
-          "markdownDescription": "Stylesheet that declares the Tailwind theme used for ordering."
+          "markdownDescription": "Explicit Tailwind v4 entry stylesheet (`@import \"tailwindcss\"`) whose `@theme`, `@utility` and `@custom-variant` rules define order. Unset discovers the project stylesheet."
         },
         "dotfmt.format.css.tailwind_config": {
           "type": "string",
           "default": null,
           "scope": "resource",
-          "markdownDescription": "Tailwind config file used for ordering."
+          "markdownDescription": "Explicit Tailwind v3 config file. JavaScript is never executed, so it is used only to detect v3 and warn; unset discovers the project config."
+        },
+        "dotfmt.format.css.tailwind_canonicalize": {
+          "type": "boolean",
+          "default": null,
+          "scope": "resource",
+          "markdownDescription": "Off by default. Rewrite class lists to canonical Tailwind form before sorting, for example `!p-4` to `p-4!` and short hex colors; only conservative rewrites are applied."
+        },
+        "dotfmt.format.css.tailwind_apply": {
+          "type": "boolean",
+          "default": null,
+          "scope": "resource",
+          "markdownDescription": "On by default. Sort `@apply` class lists; effective in CSS, while other languages accept the shared Tailwind setting."
+        },
+        "dotfmt.format.css.tailwind_preserve_whitespace": {
+          "type": "boolean",
+          "default": null,
+          "scope": "resource",
+          "markdownDescription": "Off by default. Keep the source whitespace between classes instead of collapsing it."
+        },
+        "dotfmt.format.css.tailwind_preserve_duplicates": {
+          "type": "boolean",
+          "default": null,
+          "scope": "resource",
+          "markdownDescription": "Off by default. Keep duplicate classes even when `tailwind_dedupe` is enabled."
         },
         "dotfmt.format.env.enabled": {
           "type": "boolean",
@@ -1058,7 +1085,7 @@
             "auto"
           ],
           "scope": "resource",
-          "markdownDescription": "Tailwind class sorting: `auto` engages only when the file or project uses Tailwind. `true` and `false` are accepted aliases for `on` and `off`."
+          "markdownDescription": "Tailwind class sorting with the native Rust engine: `auto` engages when the file or project uses Tailwind. No Node, network or project JavaScript runs. `true` and `false` are accepted aliases for `on` and `off`."
         },
         "dotfmt.format.html.tailwind_order": {
           "type": "string",
@@ -1069,7 +1096,7 @@
             "rust"
           ],
           "scope": "resource",
-          "markdownDescription": "Where the class order comes from: the project's own Tailwind, the Rust pattern sorter, or `auto` (project when available, Rust otherwise)."
+          "markdownDescription": "Where class order comes from: the project stylesheet discovered by the native Rust engine, the built-in v4 order table, or `auto` (project when found, built-in otherwise). A v3 file uses the built-in v4 order with a warning because its JavaScript config is not executed."
         },
         "dotfmt.format.html.tailwind_attributes": {
           "type": "array",
@@ -1078,31 +1105,55 @@
             "type": "string"
           },
           "scope": "resource",
-          "markdownDescription": "Attributes whose values hold class lists. Arrays are joined with commas."
+          "markdownDescription": "Attributes whose values hold class lists; built-in `class`, `className`, Vue `:class`/`v-bind:class`, Angular `[ngClass]`/`ngClass` and Svelte/Astro `class:list` are always handled. Array entries are joined with commas; regex patterns are not supported."
         },
         "dotfmt.format.html.tailwind_dedupe": {
           "type": "boolean",
           "default": null,
           "scope": "resource",
-          "markdownDescription": "Remove duplicate classes from a class list."
+          "markdownDescription": "Remove duplicate known classes from a class list. Defaults to `true`; unknown classes keep their input order."
         },
         "dotfmt.format.html.tailwind_merge": {
           "type": "boolean",
           "default": null,
           "scope": "resource",
-          "markdownDescription": "Collapse conflicting utilities with `tailwind-merge`. Off by default because merging can change rendering."
+          "markdownDescription": "Collapse conflicting utilities with the built-in conservative Rust merge. Off by default because merging can change rendering."
         },
         "dotfmt.format.html.tailwind_stylesheet": {
           "type": "string",
           "default": null,
           "scope": "resource",
-          "markdownDescription": "Stylesheet that declares the Tailwind theme used for ordering."
+          "markdownDescription": "Explicit Tailwind v4 entry stylesheet (`@import \"tailwindcss\"`) whose `@theme`, `@utility` and `@custom-variant` rules define order. Unset discovers the project stylesheet."
         },
         "dotfmt.format.html.tailwind_config": {
           "type": "string",
           "default": null,
           "scope": "resource",
-          "markdownDescription": "Tailwind config file used for ordering."
+          "markdownDescription": "Explicit Tailwind v3 config file. JavaScript is never executed, so it is used only to detect v3 and warn; unset discovers the project config."
+        },
+        "dotfmt.format.html.tailwind_canonicalize": {
+          "type": "boolean",
+          "default": null,
+          "scope": "resource",
+          "markdownDescription": "Off by default. Rewrite class lists to canonical Tailwind form before sorting, for example `!p-4` to `p-4!` and short hex colors; only conservative rewrites are applied."
+        },
+        "dotfmt.format.html.tailwind_apply": {
+          "type": "boolean",
+          "default": null,
+          "scope": "resource",
+          "markdownDescription": "On by default. Sort `@apply` class lists; effective in CSS, while other languages accept the shared Tailwind setting."
+        },
+        "dotfmt.format.html.tailwind_preserve_whitespace": {
+          "type": "boolean",
+          "default": null,
+          "scope": "resource",
+          "markdownDescription": "Off by default. Keep the source whitespace between classes instead of collapsing it."
+        },
+        "dotfmt.format.html.tailwind_preserve_duplicates": {
+          "type": "boolean",
+          "default": null,
+          "scope": "resource",
+          "markdownDescription": "Off by default. Keep duplicate classes even when `tailwind_dedupe` is enabled."
         },
         "dotfmt.format.ignore.enabled": {
           "type": "boolean",
@@ -1654,7 +1705,7 @@
             "auto"
           ],
           "scope": "resource",
-          "markdownDescription": "Tailwind class sorting: `auto` engages only when the file or project uses Tailwind. `true` and `false` are accepted aliases for `on` and `off`."
+          "markdownDescription": "Tailwind class sorting with the native Rust engine: `auto` engages when the file or project uses Tailwind. No Node, network or project JavaScript runs. `true` and `false` are accepted aliases for `on` and `off`."
         },
         "dotfmt.format.javascript.tailwind_order": {
           "type": "string",
@@ -1665,7 +1716,7 @@
             "rust"
           ],
           "scope": "resource",
-          "markdownDescription": "Where the class order comes from: the project's own Tailwind, the Rust pattern sorter, or `auto` (project when available, Rust otherwise)."
+          "markdownDescription": "Where class order comes from: the project stylesheet discovered by the native Rust engine, the built-in v4 order table, or `auto` (project when found, built-in otherwise). A v3 file uses the built-in v4 order with a warning because its JavaScript config is not executed."
         },
         "dotfmt.format.javascript.tailwind_functions": {
           "type": "array",
@@ -1674,7 +1725,7 @@
             "type": "string"
           },
           "scope": "resource",
-          "markdownDescription": "Functions whose arguments hold class lists. Arrays are joined with commas."
+          "markdownDescription": "Functions whose string arguments hold class lists. Defaults to `clsx`, `cn`, `cva`, `twMerge`, `twJoin` and `tv`; array entries are joined with commas. Regex patterns are not supported."
         },
         "dotfmt.format.javascript.tailwind_attributes": {
           "type": "array",
@@ -1683,31 +1734,31 @@
             "type": "string"
           },
           "scope": "resource",
-          "markdownDescription": "Attributes whose values hold class lists. Arrays are joined with commas."
+          "markdownDescription": "Attributes whose values hold class lists. Array entries are joined with commas; regex patterns are not supported."
         },
         "dotfmt.format.javascript.tailwind_dedupe": {
           "type": "boolean",
           "default": null,
           "scope": "resource",
-          "markdownDescription": "Remove duplicate classes from a class list."
+          "markdownDescription": "Remove duplicate known classes from a class list. Defaults to `true`; unknown classes keep their input order."
         },
         "dotfmt.format.javascript.tailwind_merge": {
           "type": "boolean",
           "default": null,
           "scope": "resource",
-          "markdownDescription": "Collapse conflicting utilities with `tailwind-merge`. Off by default because merging can change rendering."
+          "markdownDescription": "Collapse conflicting utilities with the built-in conservative Rust merge. Off by default because merging can change rendering."
         },
         "dotfmt.format.javascript.tailwind_stylesheet": {
           "type": "string",
           "default": null,
           "scope": "resource",
-          "markdownDescription": "Stylesheet that declares the Tailwind theme used for ordering."
+          "markdownDescription": "Explicit Tailwind v4 entry stylesheet (`@import \"tailwindcss\"`) whose `@theme`, `@utility` and `@custom-variant` rules define order. Unset discovers the project stylesheet."
         },
         "dotfmt.format.javascript.tailwind_config": {
           "type": "string",
           "default": null,
           "scope": "resource",
-          "markdownDescription": "Tailwind config file used for ordering."
+          "markdownDescription": "Explicit Tailwind v3 config file. JavaScript is never executed, so it is used only to detect v3 and warn; unset discovers the project config."
         },
         "dotfmt.format.javascript.fixes": {
           "type": "string",
@@ -1775,6 +1826,30 @@
           "default": null,
           "scope": "resource",
           "markdownDescription": "Fail when formatting would remove code compared with the input."
+        },
+        "dotfmt.format.javascript.tailwind_canonicalize": {
+          "type": "boolean",
+          "default": null,
+          "scope": "resource",
+          "markdownDescription": "Off by default. Rewrite class lists to canonical Tailwind form before sorting, for example `!p-4` to `p-4!` and short hex colors; only conservative rewrites are applied."
+        },
+        "dotfmt.format.javascript.tailwind_apply": {
+          "type": "boolean",
+          "default": null,
+          "scope": "resource",
+          "markdownDescription": "On by default. Sort `@apply` class lists; effective in CSS, while other languages accept the shared Tailwind setting."
+        },
+        "dotfmt.format.javascript.tailwind_preserve_whitespace": {
+          "type": "boolean",
+          "default": null,
+          "scope": "resource",
+          "markdownDescription": "Off by default. Keep the source whitespace between classes instead of collapsing it."
+        },
+        "dotfmt.format.javascript.tailwind_preserve_duplicates": {
+          "type": "boolean",
+          "default": null,
+          "scope": "resource",
+          "markdownDescription": "Off by default. Keep duplicate classes even when `tailwind_dedupe` is enabled."
         },
         "dotfmt.format.latex.enabled": {
           "type": "boolean",
@@ -2749,7 +2824,7 @@
             "auto"
           ],
           "scope": "resource",
-          "markdownDescription": "Tailwind class sorting: `auto` engages only when the file or project uses Tailwind. `true` and `false` are accepted aliases for `on` and `off`."
+          "markdownDescription": "Tailwind class sorting with the native Rust engine: `auto` engages when the file or project uses Tailwind. No Node, network or project JavaScript runs. `true` and `false` are accepted aliases for `on` and `off`."
         },
         "dotfmt.format.typescript.tailwind_order": {
           "type": "string",
@@ -2760,7 +2835,7 @@
             "rust"
           ],
           "scope": "resource",
-          "markdownDescription": "Where the class order comes from: the project's own Tailwind, the Rust pattern sorter, or `auto` (project when available, Rust otherwise)."
+          "markdownDescription": "Where class order comes from: the project stylesheet discovered by the native Rust engine, the built-in v4 order table, or `auto` (project when found, built-in otherwise). A v3 file uses the built-in v4 order with a warning because its JavaScript config is not executed."
         },
         "dotfmt.format.typescript.tailwind_functions": {
           "type": "array",
@@ -2769,7 +2844,7 @@
             "type": "string"
           },
           "scope": "resource",
-          "markdownDescription": "Functions whose arguments hold class lists. Arrays are joined with commas."
+          "markdownDescription": "Functions whose string arguments hold class lists. Defaults to `clsx`, `cn`, `cva`, `twMerge`, `twJoin` and `tv`; array entries are joined with commas. Regex patterns are not supported."
         },
         "dotfmt.format.typescript.tailwind_attributes": {
           "type": "array",
@@ -2778,31 +2853,31 @@
             "type": "string"
           },
           "scope": "resource",
-          "markdownDescription": "Attributes whose values hold class lists. Arrays are joined with commas."
+          "markdownDescription": "Attributes whose values hold class lists. Array entries are joined with commas; regex patterns are not supported."
         },
         "dotfmt.format.typescript.tailwind_dedupe": {
           "type": "boolean",
           "default": null,
           "scope": "resource",
-          "markdownDescription": "Remove duplicate classes from a class list."
+          "markdownDescription": "Remove duplicate known classes from a class list. Defaults to `true`; unknown classes keep their input order."
         },
         "dotfmt.format.typescript.tailwind_merge": {
           "type": "boolean",
           "default": null,
           "scope": "resource",
-          "markdownDescription": "Collapse conflicting utilities with `tailwind-merge`. Off by default because merging can change rendering."
+          "markdownDescription": "Collapse conflicting utilities with the built-in conservative Rust merge. Off by default because merging can change rendering."
         },
         "dotfmt.format.typescript.tailwind_stylesheet": {
           "type": "string",
           "default": null,
           "scope": "resource",
-          "markdownDescription": "Stylesheet that declares the Tailwind theme used for ordering."
+          "markdownDescription": "Explicit Tailwind v4 entry stylesheet (`@import \"tailwindcss\"`) whose `@theme`, `@utility` and `@custom-variant` rules define order. Unset discovers the project stylesheet."
         },
         "dotfmt.format.typescript.tailwind_config": {
           "type": "string",
           "default": null,
           "scope": "resource",
-          "markdownDescription": "Tailwind config file used for ordering."
+          "markdownDescription": "Explicit Tailwind v3 config file. JavaScript is never executed, so it is used only to detect v3 and warn; unset discovers the project config."
         },
         "dotfmt.format.typescript.fixes": {
           "type": "string",
@@ -2870,6 +2945,30 @@
           "default": null,
           "scope": "resource",
           "markdownDescription": "Fail when formatting would remove code compared with the input."
+        },
+        "dotfmt.format.typescript.tailwind_canonicalize": {
+          "type": "boolean",
+          "default": null,
+          "scope": "resource",
+          "markdownDescription": "Off by default. Rewrite class lists to canonical Tailwind form before sorting, for example `!p-4` to `p-4!` and short hex colors; only conservative rewrites are applied."
+        },
+        "dotfmt.format.typescript.tailwind_apply": {
+          "type": "boolean",
+          "default": null,
+          "scope": "resource",
+          "markdownDescription": "On by default. Sort `@apply` class lists; effective in CSS, while other languages accept the shared Tailwind setting."
+        },
+        "dotfmt.format.typescript.tailwind_preserve_whitespace": {
+          "type": "boolean",
+          "default": null,
+          "scope": "resource",
+          "markdownDescription": "Off by default. Keep the source whitespace between classes instead of collapsing it."
+        },
+        "dotfmt.format.typescript.tailwind_preserve_duplicates": {
+          "type": "boolean",
+          "default": null,
+          "scope": "resource",
+          "markdownDescription": "Off by default. Keep duplicate classes even when `tailwind_dedupe` is enabled."
         },
         "dotfmt.format.yaml.enabled": {
           "type": "boolean",

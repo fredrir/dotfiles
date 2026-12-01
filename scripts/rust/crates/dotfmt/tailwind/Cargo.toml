@@ -9,17 +9,23 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+biome_rowan.workspace = true
+biome_string_case.workspace = true
+biome_tailwind_parser.workspace = true
+biome_tailwind_syntax.workspace = true
+color.workspace = true
 dotfmt-core.workspace = true
+phf.workspace = true
+smallvec.workspace = true
 ignore.workspace = true
 rustywind_core.workspace = true
-serde.workspace = true
 serde_json.workspace = true
-sha2.workspace = true
 thiserror.workspace  = true
 
 [dev-dependencies]
 criterion.workspace = true
 proptest.workspace = true
+serde.workspace = true
 tempfile.workspace = true
 
 [[bench]]

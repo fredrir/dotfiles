@@ -324,6 +324,14 @@ fn final_newline_line_endings_and_dialect_are_parsed() {
     assert!(!parsed.final_newline);
     assert_eq!(parsed.line_endings, LineEndings::Windows);
     assert_eq!(parsed.dialect, Dialect::Scss);
+    assert_eq!(
+        config(&[("dialect", "tailwindcss")]).dialect,
+        Dialect::Tailwind
+    );
+    assert_eq!(
+        config(&[("dialect", "Tailwind")]).dialect,
+        Dialect::Tailwind
+    );
 
     let unix = config(&[("line_endings", "lf")]);
     assert_eq!(unix.line_endings, LineEndings::Unix);

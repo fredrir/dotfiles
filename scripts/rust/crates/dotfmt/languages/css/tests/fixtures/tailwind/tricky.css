@@ -1,0 +1,32 @@
+/* Provenance: synthetic preservation fixture authored for dotfmt. Exercises
+ * unicode identifiers/content, escapes, data URLs, nested comments, custom
+ * properties and Tailwind arbitrary values with spaces and delimiters.
+ */
+
+:root {
+  --brand: oklch(0.72 0.19 149.58);
+  --space: calc(0.25rem * 4);
+  --empty: "";
+  --semi: "a;b";
+}
+
+.unicode-クラス::after {
+  content: "→ ✓ 🚀 \201Cquote\201D";
+}
+
+.escaped\:name {
+  --utility: @apply p-4 m-2;
+  content: "@import \"tailwindcss\"; @theme { --color-nope: red; }";
+}
+
+.tricky {
+  @apply p-4 bg-[url('/a b.svg')] content-['{hello world}'] grid-cols-[repeat(2,minmax(0,1fr))];
+  background-image: url("data:image/svg+xml;charset=utf-8,<svg xmlns='http://www.w3.org/2000/svg'><text>%3B%7D%7B</text></svg>");
+}
+
+/* Nested comment markers: /* inner * / still one comment */
+.supports {
+  @supports (display: grid) and (not (display: inline-grid)) {
+    @apply p-4 m-2;
+  }
+}

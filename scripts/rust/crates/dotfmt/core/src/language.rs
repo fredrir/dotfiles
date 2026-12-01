@@ -77,7 +77,7 @@ impl Language {
             Self::Yaml => &["yaml", "yml"],
             Self::TypeScript => &["typescript", "ts", "tsx"],
             Self::Javascript => &["javascript", "js", "jsx"],
-            Self::Css => &["css", "scss", "sass", "less"],
+            Self::Css => &["css", "scss", "sass", "less", "tailwindcss", "tailwind"],
             Self::Html => &["html", "htm", "vue", "svelte", "astro"],
         }
     }

@@ -9,6 +9,7 @@ mod documents;
 mod edits;
 mod server;
 mod settings;
+mod tailwind;
 mod tsc;
 mod uri;
 mod workspace;

@@ -6,6 +6,7 @@ use malva::format_text;
 use crate::apply::{block_comment_end, sort_apply, string_end};
 use crate::config::{Config, LineEndings};
 use crate::dialect::Dialect;
+use crate::tailwind::{Shield, shield};
 
 const MAX_NESTING_DEPTH: usize = 32;
 
@@ -28,7 +29,17 @@ pub fn format(
         .with_location(line, Some(column)));
     }
     let text = input.replace("\r\n", "\n");
-    let dialect = dialect.resolve(config.dialect, path);
+    let configured_dialect = config.dialect;
+    let mut dialect = dialect.resolve(configured_dialect, path);
+    // Auto detection only applies when the user did not explicitly select CSS.
+    // An explicit `dialect = css` keeps Tailwind-looking files on the plain CSS
+    // path; `dialect = tailwindcss` forces the Tailwind path.
+    if configured_dialect == Dialect::Auto
+        && dialect == Dialect::Css
+        && let Some(detected) = Dialect::detect(&text)
+    {
+        dialect = detected;
+    }
     let nesting = nesting_violation(&text, dialect).or_else(|| {
         (dialect == Dialect::Sass)
             .then(|| sass_nesting_violation(&text))
@@ -41,20 +52,35 @@ pub fn format(
         )
         .with_location(line, Some(column)));
     }
-    let first = format_text(&text, dialect.syntax(), &config.malva_options())
-        .map_err(|error| syntax(&text, error))?;
+    let shielded = (dialect == Dialect::Tailwind).then(|| shield(&text));
+    let format_input = shielded.as_ref().map_or(text.as_str(), Shield::text);
+    let first = format_text(format_input, dialect.syntax(), &config.malva_options())
+        .map_err(|error| syntax(format_input, error))?;
     let mut output = if dialect == Dialect::Less || text.len() <= 64 * 1024 {
         let second = format_text(&first, dialect.syntax(), &config.malva_options());
-        second_pass(first, &text, second)?
+        second_pass(first, format_input, second)?
     } else {
         first
     };
-    if config.tailwind_enabled()
-        && let Some(sorter) = &config.tailwind_sorter
-    {
-        output = sort_apply(&output, sorter, dialect);
+    if let Some(shielded) = &shielded {
+        output = shielded.restore(&output, config);
     }
-    if format_text(&output, dialect.syntax(), &config.malva_options()).is_err() {
+    // Normalize `@apply` spacing/comments even when Tailwind sorting is off;
+    // the sorter only reorders when it is available and enabled.
+    output = sort_apply(
+        &output,
+        config.tailwind_sorter.as_ref(),
+        &config.tailwind,
+        config.tailwind_enabled() && config.tailwind.apply,
+        dialect,
+    );
+    let valid = if shielded.is_some() {
+        let validation = shield(&output);
+        format_text(validation.text(), dialect.syntax(), &config.malva_options()).is_ok()
+    } else {
+        format_text(&output, dialect.syntax(), &config.malva_options()).is_ok()
+    };
+    if !valid {
         return Err(Diagnostic::new(
             DiagnosticKind::Internal,
             "formatting would produce invalid CSS",
@@ -121,7 +147,11 @@ fn nesting_violation(text: &str, dialect: Dialect) -> Option<(usize, usize)> {
             cursor = block_comment_end(text, cursor)?;
             continue;
         }
-        if rest.starts_with("//") && dialect != Dialect::Css && parentheses == 0 && brackets == 0 {
+        if rest.starts_with("//")
+            && matches!(dialect, Dialect::Scss | Dialect::Sass | Dialect::Less)
+            && parentheses == 0
+            && brackets == 0
+        {
             cursor = text[cursor..]
                 .find('\n')
                 .map_or(text.len(), |offset| cursor + offset);

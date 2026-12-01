@@ -50,6 +50,7 @@ pub struct Effective {
     included_languages: BTreeSet<Language>,
     excluded_languages: BTreeSet<Language>,
     disabled: BTreeSet<Language>,
+    explicit_languages: BTreeSet<Language>,
     sources: Vec<PathBuf>,
     has_language_blocks: bool,
 }
@@ -85,6 +86,7 @@ impl Default for Effective {
             included_languages: BTreeSet::new(),
             excluded_languages: BTreeSet::new(),
             disabled: BTreeSet::new(),
+            explicit_languages: BTreeSet::new(),
             sources: Vec::new(),
             has_language_blocks: false,
         }
@@ -210,6 +212,7 @@ impl Effective {
         for (language, local) in layer.languages {
             let config = self.languages.entry(language).or_default();
             if let Some(enabled) = local.enabled {
+                self.explicit_languages.insert(language);
                 config.enabled = enabled;
                 if enabled {
                     self.disabled.remove(&language);
@@ -236,7 +239,9 @@ impl Effective {
             return;
         }
         for (&language, config) in &mut self.languages {
-            config.enabled = language != Language::Javascript;
+            if !self.explicit_languages.contains(&language) {
+                config.enabled = language != Language::Javascript;
+            }
         }
     }
 

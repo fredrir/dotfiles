@@ -1,0 +1,30 @@
+<!-- Provenance: synthetic CLI fixture authored for dotfmt. Exercises the
+     Tailwind CSS "Tailwind CSS Language Mode" style block documented by
+     Tailwind IntelliSense (MIT,
+     https://tailwindcss.com/docs/editor-setup#tailwind-css-language-mode) plus
+     class attributes from ARCH.md. -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <style type="text/tailwindcss">
+      @import "tailwindcss";
+      @theme inline {
+        --font-sans: var(--font-sans);
+        --color-background: var(--background);
+      }
+      .card {
+        @apply p-4 m-2 flex items-center;
+      }
+      .tricky {
+        @apply p-4 m-2 content-[';'];
+      }
+    </style>
+  </head>
+  <body>
+    <div class="p-4 m-2 flex items-center">plain</div>
+    <div className="p-4 m-2 flex items-center">react</div>
+    <div :class="{ 'p-4 m-2 flex': active }">vue</div>
+    <!-- prettier-ignore -->
+    <div class="p-4   m-2 flex">ignored</div>
+  </body>
+</html>

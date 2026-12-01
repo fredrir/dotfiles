@@ -43,7 +43,7 @@ fn help_completions_and_metadata_describe_the_unified_cli() {
     assert!(output.stdout.contains("\"--lang\""));
     assert!(
         output.stdout.contains(
-            "\"choices\":[\"bibtex\",\"biblatex\",\"bib\",\"conf\",\"dotenv\",\"env\",\"gitignore\",\"ignore\",\"ini\",\"json\",\"tex\",\"latex\",\"lua\",\"md\",\"markdown\",\"plist\",\"toml\",\"yml\",\"yaml\",\"ts\",\"tsx\",\"typescript\",\"js\",\"jsx\",\"javascript\",\"scss\",\"sass\",\"less\",\"css\",\"htm\",\"vue\",\"svelte\",\"astro\",\"html\"]"
+            "\"choices\":[\"bibtex\",\"biblatex\",\"bib\",\"conf\",\"dotenv\",\"env\",\"gitignore\",\"ignore\",\"ini\",\"json\",\"tex\",\"latex\",\"lua\",\"md\",\"markdown\",\"plist\",\"toml\",\"yml\",\"yaml\",\"ts\",\"tsx\",\"typescript\",\"js\",\"jsx\",\"javascript\",\"scss\",\"sass\",\"less\",\"tailwindcss\",\"tailwind\",\"css\",\"htm\",\"vue\",\"svelte\",\"astro\",\"html\"]"
         ),
         "{output:?}"
     );

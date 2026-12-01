@@ -1,0 +1,205 @@
+{
+  "$schema": "Generated data; see provenance. Do not edit expected values by hand.",
+  "provenance": {
+    "generator": "prettier-plugin-tailwindcss 0.8.1 createSorter().sortClassAttributes",
+    "tailwindcss": "4.3.4",
+    "generatedAt": "2026-12-01T18:04:29.454Z",
+    "command": "node /tmp/generate-parity.mjs (development only; not run by tests)",
+    "license": "prettier-plugin-tailwindcss MIT; Tailwind CSS MIT. Generated ordering data is redistributed under the dotfiles repository license.",
+    "customStylesheet": "tailwind/tests/fixtures/parity-theme.css",
+    "note": "Runtime conformance tests must not invoke Node. Regenerate only when the pinned plugin/Tailwind versions change."
+  },
+  "default": {
+    "options": {},
+    "cases": [
+      {
+        "name": "basics",
+        "input": "p-4 m-2 flex block",
+        "expected": "m-2 block flex p-4"
+      },
+      {
+        "name": "variants",
+        "input": "hover:bg-red-500 focus:ring-2 active:scale-95 sm:p-2 md:p-4 lg:p-6 dark:bg-black",
+        "expected": "hover:bg-red-500 focus:ring-2 active:scale-95 sm:p-2 md:p-4 lg:p-6 dark:bg-black"
+      },
+      {
+        "name": "arbitrary",
+        "input": "w-[calc(100%-2rem)] bg-[#fff] text-[13px] grid-cols-[repeat(2,minmax(0,1fr))] p-4",
+        "expected": "w-[calc(100%-2rem)] grid-cols-[repeat(2,minmax(0,1fr))] bg-[#fff] p-4 text-[13px]"
+      },
+      {
+        "name": "important-v4",
+        "input": "!p-4 m-2 p-4 hover:!p-4",
+        "expected": "m-2 !p-4 p-4 hover:!p-4"
+      },
+      {
+        "name": "unknown",
+        "input": "custom p-4 zzz flex",
+        "expected": "custom zzz flex p-4"
+      },
+      {
+        "name": "dedupe",
+        "input": "p-4 p-4 m-2 p-4 custom custom",
+        "expected": "custom custom m-2 p-4"
+      },
+      {
+        "name": "typography",
+        "input": "text-sm text-lg font-bold font-medium leading-6 tracking-tight",
+        "expected": "text-lg text-sm leading-6 font-bold font-medium tracking-tight"
+      },
+      {
+        "name": "borders",
+        "input": "bg-red-500 bg-blue-500 border border-2 rounded rounded-lg shadow shadow-md",
+        "expected": "rounded rounded-lg border border-2 bg-blue-500 bg-red-500 shadow shadow-md"
+      },
+      {
+        "name": "transforms",
+        "input": "translate-x-1 scale-95 rotate-45 transition transition-colors duration-200 ease-in-out",
+        "expected": "translate-x-1 scale-95 rotate-45 transition transition-colors duration-200 ease-in-out"
+      },
+      {
+        "name": "arbitrary-tricky",
+        "input": "content-['hello world'] bg-[url('/a b.svg')] [mask-type:luminance] supports-[display:grid]:grid",
+        "expected": "content-['hello world'] bg-[url('/a b.svg')] [mask-type:luminance] supports-[display:grid]:grid"
+      },
+      {
+        "name": "state-variants",
+        "input": "group-hover:opacity-100 peer-focus:ring-2 aria-expanded:rotate-90 data-[state=open]:bg-red-500",
+        "expected": "group-hover:opacity-100 peer-focus:ring-2 aria-expanded:rotate-90 data-[state=open]:bg-red-500"
+      },
+      {
+        "name": "ellipsis",
+        "input": "p-4 p-2 p-1 ... custom …",
+        "expected": "custom p-1 p-2 p-4 ... …"
+      },
+      {
+        "name": "flex",
+        "input": "flex flex-col items-center justify-between gap-2 gap-x-4",
+        "expected": "flex flex-col items-center justify-between gap-2 gap-x-4"
+      },
+      {
+        "name": "spacing",
+        "input": "mt-2 mr-2 mb-2 ml-2 space-y-4 divide-y",
+        "expected": "mt-2 mr-2 mb-2 ml-2 space-y-4 divide-y"
+      },
+      {
+        "name": "important-variant",
+        "input": "hover:!p-4 hover:p-4 focus:p-4",
+        "expected": "hover:!p-4 hover:p-4 focus:p-4"
+      },
+      {
+        "name": "arbitrary-var",
+        "input": "p-[calc(1rem+2px)] m-[--my-space] text-[color:var(--brand)]",
+        "expected": "m-[--my-space] p-[calc(1rem+2px)] text-[color:var(--brand)]"
+      },
+      {
+        "name": "variant-order",
+        "input": "dark:md:hover:bg-red-500 md:dark:hover:bg-red-500 hover:dark:bg-red-500",
+        "expected": "hover:dark:bg-red-500 dark:md:hover:bg-red-500 md:dark:hover:bg-red-500"
+      },
+      {
+        "name": "numeric",
+        "input": "p-0 p-px p-0.5 p-1 p-2 p-4 p-8 p-96",
+        "expected": "p-0 p-0.5 p-1 p-2 p-4 p-8 p-96 p-px"
+      }
+    ]
+  },
+  "custom": {
+    "options": {},
+    "stylesheet": "parity-theme.css",
+    "cases": [
+      {
+        "name": "theme-colors",
+        "input": "bg-brand-500 text-brand-600 border-brand-600",
+        "expected": "border-brand-600 bg-brand-500 text-brand-600"
+      },
+      {
+        "name": "theme-scale",
+        "input": "p-4 p-8 gap-2 font-display text-display rounded-card shadow-card",
+        "expected": "gap-2 rounded-card p-4 p-8 font-display text-display shadow-card"
+      },
+      {
+        "name": "theme-utilities",
+        "input": "tab-4 content-auto marker-brand-500",
+        "expected": "tab-4 marker-brand-500 content-auto"
+      },
+      {
+        "name": "theme-variants",
+        "input": "hover:bg-brand-500 focus:text-brand-600 dark:bg-brand-600 3xl:p-8",
+        "expected": "hover:bg-brand-500 focus:text-brand-600 3xl:p-8 dark:bg-brand-600"
+      },
+      {
+        "name": "theme-mixed",
+        "input": "rounded-card bg-brand-500 p-4 font-display tab-4 text-brand-600 content-auto 3xl:flex dark:bg-brand-600",
+        "expected": "rounded-card bg-brand-500 p-4 font-display tab-4 text-brand-600 content-auto 3xl:flex dark:bg-brand-600"
+      },
+      {
+        "name": "theme-unknown",
+        "input": "custom-widget bg-brand-500 p-4",
+        "expected": "custom-widget bg-brand-500 p-4"
+      }
+    ]
+  },
+  "options": [
+    {
+      "name": "preserve_duplicates",
+      "options": {
+        "preserveDuplicates": true
+      },
+      "cases": [
+        {
+          "name": "duplicates",
+          "input": "p-4 p-4 m-2 custom custom",
+          "expected": "custom custom m-2 p-4 p-4"
+        },
+        {
+          "name": "unknown-duplicates",
+          "input": "zzz zzz p-4 flex flex",
+          "expected": "zzz zzz flex flex p-4"
+        }
+      ]
+    },
+    {
+      "name": "preserve_whitespace",
+      "options": {
+        "preserveWhitespace": true
+      },
+      "cases": [
+        {
+          "name": "spaces",
+          "input": "p-4   m-2\tflex",
+          "expected": "m-2   flex\tp-4"
+        },
+        {
+          "name": "edges",
+          "input": "  p-4 m-2  ",
+          "expected": "  m-2 p-4  "
+        },
+        {
+          "name": "newline",
+          "input": "p-4\n m-2",
+          "expected": "m-2\n p-4"
+        }
+      ]
+    },
+    {
+      "name": "preserve_whitespace_and_duplicates",
+      "options": {
+        "preserveWhitespace": true,
+        "preserveDuplicates": true
+      },
+      "cases": [
+        {
+          "name": "spaces",
+          "input": "p-4   m-2\tflex",
+          "expected": "m-2   flex\tp-4"
+        },
+        {
+          "name": "duplicates",
+          "input": "p-4 p-4 m-2 custom custom",
+          "expected": "custom custom m-2 p-4 p-4"
+        }
+      ]
+    }
+  ]
+}

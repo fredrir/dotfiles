@@ -1,0 +1,36 @@
+/* Provenance: synthetic Tailwind v4 parity theme authored for dotfmt. Used
+ * only at development time to generate parity_v4.json with
+ * prettier-plugin-tailwindcss 0.8.1 + Tailwind CSS 4.3.4. Tailwind CSS is
+ * MIT licensed. Runtime tests never load or execute this file with Node.
+ */
+
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: oklch(0.97 0.02 259);
+  --color-brand-500: oklch(0.62 0.19 259);
+  --color-brand-600: oklch(0.55 0.19 259);
+  --spacing: 0.25rem;
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --text-display: 3rem;
+  --text-display--line-height: 1;
+  --breakpoint-3xl: 120rem;
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.08);
+}
+
+@utility content-auto {
+  content-visibility: auto;
+}
+
+@utility tab-* {
+  tab-size: --value(integer);
+}
+
+@utility marker-* {
+  &::marker {
+    color: --value(--color-*);
+  }
+}
+
+@custom-variant dark (&:where(.dark, .dark *));

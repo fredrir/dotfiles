@@ -9,6 +9,7 @@ use dotfmt::render::{self, Mode};
 use dotfmt_core::config::Resolver;
 use dotfmt_core::diagnostic::{Diagnostic, DiagnosticKind};
 use dotfmt_core::language::Language;
+use dotfmt_css::dialect::Dialect;
 use workstation::Style;
 
 use crate::args::Cli;
@@ -32,6 +33,12 @@ pub fn run(mut cli: Cli) -> Result<ExitCode, String> {
     }
     if cli.add || cli.sync {
         return crate::placement::run(&cli);
+    }
+    // `-l tailwindcss` is an explicit dialect request even when the target has
+    // a `.css` extension. Other language aliases keep their historical
+    // extension-based behavior (for example `-l tsx a.ts` stays `ts`).
+    if cli.dialect.is_none() && dialect_hint == Some("tailwindcss") {
+        cli.dialect = Some("tailwindcss".to_owned());
     }
     if let Some(path) = &cli.explain {
         return explain(&cli, path, &languages, dialect_hint);
@@ -140,6 +147,7 @@ pub fn run(mut cli: Cli) -> Result<ExitCode, String> {
             .ok()
             .and_then(|value| value.parse().ok())
             .filter(|workers| *workers > 0),
+        verbose: cli.verbose,
     };
     let editor_input = match &operation {
         Operation::Format {
@@ -307,7 +315,15 @@ fn explain(
         Selection::Excluded => rows.push(("skipped", "excluded".to_owned())),
         Selection::Unmapped => rows.push(("skipped", "unmapped".to_owned())),
     }
-    if let Some(dialect) = explanation.dialect {
+    let dialect = if cli.dialect.is_none()
+        && explanation.selection == Selection::Language(Language::Css)
+        && matches!(explanation.dialect, None | Some("css"))
+    {
+        detected_tailwind(path).or(explanation.dialect)
+    } else {
+        explanation.dialect
+    };
+    if let Some(dialect) = dialect {
         rows.push(("dialect", dialect.to_owned()));
     }
     for source in &explanation.sources {
@@ -321,6 +337,13 @@ fn explain(
         .write_all(output.as_bytes())
         .map_err(|error| format!("stdout: {error}"))?;
     Ok(ExitCode::SUCCESS)
+}
+
+fn detected_tailwind(path: &Path) -> Option<&'static str> {
+    let text = std::fs::read_to_string(path).ok()?;
+    Dialect::detect(&text)
+        .filter(|dialect| *dialect == Dialect::Tailwind)
+        .map(Dialect::name)
 }
 
 fn unexpected(outcome: &Result<Outcome, Vec<Diagnostic>>) -> Vec<&Diagnostic> {
@@ -639,5 +662,30 @@ fn inspection_entry(
                 "changed": inspection.changed,
             })
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tailwind_markers_are_detected_for_explain() {
+        let directory = tempfile::tempdir().unwrap();
+        let css = directory.path().join("app.css");
+        std::fs::write(&css, "@import \"tailwindcss\";\n").unwrap();
+        assert_eq!(detected_tailwind(&css), Some("tailwindcss"));
+
+        let plain = directory.path().join("plain.css");
+        std::fs::write(&plain, ".a { color: red; }\n").unwrap();
+        assert_eq!(detected_tailwind(&plain), None);
+
+        let unrelated = directory.path().join("notes.txt");
+        std::fs::write(&unrelated, "@import \"tailwindcss\";\n").unwrap();
+        assert_eq!(detected_tailwind(&unrelated), Some("tailwindcss"));
+        assert_eq!(
+            detected_tailwind(&directory.path().join("missing.css")),
+            None
+        );
     }
 }

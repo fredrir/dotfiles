@@ -1,0 +1,30 @@
+/* Provenance: synthetic CLI conformance entry stylesheet authored for dotfmt
+ * from the Tailwind CSS v4 import/directive docs (MIT,
+ * https://tailwindcss.com/docs/functions-and-directives). The missing import,
+ * plugin and JS config are intentional: they must produce verbose-only
+ * warnings, never a hard error.
+ */
+
+@import "tailwindcss";
+@import "tailwindcss/theme.css" layer(theme) supports(display: flex) screen prefix(tw);
+@import "./missing-theme.css";
+@plugin "@tailwindcss/typography";
+@config "./tailwind.config.js";
+@reference "./theme.css";
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --color-background: var(--background);
+}
+
+@utility content-auto {
+  content-visibility: auto;
+}
+
+.card {
+  @apply p-4 /* keep */ m-2 flex items-center;
+}
+
+.important {
+  @apply p-4 m-2 !important;
+}

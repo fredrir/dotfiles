@@ -1,4 +1,3 @@
-
 use std::path::Path;
 
 use dotfmt_css::{Config, Dialect, format};

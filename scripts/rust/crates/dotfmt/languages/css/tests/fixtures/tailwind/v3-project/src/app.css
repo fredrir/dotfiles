@@ -1,0 +1,14 @@
+/* Provenance: synthetic Tailwind v3 entry stylesheet authored for dotfmt. */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .card {
+    @apply p-4 m-2 flex items-center;
+  }
+  .button {
+    @apply px-4 py-2 font-bold text-white bg-brand-500 hover:bg-brand-600 md:px-6;
+  }
+}

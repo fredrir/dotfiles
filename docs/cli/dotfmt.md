@@ -13,6 +13,8 @@ dotfmt .
 dotfmt --check .
 dotfmt -l json,markdown,yaml .
 dotfmt -l lua --dialect luau script.luau
+dotfmt -l css --dialect tailwindcss app.css
+dotfmt -l tailwindcss app.css
 dotfmt -l latex,bib .
 dotfmt -l latex --dialect context main.tex
 dotfmt -l ini ~/.gitconfig
@@ -38,7 +40,7 @@ Editor mode uses the filename for language detection and local configuration, re
 dotfmt = { command = "dotfmt", args = { "-e", "$FILENAME" } }
 ```
 
-`--explain` prints what editor mode would do with a filename, one `key value` row per line, without reading the file. `language` and `dialect` name the engine; `skipped` is `unmapped`, `excluded` or `disabled`; each applied `config` follows, outermost first. A `.json` file reports dialect `auto`, since comments decide between JSON and JSONC. `--lang` and `--dialect` apply as in editor mode, and configuration errors fail the same way.
+`--explain` prints what editor mode would do with a filename, one `key value` row per line, without formatting it. `language` and `dialect` name the engine; `skipped` is `unmapped`, `excluded` or `disabled`; each applied `config` follows, outermost first. A `.json` file reports dialect `auto`, since comments decide between JSON and JSONC. For CSS it reads the file to report auto-detected `tailwindcss`. `--lang` and `--dialect` apply as in editor mode, and configuration errors fail the same way.
 
 ```text
 language ini
@@ -200,13 +202,73 @@ Formatting applies fixes too when `dotfmt.dotfile` enables them. All options def
 | `remove_impure_locals` | `false` | Remove unused locals with side-effecting initializers (unsafe, opt-in) |
 | `remove_unused_parameters` | `false` | Diagnose-only; no safe parameter-removal fix exists |
 
-`fixes = safe` implies `remove_unused_imports`, `convert_type_only_imports` and `organize_imports`; `fixes = unsafe` adds `remove_unused_locals`. It never implies `remove_unused_exports`, which changes public API and must be set explicitly. Unused locals with side-effecting initializers are retained under `fixes = unsafe` unless `remove_impure_locals = true`; pure locals still follow `fixes = unsafe`. `remove_unused_parameters` is diagnose-only because there is no safe parameter-removal fix. A `true` option applies even with `fixes = off`. Selected fixes run before the final format, at most 3 passes, and reformatting is idempotent. Fixes apply to full-document formatting and `willSaveWaitUntil` only; range, ranges and on-type formatting never apply fixes, and `--check` reports layout differences only. Safe fixes run in untrusted workspaces; destructive/export/type-aware categories and project JavaScript require trust.
+`fixes = safe` implies `remove_unused_imports`, `convert_type_only_imports` and `organize_imports`; `fixes = unsafe` adds `remove_unused_locals`. It never implies `remove_unused_exports`, which changes public API and must be set explicitly. Unused locals with side-effecting initializers are retained under `fixes = unsafe` unless `remove_impure_locals = true`; pure locals still follow `fixes = unsafe`. `remove_unused_parameters` is diagnose-only because there is no safe parameter-removal fix. A `true` option applies even with `fixes = off`. Selected fixes run before the final format, at most 3 passes, and reformatting is idempotent. Fixes apply to full-document formatting and `willSaveWaitUntil` only; range, ranges and on-type formatting never apply fixes, and `--check` reports layout differences only. Safe fixes run in untrusted workspaces; destructive/export/type-aware categories require trust.
 
 `type_aware = true` (default) runs the project's `tsc --noEmit --pretty false --locale en --project <tsconfig>` once per reachable project config, expands TypeScript project references, and keeps only errors. The cache fingerprints path aliases, linked workspace packages and referenced sources; TS6305/TS6310 become one actionable build hint instead of published errors. Unused-only codes 6133, 6138, 6192, 6196, 6198, 6199, 6205, 7027 and 7028 are filtered, so unused code is never an editor error; `--diagnose` reports it instead. `remove_unused_exports = true` lets formatting remove project-wide unused exports; `--diagnose` reports them without removing anything. Type information never blocks formatting.
 
 `tsc` discovery: `DOTFMT_TSC`, an explicit `dotfmt.typescript.tsdk`, the project's `node_modules/typescript/lib/tsc.js` under Node, `node_modules/.bin/tsc`, `@typescript/native-preview`/`tsgo`, then `tsc` on `PATH`. The resolved compiler and version are logged once per project; failures clear stale diagnostics, and three consecutive failures or timeouts back off until the compiler or configuration changes.
 
-Tailwind sorting supports TSX `className`/`class`, `cn`/`clsx`/`cva`/`twMerge`, template literals, CSS `@apply`, and HTML/markup class attributes. `tailwind = auto` engages only when the file or project uses Tailwind; `tailwind_order = project` requires the project's own Tailwind and fails with a configuration diagnostic if it cannot be resolved. The project bridge runs the official `prettier-plugin-tailwindcss` sorter through Node, caches complete per-theme candidate sets under `${XDG_CACHE_HOME:-~/.cache}/dotfmt/tailwind`, invalidates them with a dependency digest, and falls back to the Rust pattern sorter for `auto`/`rust`. `tailwind_merge` is opt-in because collapsing conflicting utilities can change rendering.
+### Tailwind CSS
+
+Tailwind is the `tailwindcss` dialect of CSS (alias `tailwind`), not a separate language: `dotfmt -l css --dialect tailwindcss app.css` and `dotfmt -l tailwindcss app.css` select the same engine. CSS is formatted normally while class lists in TypeScript/JSX, HTML/markup, embedded CSS and `@apply` are sorted.
+
+| Area | Behavior |
+| --- | --- |
+| Engine | Native Rust port/adaptation of Biome's Tailwind v4 engine. No Node, network or project-code execution in the formatting path. |
+| Detection | `dialect = auto` reads strong v4 markers in the file: `@import "tailwindcss"`, `@tailwind`, `@theme`, `@utility`, `@custom-variant`, `@source`, `@plugin`, `@config`, `@reference`, `@variant`, and `@apply` followed by a utility. Markers inside comments and strings are ignored; a dashed-only `@apply --mixin` stays CSS. |
+| v4 CSS-first | Reads `@theme` (including prefix/theme options), `@utility` (static, functional and negative), `@custom-variant`, `@apply` and `@reference`. `@source`, `@plugin` and `@config` are parsed only to locate files or warn. |
+| v3 fallback | A v3 `@tailwind` stylesheet or `tailwind_config` uses the built-in v4 order with a warning. The config's JavaScript is never executed, so v3-only custom theme/classes may be unknown. |
+| Warnings | Missing or ambiguous stylesheets, unresolved imports and JS-only `@plugin`/`@config` are warnings; `auto` keeps formatting. `--verbose` prints them. Only `tailwind_order = project` turns missing project order into a configuration diagnostic. |
+| Merge | `tailwind_merge = false`; the opt-in Rust merge only collapses same-variant, same-family known classes. |
+| Dedupe and preserve | `tailwind_dedupe = true` removes duplicate known classes; unknown classes keep their order. `tailwind_preserve_duplicates`, `tailwind_preserve_whitespace` and `tailwind_canonicalize` change that behavior only when enabled. |
+| `@apply` | `tailwind_apply = true` sorts `@apply` class lists while formatting CSS. |
+| Attributes and functions | HTML handles `class`, `className`, Vue `:class`/`v-bind:class`, Angular `[ngClass]`/`ngClass`, Svelte/Astro `class:list` and configured `tailwind_attributes`. TypeScript/JavaScript handle `className`/`class`, configured attributes and `tailwind_functions` (default `clsx`, `cn`, `cva`, `twMerge`, `twJoin`, `tv`). Dynamic expressions and interpolations are left alone. |
+| Limits | No JS `@plugin` execution and no `tailwind.config.js` evaluation, so theme extensions or classes created only by JavaScript are unknown. `tailwind_functions` and `tailwind_attributes` match literal names; regex patterns are not supported. Unknown/custom classes keep their input order when project order is unavailable. |
+
+| Order source | Behavior |
+| --- | --- |
+| `auto` | Use the discovered project stylesheet order; otherwise use the built-in v4 order. With only the built-in order and unknown classes, keep the list in input order instead of hoisting unknown classes. |
+| `project` | Require discovered project order; a missing stylesheet/config is a configuration diagnostic. |
+| `rust` | Built-in v4 order only; unknown classes sort first, matching official Tailwind behavior. |
+
+| `tailwind_canonicalize = true` rewrite | Example |
+| --- | --- |
+| Legacy important | `!p-4` → `p-4!` |
+| Shortenable arbitrary hex color | `bg-[#ffffff]` → `bg-[#fff]` |
+| Arbitrary spacing on known spacing roots | `mt-[16px]` → `mt-4`, `p-[0.25rem]` → `p-1` |
+| Unsupported, custom, ambiguous or off-scale forms | Left byte-for-byte unchanged |
+
+| Tailwind setting | Default | Applies to | Effect |
+| --- | --- | --- | --- |
+| `dialect` | `auto` | CSS | `auto` detects Tailwind v4 from the file; `tailwindcss`/`tailwind` force it. |
+| `tailwind` | `auto` | CSS, HTML, TS, JS | `auto` sorts when the file or project uses Tailwind; `off` disables sorting. |
+| `tailwind_order` | `auto` | CSS, HTML, TS, JS | `auto`, `project` or `rust`; see the order table. |
+| `tailwind_stylesheet` | unset | CSS, HTML, TS, JS | Explicit v4 entry stylesheet; unset discovers it from imports, package metadata and conventional paths. |
+| `tailwind_config` | unset | CSS, HTML, TS, JS | Explicit v3 config; never executed, so only version detection and warnings use it. |
+| `tailwind_functions` | `clsx`, `cn`, `cva`, `twMerge`, `twJoin`, `tv` | TS, JS | Functions whose string arguments hold class lists. |
+| `tailwind_attributes` | `class`, `className` | HTML, TS, JS | Attributes whose values hold class lists. |
+| `tailwind_dedupe` | `true` | CSS, HTML, TS, JS | Remove duplicate known classes. |
+| `tailwind_merge` | `false` | CSS, HTML, TS, JS | Opt-in conservative conflict merging. |
+| `tailwind_canonicalize` | `false` | CSS, HTML, TS, JS | Opt-in canonical rewrites before sorting; see the canonicalize table. |
+| `tailwind_apply` | `true` | CSS, HTML, TS, JS | Sort `@apply` class lists; effective in CSS. |
+| `tailwind_preserve_whitespace` | `false` | CSS, HTML, TS, JS | Keep source whitespace between classes. |
+| `tailwind_preserve_duplicates` | `false` | CSS, HTML, TS, JS | Keep duplicates even with `tailwind_dedupe = true`. |
+
+```text
+css {
+  dialect = auto
+  # dialect = tailwindcss # force Tailwind CSS syntax
+  tailwind_order = auto
+  tailwind_canonicalize = false
+}
+
+typescript {
+  tailwind_functions = "clsx, cn, cva, twMerge, twJoin, tv"
+  tailwind_attributes = "class, className"
+}
+```
+
+VS Code normally opens `.css` as the `css` language, and dotfmt formats it as Tailwind when detection or `dialect` says so. The extension also activates for the optional `tailwindcss` language id (`onLanguage:tailwindcss`). Map custom filenames to `css` with `files.associations`; use a `tailwindcss` association only when another extension provides that language id. `--explain` reports the detected `tailwindcss` dialect for a CSS file.
 
 In VS Code, the extension uses LSP for document/range/ranges formatting, `;`/`}` on-type formatting, error diagnostics, quick fixes, `source.fixAll.dotfmt`, `source.organizeImports.dotfmt` and `source.format.dotfmt`. Language settings are resource-scoped, so every folder in a multi-root workspace resolves its own configuration, compiler scope and fix mode:
 
@@ -225,9 +287,9 @@ In VS Code, the extension uses LSP for document/range/ranges formatting, `;`/`}`
 | `dotfmt.path` | `""` | machine-overridable | CLI binary for manual checks and `dotfmt.doctor`; empty uses the bundled one |
 | `dotfmt.trace.server` | `"off"` | window | `off`/`messages`/`verbose` LSP trace in its own output channel |
 
-`dotfmt.doctor` prints the server and CLI paths and versions, the resolved configuration chain, the `tsc` compiler and version, workspace trust, and a copyable summary. Trust is explicit: the server starts untrusted, and project `tsc`, project JavaScript (Tailwind order) and unsafe fixes run only when the client or `DOTFMT_TRUSTED` grants trust.
+`dotfmt.doctor` prints the server and CLI paths and versions, the resolved configuration chain, the `tsc` compiler and version, workspace trust, and a copyable summary. Trust is explicit: the server starts untrusted, and project `tsc` and unsafe fixes run only when the client or `DOTFMT_TRUSTED` grants trust. Tailwind sorting stays native Rust and does not need trust.
 
-`--migrate prettier` reads `package.json#prettier` and JSON `.prettierrc` files and prints a starting configuration; JavaScript configs and unsupported plugins are reported, not guessed. The nearest `.prettierignore` is honored during discovery.
+`--migrate prettier` reads `package.json#prettier` and JSON `.prettierrc` files and prints a starting configuration; JavaScript configs and unsupported plugins are reported, not guessed. Tailwind plugin options (`tailwindStylesheet`, `tailwindConfig`, attributes, functions and preserve/canonicalize flags) are mapped into the CSS/TS/HTML blocks; a Tailwind plugin, stylesheet or v3 config also writes `dialect = tailwindcss`. Regex function/attribute patterns are skipped with a warning because dotfmt matches literal names. The nearest `.prettierignore` is honored during discovery.
 
 ## Languages and settings
 
@@ -247,7 +309,7 @@ In VS Code, the extension uses LSP for document/range/ranges formatting, `;`/`}`
 | `yaml` (`yml`) | `.yaml`, `.yml` | None |
 | `typescript` (`ts`, `tsx`) | `.ts`, `.tsx`, `.mts`, `.cts` | `auto`, `ts`, `tsx` |
 | `javascript` (`js`, `jsx`) | `.js`, `.jsx`, `.mjs`, `.cjs` | `auto`, `js`, `jsx`; opt-in block |
-| `css` | `.css`, `.scss`, `.sass`, `.less`, `.pcss` | `auto`, `css`, `scss`, `sass`, `less` |
+| `css` | `.css`, `.scss`, `.sass`, `.less`, `.pcss` | `auto`, `css`, `tailwindcss` (`tailwind`), `scss`, `sass`, `less`; `tailwindcss` is also a `--lang` alias for CSS + Tailwind |
 | `html` | `.html`, `.htm`, `.xhtml`, `.vue`, `.svelte`, `.astro` | `auto`, `html`, `vue`, `svelte`, `astro`, `angular`, `xml` |
 
 | Global setting | Application |
@@ -272,10 +334,10 @@ In VS Code, the extension uses LSP for document/range/ranges formatting, `;`/`}`
 | Plist | `indent`, `indent_type`, `line_endings`, `blank_lines`, `data_width`, `prolog`, `self_closing`, `sort_keys` (must be `false`) |
 | TOML | `line_endings`, `allowed_blank_lines`, `align_entries`, `align_comments`, `align_single_comments`, `array_trailing_comma`, `array_auto_expand`, `array_auto_collapse`, `compact_arrays`, `compact_inline_tables`, `compact_entries`, `inline_table_expand`, `indent_tables`, `indent_entries`, `reorder_keys`, `format_comments` |
 | YAML | `line_endings`, `indent_sequences`, `trailing_comma`, `brace_spacing`, `bracket_spacing`, `dash_spacing`, `prefer_single_line`, `format_comments` |
-| TypeScript | `dialect`, `indent_type`, `line_endings`, `quote_style`, `jsx_quote_style`, `quote_properties`, `semicolons`, `trailing_commas`, `arrow_parentheses`, `bracket_spacing`, `bracket_same_line`, `attribute_position`, `expand`, `jsdoc`, `embedded_css`, `sort_imports`, `import_order`, `import_internal`, `import_side_effects`, `import_newlines`, `import_partition_by_newline`, `import_partition_by_comment`, `type_aware`, `fixes`, `remove_unused_imports`, `remove_unused_exports`, `remove_unused_locals`, `remove_impure_locals`, `remove_unused_parameters`, `convert_type_only_imports`, `organize_imports`, `verify`, `tailwind`, `tailwind_order`, `tailwind_dedupe`, `tailwind_merge`, `tailwind_functions`, `tailwind_attributes`, `tailwind_stylesheet`, `tailwind_config` |
+| TypeScript | `dialect`, `indent_type`, `line_endings`, `quote_style`, `jsx_quote_style`, `quote_properties`, `semicolons`, `trailing_commas`, `arrow_parentheses`, `bracket_spacing`, `bracket_same_line`, `attribute_position`, `expand`, `jsdoc`, `embedded_css`, `sort_imports`, `import_order`, `import_internal`, `import_side_effects`, `import_newlines`, `import_partition_by_newline`, `import_partition_by_comment`, `type_aware`, `fixes`, `remove_unused_imports`, `remove_unused_exports`, `remove_unused_locals`, `remove_impure_locals`, `remove_unused_parameters`, `convert_type_only_imports`, `organize_imports`, `verify`, `tailwind`, `tailwind_order`, `tailwind_dedupe`, `tailwind_merge`, `tailwind_functions`, `tailwind_attributes`, `tailwind_stylesheet`, `tailwind_config`, `tailwind_canonicalize`, `tailwind_apply`, `tailwind_preserve_whitespace`, `tailwind_preserve_duplicates` |
 | JavaScript | Same settings as TypeScript; add `javascript {}` to opt in |
-| CSS | `dialect`, `indent_type`, `line_endings`, `hex_case`, `quotes`, `format_comments`, `align_comments`, `single_line_block_threshold`, `tailwind`, `tailwind_order`, `tailwind_dedupe`, `tailwind_merge`, `tailwind_stylesheet`, `tailwind_config` |
-| HTML | `dialect`, `indent_type`, `line_endings`, `quotes`, `format_comments`, `closing_bracket_same_line`, `max_attrs_per_line`, `script_indent`, `style_indent`, `tailwind`, `tailwind_dedupe`, `tailwind_stylesheet`, `tailwind_config` |
+| CSS | `dialect`, `indent_type`, `line_endings`, `hex_case`, `quotes`, `format_comments`, `align_comments`, `single_line_block_threshold`, `tailwind`, `tailwind_order`, `tailwind_dedupe`, `tailwind_merge`, `tailwind_stylesheet`, `tailwind_config`, `tailwind_canonicalize`, `tailwind_apply`, `tailwind_preserve_whitespace`, `tailwind_preserve_duplicates` |
+| HTML | `dialect`, `indent_type`, `line_endings`, `quotes`, `format_comments`, `closing_bracket_same_line`, `max_attrs_per_line`, `script_indent`, `style_indent`, `tailwind`, `tailwind_order`, `tailwind_dedupe`, `tailwind_merge`, `tailwind_attributes`, `tailwind_stylesheet`, `tailwind_config`, `tailwind_canonicalize`, `tailwind_apply`, `tailwind_preserve_whitespace`, `tailwind_preserve_duplicates` |
 
 Markdown table dividers use three dashes by default, preserving alignment colons. Set `autosize_table = true` in the `markdown` block to size dividers to aligned columns; compact tables keep three dashes.
 

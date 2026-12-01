@@ -1,0 +1,40 @@
+/* Provenance: synthetic Tailwind CSS v4 import matrix authored for dotfmt.
+ * Sources: Tailwind CSS v4 docs, "Importing styles" and the `@import`
+ * directive options (MIT, https://tailwindcss.com/docs/functions-and-directives),
+ * plus Biome's Tailwind parser fixture
+ * crates/biome_css_parser/tests/css_test_suite/ok/tailwind/tw-import.css
+ * (MIT, https://github.com/biomejs/biome). One statement per valid option
+ * combination; parameter order is deliberately not alphabetical because the
+ * formatter must preserve it.
+ */
+
+@import "tailwindcss";
+@import "tailwindcss" source(none);
+@import "tailwindcss" source("../src");
+@import "tailwindcss" theme(static);
+@import "tailwindcss" theme(inline);
+@import "tailwindcss" theme(reference);
+@import "tailwindcss" theme(default);
+@import "tailwindcss" prefix(tw);
+@import "tailwindcss" important;
+@import "tailwindcss" layer(theme);
+@import "tailwindcss" source(none) theme(static) prefix(tw) important layer(theme);
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tailwindcss/theme.css" layer(theme) supports(display: flex) screen prefix(tw);
+@import "tailwindcss/utilities.css" source(none) theme(inline) prefix(tw) layer(utilities);
+@import "tailwindcss/preflight.css" layer(base) supports(selector(:has(*))) screen;
+@import "./local.css";
+@import "./local.css" layer(components);
+@import "./local.css" layer(components) supports(selector(:has(*))) screen;
+@import url("./print.css") layer(print) print;
+@import url("https://fonts.example.invalid/css2?family=Inter:wght@400;700&display=swap");
+
+@theme {
+  --color-brand-500: oklch(0.62 0.19 259);
+}
+
+.card {
+  @apply m-2 flex p-4;
+}

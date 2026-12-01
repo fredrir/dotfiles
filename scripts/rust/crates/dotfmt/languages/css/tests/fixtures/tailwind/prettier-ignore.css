@@ -1,0 +1,20 @@
+/* Provenance: synthetic prettier-ignore fixture authored for dotfmt. Each
+ * ignored node must stay byte-for-byte; the following node is formatted.
+ */
+
+/* prettier-ignore */
+@import "tailwindcss"   source(none)    layer(theme);
+
+/* prettier-ignore */
+@theme{--color-raw:oklch(0.5  0.1 200);--spacing:0.25rem;}
+
+/* prettier-ignore */
+@utility tab-*{tab-size:--value(integer);}
+
+/* prettier-ignore */
+.card{@apply p-4   m-2;}
+.card-formatted{@apply p-4   m-2;}
+
+/* prettier-ignore-file */
+/* This directive is intentionally not first in the file, so it is an ordinary
+ * comment for dotfmt. The fixture still exercises per-node ignores above. */

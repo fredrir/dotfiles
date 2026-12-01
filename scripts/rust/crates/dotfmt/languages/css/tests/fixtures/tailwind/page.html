@@ -1,0 +1,33 @@
+<!-- Provenance: synthetic HTML fixture authored for dotfmt. Covers Tailwind's
+     `type="text/tailwindcss"` style block and every class attribute named in
+     ARCH.md plus tricky quoted arbitrary values. Tailwind CSS is MIT. -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <style type="text/tailwindcss">
+      @theme {
+        --color-brand-500: oklch(0.62 0.19 259);
+        --color-brand-600: oklch(0.55 0.19 259);
+      }
+      @layer components {
+        .card {
+          @apply p-4 m-2 flex items-center;
+        }
+      }
+      .hero {
+        @apply p-4 m-2 bg-[url('/a b.svg')] content-[';'];
+      }
+    </style>
+  </head>
+  <body>
+    <div class="p-4 m-2 flex items-center bg-[url('/a b.svg')] content-[';']">plain</div>
+    <div className="hover:bg-red-500 md:flex p-4 m-2">react</div>
+    <div :class="{ 'p-4 m-2 flex': active, hidden: !active }">vue</div>
+    <div v-bind:class="['p-4 m-2 flex', { 'bg-red-500': error }]">vue-bind</div>
+    <div [ngClass]="['p-4 m-2 flex', { 'bg-red-500': error }]">angular</div>
+    <div ngClass="p-4 m-2 flex">angular-plain</div>
+    <div class:list={["p-4 m-2 flex"]}>astro</div>
+    <!-- prettier-ignore -->
+    <div class="p-4   m-2 flex">ignored</div>
+  </body>
+</html>

@@ -12,6 +12,7 @@ use dotfmt_core::config::{ConfigOverlay, Resolver};
 use dotfmt_core::diagnostic::DiagnosticKind;
 use dotfmt_core::edit::{Applicability, Fix, apply_fixes, select_fixes};
 use dotfmt_core::language::Language;
+use dotfmt_css::dialect::Dialect;
 use lsp_server::{Connection, ErrorCode, Message, Notification, Request, RequestId, Response};
 use lsp_types::notification::{
     DidChangeConfiguration, DidChangeTextDocument, DidChangeWatchedFiles,
@@ -48,6 +49,7 @@ use crate::diagnostics::{Diagnostics, Merged};
 use crate::documents::{Document, Documents};
 use crate::edits;
 use crate::settings::{FixesOnSave, Settings, SettingsStore};
+use crate::tailwind;
 use crate::tsc::Tsc;
 use crate::uri;
 use crate::workspace::Workspace;
@@ -236,7 +238,6 @@ impl Server {
             .and_then(Settings::trust)
             .or_else(SettingsStore::trust_from_environment)
             .unwrap_or(false);
-        dotfmt_tailwind::bridge::set_trusted(trusted);
         let settings = Arc::new(SettingsStore::new(false, settings));
         settings.set_trusted(trusted);
         if let Some(value) = overlay_value(&settings.default_settings())
@@ -386,6 +387,42 @@ impl Server {
         dotfmt_typescript::Config::from_settings(effective.settings(language)).ok()
     }
 
+    /// The shared Tailwind options for this document's language. CSS, HTML and
+    /// TypeScript each expose the same `tailwind` block.
+    fn tailwind_config(&self, path: &Path, language: Language) -> Option<dotfmt_tailwind::Config> {
+        if !matches!(
+            language,
+            Language::Css | Language::Html | Language::TypeScript | Language::Javascript
+        ) {
+            return None;
+        }
+        let root = self.workspace.root_for(path);
+        let overlay = self
+            .settings
+            .overlay_for(&root)
+            .map(|overlay| (*overlay).clone());
+        let resolver = Resolver::with_paths_overlay(root, self.global_config.clone(), overlay);
+        let effective = resolver.for_file(path).ok()?;
+        let settings = effective.settings(language);
+        match language {
+            Language::Css => dotfmt_css::config::Config::from_settings(settings)
+                .ok()
+                .map(|config| config.tailwind),
+            Language::Html => dotfmt_html::config::Config::from_settings(settings)
+                .ok()
+                .map(|config| config.tailwind),
+            _ => dotfmt_typescript::config::Config::from_settings(settings)
+                .ok()
+                .map(|config| config.tailwind),
+        }
+    }
+
+    fn tailwind_context(&self, path: &Path, language: Language) -> Option<tailwind::Context> {
+        let config = self.tailwind_config(path, language)?;
+        let root = self.workspace.root_for(path);
+        Some(tailwind::context(&root, path, config))
+    }
+
     fn format_with_fixes(
         &self,
         session: &mut dotfmt::app::Session,
@@ -393,15 +430,16 @@ impl Server {
         text: &str,
         languages: Vec<Language>,
         fixes: bool,
+        dialect: Option<&str>,
     ) -> std::result::Result<String, Vec<dotfmt_core::diagnostic::Diagnostic>> {
         if !fixes {
-            return analysis::format(session, path, text, languages, false);
+            return analysis::format_with_dialect(session, path, text, languages, false, dialect);
         }
         let Some(config) = self.typescript_config(path) else {
-            return analysis::format(session, path, text, languages, false);
+            return analysis::format_with_dialect(session, path, text, languages, false, dialect);
         };
         let Some(mut selection) = config.format_fix_selection() else {
-            return analysis::format(session, path, text, languages, false);
+            return analysis::format_with_dialect(session, path, text, languages, false, dialect);
         };
         if !self.trusted() {
             selection.remove_unused_exports = false;
@@ -436,7 +474,9 @@ impl Server {
                 Ok(analysis) => analysis,
                 Err(error) => {
                     self.log(format!("format fixes skipped: {error}"));
-                    return analysis::format(session, path, text, languages, false);
+                    return analysis::format_with_dialect(
+                        session, path, text, languages, false, dialect,
+                    );
                 }
             };
             let selected = select_fixes(mode, &selection, &analysis.fixes);
@@ -447,13 +487,25 @@ impl Server {
                 Ok(edited) => edited,
                 Err(error) => {
                     self.log(format!("format fixes skipped: {error}"));
-                    return analysis::format(session, path, text, languages, false);
+                    return analysis::format_with_dialect(
+                        session, path, text, languages, false, dialect,
+                    );
                 }
             };
-            let formatted = match analysis::format(session, path, &edited, languages.clone(), false)
-            {
+            let formatted = match analysis::format_with_dialect(
+                session,
+                path,
+                &edited,
+                languages.clone(),
+                false,
+                dialect,
+            ) {
                 Ok(formatted) => formatted,
-                Err(_) => return analysis::format(session, path, text, languages, false),
+                Err(_) => {
+                    return analysis::format_with_dialect(
+                        session, path, text, languages, false, dialect,
+                    );
+                }
             };
             let changed = formatted != current;
             current = formatted;
@@ -465,7 +517,7 @@ impl Server {
         if formatted_any {
             Ok(current)
         } else {
-            analysis::format(session, path, text, languages, false)
+            analysis::format_with_dialect(session, path, text, languages, false, dialect)
         }
     }
 
@@ -647,7 +699,8 @@ impl Server {
                 continue;
             }
             if let Some(path) = analysis::buffer_path(uri, document.language()) {
-                self.diagnostics.schedule(document, path, uri.clone(), false);
+                self.diagnostics
+                    .schedule(document, path, uri.clone(), false);
             }
             self.schedule_tsc(uri.clone());
         }
@@ -675,7 +728,8 @@ impl Server {
                 continue;
             }
             if let Some(path) = analysis::buffer_path(uri, document.language()) {
-                self.diagnostics.schedule(document, path, uri.clone(), false);
+                self.diagnostics
+                    .schedule(document, path, uri.clone(), false);
             }
             self.schedule_tsc(uri.clone());
         }
@@ -726,6 +780,18 @@ impl Server {
             ));
         }
         Ok(document.clone())
+    }
+
+    fn explain_text(&self, uri: &Uri) -> Option<String> {
+        let documents = self
+            .documents
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        if let Some(document) = documents.get(uri) {
+            return Some(document.text().to_owned());
+        }
+        drop(documents);
+        uri::path(uri).and_then(|path| std::fs::read_to_string(path).ok())
     }
 
     fn ensure_current(&self, uri: &Uri, version: i32) -> std::result::Result<(), RpcError> {
@@ -1018,16 +1084,23 @@ impl Server {
             dotfmt_typescript::project::invalidate_root(&root);
         }
         let languages = analysis::forced(&path, uri, document.language());
+        let dialect = analysis::dialect_hint(document.language());
         let session = self.workspace.session(&path);
         let mut session = session.lock().unwrap_or_else(|error| error.into_inner());
-        let output =
-            match self.format_with_fixes(&mut session, &path, document.text(), languages, fixes) {
-                Ok(output) => output,
-                Err(errors) => {
-                    self.publish_fatal(uri, document.text(), document.version, &errors);
-                    return Ok(Vec::new());
-                }
-            };
+        let output = match self.format_with_fixes(
+            &mut session,
+            &path,
+            document.text(),
+            languages,
+            fixes,
+            dialect,
+        ) {
+            Ok(output) => output,
+            Err(errors) => {
+                self.publish_fatal(uri, document.text(), document.version, &errors);
+                return Ok(Vec::new());
+            }
+        };
         if let Some(state) = state {
             state.check()?;
         }
@@ -1050,6 +1123,7 @@ impl Server {
         let settings = self.settings_for(&path);
         let mode = settings.fixes_on_save;
         let languages = analysis::forced(&path, uri, document.language());
+        let dialect = analysis::dialect_hint(document.language());
         let session = self.workspace.session(&path);
         let mut session = session.lock().unwrap_or_else(|error| error.into_inner());
         let mut source = document.text().to_owned();
@@ -1084,12 +1158,13 @@ impl Server {
             source = inspection.after;
             on_save_fixes = true;
         }
-        let formatted = match analysis::format(
+        let formatted = match analysis::format_with_dialect(
             &mut session,
             &path,
             &source,
             languages.clone(),
             mode == FixesOnSave::Off && self.trusted(),
+            dialect,
         ) {
             Ok(text) => text,
             Err(errors) => {
@@ -1098,14 +1173,20 @@ impl Server {
             }
         };
         if !on_save_fixes {
-            let plain =
-                match analysis::format(&mut session, &path, document.text(), languages, false) {
-                    Ok(text) => text,
-                    Err(errors) => {
-                        self.publish_fatal(uri, document.text(), document.version, &errors);
-                        return Ok(Vec::new());
-                    }
-                };
+            let plain = match analysis::format_with_dialect(
+                &mut session,
+                &path,
+                document.text(),
+                languages,
+                false,
+                dialect,
+            ) {
+                Ok(text) => text,
+                Err(errors) => {
+                    self.publish_fatal(uri, document.text(), document.version, &errors);
+                    return Ok(Vec::new());
+                }
+            };
             if formatted == plain {
                 return Ok(Vec::new());
             }
@@ -1133,6 +1214,7 @@ impl Server {
         let document = self.document(&uri)?;
         let path = self.path(&uri, &document)?;
         let languages = analysis::forced(&path, &uri, document.language());
+        let dialect = analysis::dialect_hint(document.language());
         let only: Vec<String> = params
             .context
             .only
@@ -1230,12 +1312,13 @@ impl Server {
             let other_safe = without_covered(other_safe, &organize_fixes);
             let mut safe_fixes = organize_fixes.clone();
             safe_fixes.extend(other_safe);
-            let mut formatted = |source: &str| match analysis::format(
+            let mut formatted = |source: &str| match analysis::format_with_dialect(
                 &mut session,
                 &path,
                 source,
                 languages.clone(),
                 false,
+                dialect,
             ) {
                 Ok(text) => Some(text),
                 Err(errors) => {
@@ -1290,6 +1373,35 @@ impl Server {
         }))
     }
 
+    fn tailwind_sort_edits(
+        &self,
+        uri: &Uri,
+        document: &Document,
+    ) -> std::result::Result<Option<Vec<TextEdit>>, RpcError> {
+        let path = self.path(uri, document)?;
+        let language = Language::for_path(&path)
+            .or_else(|| analysis::language_for(document.language()))
+            .ok_or_else(|| RpcError::invalid_params("buffer has no dotfmt language"))?;
+        let Some(context) = self.tailwind_context(&path, language) else {
+            return Ok(None);
+        };
+        if let Some(error) = context.status.error {
+            return Err(RpcError {
+                code: ErrorCode::RequestFailed as i32,
+                message: format!("tailwind order: {error}"),
+            });
+        }
+        let Some(sorter) = context.sorter else {
+            return Ok(None);
+        };
+        let sorted = tailwind::sort_only(document.text(), language, &sorter);
+        let edits = edits::minimal(document.text(), &sorted);
+        if edits.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(edits::text_edits(document, &edits)))
+    }
+
     fn execute(
         self: &Arc<Self>,
         params: ExecuteCommandParams,
@@ -1317,6 +1429,23 @@ impl Server {
             .and_then(Value::as_str)
             .and_then(|value| value.parse().ok())
             .ok_or_else(|| RpcError::invalid_params("command needs a document URI"))?;
+        if command == SORT_TAILWIND {
+            let document = self.document(&uri)?;
+            state.check()?;
+            let Some(edits) = self.tailwind_sort_edits(&uri, &document)? else {
+                return Ok(Value::Null);
+            };
+            self.ensure_current(&uri, document.version)?;
+            let edit =
+                actions::workspace_edit(&document, &uri, edits, command, false, self.capabilities);
+            return self
+                .client
+                .request("workspace/applyEdit", json!({ "edit": edit }))
+                .map_err(|error| RpcError {
+                    code: ErrorCode::RequestFailed as i32,
+                    message: format!("apply edit: {error}"),
+                });
+        }
         let document = self.document(&uri)?;
         let path = self.path(&uri, &document)?;
         let languages = analysis::forced(&path, &uri, document.language());
@@ -1338,9 +1467,6 @@ impl Server {
                     .map(|inspection| inspection.after)
             }
             ORGANIZE_IMPORTS => analysis::organize(&mut session, &path, document.text(), languages),
-            SORT_TAILWIND => {
-                analysis::format(&mut session, &path, document.text(), languages, false)
-            }
             _ => {
                 return Err(RpcError {
                     code: ErrorCode::MethodNotFound as i32,
@@ -1391,18 +1517,25 @@ impl Server {
         }
         .ok_or_else(|| RpcError::invalid_params("formatText needs a uri or languageId"))?;
         let languages = language.into_iter().collect();
+        let dialect = analysis::dialect_hint(params.language_id.as_deref().unwrap_or_default());
         let session = self.workspace.session(&path);
         let mut session = session.lock().unwrap_or_else(|error| error.into_inner());
-        let text = analysis::format(&mut session, &path, &params.text, languages, false).map_err(
-            |errors| RpcError {
-                code: ErrorCode::RequestFailed as i32,
-                message: errors
-                    .iter()
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join("\n"),
-            },
-        )?;
+        let text = analysis::format_with_dialect(
+            &mut session,
+            &path,
+            &params.text,
+            languages,
+            false,
+            dialect,
+        )
+        .map_err(|errors| RpcError {
+            code: ErrorCode::RequestFailed as i32,
+            message: errors
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join("\n"),
+        })?;
         Ok(json!(text))
     }
 
@@ -1435,7 +1568,9 @@ impl Server {
         let languages = analysis::forced(&path, &params.text_document.uri, language_id);
         let session = self.workspace.session(&path);
         let mut session = session.lock().unwrap_or_else(|error| error.into_inner());
-        match session.explain(&path, languages, None) {
+        let explanation = session.explain(&path, languages, None);
+        drop(session);
+        match explanation {
             Ok(explanation) => {
                 let mut value = json!({
                     "configs": explanation.sources.iter().map(|path| path.display().to_string()).collect::<Vec<_>>(),
@@ -1457,6 +1592,30 @@ impl Server {
                 }
                 if let Some(dialect) = explanation.dialect {
                     value["dialect"] = json!(dialect);
+                }
+                let forced = analysis::dialect_hint(language_id);
+                if explanation.selection == Selection::Language(Language::Css)
+                    && (forced == Some(Dialect::Tailwind.name())
+                        || matches!(explanation.dialect, None | Some("css"))
+                            && self
+                                .explain_text(&params.text_document.uri)
+                                .is_some_and(|text| {
+                                    Dialect::detect(&text) == Some(Dialect::Tailwind)
+                                }))
+                {
+                    value["dialect"] = json!(Dialect::Tailwind.name());
+                }
+                if let Some(language) =
+                    Language::for_path(&path).or_else(|| analysis::language_for(language_id))
+                    && let Some(context) = self.tailwind_context(&path, language)
+                {
+                    let tailwind_dialect = value["dialect"] == json!(Dialect::Tailwind.name());
+                    let discovered = context.status.stylesheet.is_some()
+                        || context.status.version.is_some()
+                        || context.status.error.is_some();
+                    if tailwind_dialect || discovered {
+                        value["tailwind"] = context.status.json();
+                    }
                 }
                 Ok(value)
             }
@@ -1653,7 +1812,7 @@ impl Server {
                         }
                     }
                     if tailwind_changed {
-                        dotfmt_tailwind::bridge::invalidate_caches();
+                        dotfmt_tailwind::project::invalidate_caches();
                     }
                     if all_config {
                         self.reload_all();
@@ -2316,6 +2475,25 @@ mod tests {
         ]
     }
 
+    /// Tests must not inherit the developer's `~/.config/dotfmt/dotfmt.dotfile`.
+    /// Its global options can disable languages or set `final_newline = false`.
+    /// An explicit `globalConfig` option from a test still wins.
+    fn isolate_global_config(mut options: Value, root: &Path) -> Value {
+        let explicit = options.get("globalConfig").is_some()
+            || options
+                .get("dotfmt")
+                .and_then(|value| value.get("globalConfig"))
+                .is_some();
+        if explicit {
+            return options;
+        }
+        if !options.is_object() {
+            options = json!({});
+        }
+        options["globalConfig"] = json!(root.join(".dotfmt-test-global.dotfile"));
+        options
+    }
+
     fn server_with_options(
         root: &Path,
         options: Value,
@@ -2326,9 +2504,7 @@ mod tests {
             "rootUri": uri::from_path(root),
             "capabilities": {},
         });
-        if !options.is_null() {
-            value["initializationOptions"] = options;
-        }
+        value["initializationOptions"] = isolate_global_config(options, root);
         let params: InitializeParams = serde_json::from_value(value).unwrap();
         (Arc::new(Server::new(sender, &params)), receiver)
     }
@@ -2355,9 +2531,8 @@ mod tests {
             "capabilities": capabilities,
             "workspaceFolders": folders,
         });
-        if !options.is_null() {
-            value["initializationOptions"] = options;
-        }
+        let root = roots.first().copied().unwrap_or_else(|| Path::new("."));
+        value["initializationOptions"] = isolate_global_config(options, root);
         let params: InitializeParams = serde_json::from_value(value).unwrap();
         (Arc::new(Server::new(sender, &params)), receiver)
     }
@@ -2801,6 +2976,139 @@ mod tests {
     }
 
     #[test]
+    fn explain_reports_auto_detected_tailwind_dialect() {
+        let temporary = tempfile::tempdir().unwrap();
+        let root = temporary.path();
+        std::fs::write(root.join("dotfmt.dotfile"), "css {}\n").unwrap();
+        let path = root.join("app.css");
+        let text = "@import \"tailwindcss\";\n";
+        std::fs::write(&path, text).unwrap();
+        let (server, _receiver) = server_with_options(root, json!({ "trusted": true }));
+
+        let value = server
+            .explain(json!({
+                "textDocument": { "uri": uri::from_path(&path) },
+                "languageId": "css",
+            }))
+            .unwrap();
+        assert_eq!(value["language"], json!("css"));
+        assert_eq!(value["dialect"], json!("tailwindcss"), "{value:?}");
+        assert_eq!(
+            value["tailwind"]["stylesheet"],
+            json!(path.display().to_string()),
+            "{value:?}"
+        );
+        assert_eq!(
+            value["tailwind"]["orderSource"],
+            json!("project"),
+            "{value:?}"
+        );
+
+        let untitled = "untitled:tailwind".parse::<Uri>().unwrap();
+        let document = Document::new(text.into(), "tailwindcss".into(), 1);
+        server
+            .documents
+            .lock()
+            .unwrap()
+            .open(untitled.clone(), document);
+        let value = server
+            .explain(json!({
+                "textDocument": { "uri": untitled },
+                "languageId": "tailwindcss",
+            }))
+            .unwrap();
+        assert_eq!(value["dialect"], json!("tailwindcss"), "{value:?}");
+        // An untitled buffer resolves its project from the process directory.
+        assert!(value["tailwind"]["orderSource"].is_string(), "{value:?}");
+    }
+
+    #[test]
+    fn explain_reports_the_native_tailwind_stylesheet_version_and_order() {
+        let temporary = tempfile::tempdir().unwrap();
+        let root = temporary.path();
+        std::fs::write(root.join("dotfmt.dotfile"), "css {}\n").unwrap();
+        std::fs::write(
+            root.join("package.json"),
+            "{\"name\":\"fixture\",\"devDependencies\":{\"tailwindcss\":\"^4.0.0\"}}\n",
+        )
+        .unwrap();
+        let package = root.join("node_modules/tailwindcss");
+        std::fs::create_dir_all(&package).unwrap();
+        std::fs::write(
+            package.join("package.json"),
+            "{\"name\":\"tailwindcss\",\"version\":\"4.0.0\"}\n",
+        )
+        .unwrap();
+        let path = root.join("globals.css");
+        let text = "@import \"tailwindcss\";\n@theme { --color-brand: oklch(0.5 0.2 30); }\n";
+        std::fs::write(&path, text).unwrap();
+        let uri = uri::from_path(&path);
+        let (server, _receiver) = server_with_options(root, json!({ "trusted": true }));
+        server.documents.lock().unwrap().open(
+            uri.clone(),
+            Document::new(text.into(), "tailwindcss".into(), 1),
+        );
+
+        let value = server
+            .explain(json!({
+                "textDocument": { "uri": uri },
+                "languageId": "tailwindcss",
+            }))
+            .unwrap();
+        assert_eq!(value["dialect"], json!("tailwindcss"), "{value:?}");
+        assert_eq!(
+            value["tailwind"]["stylesheet"],
+            json!(path.display().to_string()),
+            "{value:?}"
+        );
+        assert_eq!(value["tailwind"]["version"], json!("4.0.0"), "{value:?}");
+        assert_eq!(
+            value["tailwind"]["orderSource"],
+            json!("project"),
+            "{value:?}"
+        );
+    }
+
+    #[test]
+    fn sort_tailwind_returns_only_class_list_edits() {
+        let temporary = tempfile::tempdir().unwrap();
+        let root = temporary.path();
+        std::fs::write(root.join("dotfmt.dotfile"), "css {}\n").unwrap();
+        let text = ".card {\n  color: red;\n  @apply p-4 m-2 flex;\n}\n";
+        let path = root.join("a.css");
+        std::fs::write(&path, text).unwrap();
+        let uri = uri::from_path(&path);
+        let document = Document::new(text.into(), "css".into(), 1);
+        let server = test_server(root);
+        server
+            .documents
+            .lock()
+            .unwrap()
+            .open(uri.clone(), document.clone());
+
+        let edits = server
+            .tailwind_sort_edits(&uri, &document)
+            .unwrap()
+            .expect("sort edits");
+        assert_eq!(edits.len(), 1, "{edits:?}");
+        assert_eq!(edits[0].new_text, "  @apply m-2 flex p-4;\n");
+        let sorted = apply_edits(text, &edits);
+        assert_eq!(
+            sorted,
+            ".card {\n  color: red;\n  @apply m-2 flex p-4;\n}\n"
+        );
+
+        let sorted_document = Document::new(sorted, "css".into(), 2);
+        assert!(
+            server
+                .tailwind_sort_edits(&uri, &sorted_document)
+                .unwrap()
+                .is_none(),
+            "sorting was not idempotent"
+        );
+    }
+
+    #[test]
     fn shutdown_tolerates_late_configuration_response() {
         let temporary = tempfile::tempdir().unwrap();
         let (server, client) = Connection::memory();
@@ -3073,6 +3381,7 @@ mod tests {
                 "<div",
             ),
             ("scss", ".a{color:red}\n", ".a {"),
+            ("tailwindcss", ".a{color:red}\n", ".a {"),
             ("jsonc", "{\"a\":1,// comment\n}\n", "// comment"),
         ] {
             let value = server
@@ -3790,9 +4099,9 @@ mod tests {
         .unwrap();
         let source = root.join("src/a.tsx");
         std::fs::write(&source, "export const a = 1;\n").unwrap();
-        dotfmt_tailwind::bridge::invalidate_caches();
+        dotfmt_tailwind::project::invalidate_caches();
         let before =
-            dotfmt_tailwind::bridge::discover_project(root, Some(&source), None, None, None, None)
+            dotfmt_tailwind::project::discover_project(root, Some(&source), None, None, None, None)
                 .expect("initial discovery");
         assert!(before.stylesheet.is_none(), "{before:?}");
 
@@ -3809,7 +4118,7 @@ mod tests {
             }),
         ));
         let after =
-            dotfmt_tailwind::bridge::discover_project(root, Some(&source), None, None, None, None)
+            dotfmt_tailwind::project::discover_project(root, Some(&source), None, None, None, None)
                 .expect("refreshed discovery");
         assert_eq!(after.stylesheet.as_deref(), Some(stylesheet.as_path()));
     }
@@ -5903,6 +6212,9 @@ fi"#,
                     "processId": null,
                     "rootUri": uri::from_path(root),
                     "capabilities": { "workspace": { "configuration": true } },
+                    "initializationOptions": {
+                        "globalConfig": root.join(".dotfmt-test-global.dotfile")
+                    },
                 }),
             )))
             .unwrap();

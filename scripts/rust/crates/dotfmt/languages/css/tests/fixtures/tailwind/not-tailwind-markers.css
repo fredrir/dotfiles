@@ -1,0 +1,18 @@
+/* Provenance: synthetic negative fixture authored for dotfmt. It contains
+ * Tailwind-looking text only inside comments and strings, so
+ * Dialect::detect must return None (no real directive).
+ */
+
+/* @tailwind base; @theme { --color-nope: red; } @utility fake {} */
+.comment {
+  /* @custom-variant dark (&:where(.dark, .dark *)); */
+  content: "@import \"tailwindcss\"; @source inline(\"bg-red-500\");";
+}
+
+.string {
+  --marker: "@plugin \"@tailwindcss/typography\"";
+}
+
+.dashed-only {
+  @apply --css-mixin;
+}

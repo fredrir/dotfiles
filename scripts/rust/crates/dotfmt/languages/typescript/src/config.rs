@@ -412,6 +412,10 @@ impl Config {
             }
             "tailwind_dedupe" => self.tailwind.dedupe = flag(key, value)?,
             "tailwind_merge" => self.tailwind.merge = flag(key, value)?,
+            "tailwind_canonicalize" => self.tailwind.canonicalize = flag(key, value)?,
+            "tailwind_apply" => self.tailwind.apply = flag(key, value)?,
+            "tailwind_preserve_whitespace" => self.tailwind.preserve_whitespace = flag(key, value)?,
+            "tailwind_preserve_duplicates" => self.tailwind.preserve_duplicates = flag(key, value)?,
             "tailwind_stylesheet" => {
                 self.tailwind.stylesheet = Some(value.into());
                 self.tailwind.stylesheet_base = setting_base(global, source);
@@ -469,7 +473,7 @@ impl Config {
                 oxc_formatter::SortTailwindcssOptions {
                     functions: self.tailwind.functions.clone(),
                     attributes: self.tailwind.attributes.clone(),
-                    preserve_whitespace: false,
+                    preserve_whitespace: self.tailwind.preserve_whitespace,
                 }
             }),
             jsdoc: self.jsdoc.then(JsdocOptions::default),
@@ -560,5 +564,53 @@ fn number(key: &str, value: &str, minimum: usize, maximum: usize) -> Result<usiz
         Ok(number)
     } else {
         Err(format!("{key} must be between {minimum} and {maximum}"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::Config;
+
+    #[test]
+    fn tailwind_defaults_flow_into_formatter_options() {
+        let config = Config::default();
+        let options = config
+            .js_options()
+            .sort_tailwindcss
+            .expect("tailwind sorting should be enabled by default");
+        assert_eq!(
+            options.functions,
+            dotfmt_tailwind::config::default_functions()
+        );
+        assert_eq!(options.attributes, config.tailwind.attributes);
+        assert!(!options.preserve_whitespace);
+    }
+
+    #[test]
+    fn tailwind_preserve_options_are_applied() {
+        let mut config = Config::default();
+        for (key, value) in [
+            ("tailwind_canonicalize", "true"),
+            ("tailwind_apply", "false"),
+            ("tailwind_preserve_whitespace", "true"),
+            ("tailwind_preserve_duplicates", "true"),
+        ] {
+            config
+                .set(key, value, true, Path::new("dotfmt.dotfile"))
+                .unwrap();
+        }
+        assert!(config.tailwind.canonicalize);
+        assert!(!config.tailwind.apply);
+        assert!(config.tailwind.preserve_whitespace);
+        assert!(config.tailwind.preserve_duplicates);
+        assert!(
+            config
+                .js_options()
+                .sort_tailwindcss
+                .expect("tailwind options")
+                .preserve_whitespace
+        );
     }
 }

@@ -181,6 +181,10 @@ impl Config {
             }
             "tailwind_dedupe" => self.tailwind.dedupe = flag(key, value)?,
             "tailwind_merge" => self.tailwind.merge = flag(key, value)?,
+            "tailwind_canonicalize" => self.tailwind.canonicalize = flag(key, value)?,
+            "tailwind_apply" => self.tailwind.apply = flag(key, value)?,
+            "tailwind_preserve_whitespace" => self.tailwind.preserve_whitespace = flag(key, value)?,
+            "tailwind_preserve_duplicates" => self.tailwind.preserve_duplicates = flag(key, value)?,
             "tailwind_stylesheet" => {
                 self.tailwind.stylesheet = Some(value.into());
                 self.tailwind.stylesheet_base = setting_base(global, source);
@@ -256,5 +260,31 @@ fn number(key: &str, value: &str, minimum: usize, maximum: usize) -> Result<usiz
         Err(format!(
             "{key} must be between {minimum} and {maximum}, not {value}"
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::Config;
+
+    #[test]
+    fn tailwind_post_pass_settings_are_parsed() {
+        let mut config = Config::default();
+        for (key, value) in [
+            ("tailwind_canonicalize", "true"),
+            ("tailwind_apply", "false"),
+            ("tailwind_preserve_whitespace", "true"),
+            ("tailwind_preserve_duplicates", "true"),
+        ] {
+            config
+                .set(key, value, true, Path::new("dotfmt.dotfile"))
+                .unwrap();
+        }
+        assert!(config.tailwind.canonicalize);
+        assert!(!config.tailwind.apply);
+        assert!(config.tailwind.preserve_whitespace);
+        assert!(config.tailwind.preserve_duplicates);
     }
 }

@@ -1,0 +1,167 @@
+/* Provenance: synthetic conformance fixture authored for dotfmt from the
+ * Tailwind CSS v4 directive documentation and Biome's parser fixtures
+ * (tw-import.css / tailwindDirectives). Tailwind CSS is MIT licensed.
+ * Covers: @import options, @theme options, @utility forms, @custom-variant,
+ * @source, @plugin options, @config, @reference, @variant and @apply forms.
+ */
+
+@import "tailwindcss";
+@import "tailwindcss/theme.css" layer(theme) supports(display: flex) screen prefix(tw);
+@import 'tailwindcss/utilities.css' theme(inline) source(none) prefix(tw) layer(utilities);
+@import "tailwindcss/preflight.css" layer(base);
+@import "./local.css" layer(components) supports(selector(:has(*)));
+@import url("https://fonts.example.invalid/css2?family=Inter:wght@400;700&display=swap");
+
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant any-hover {
+  @media (any-hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+}
+
+@theme reference {
+  --color-reference-only: oklch(0.72 0.19 149.58);
+}
+
+@theme default {
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-lg: var(--radius);
+}
+
+@theme static {
+  --breakpoint-3xl: 120rem;
+}
+
+@theme prefix(tw) {
+  --color-brand-500: oklch(0.62 0.19 259);
+  --color-brand-600: oklch(0.55 0.19 259);
+}
+
+@theme {
+  --color-*: initial;
+  --color-brand-50: oklch(0.97 0.02 259);
+  --color-brand-500: oklch(0.62 0.19 259);
+  --color-brand-600: oklch(0.55 0.19 259);
+  --spacing: 0.25rem;
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --text-display: 3rem;
+  --text-display--line-height: 1;
+  --breakpoint-3xl: 120rem;
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.08);
+  @keyframes pulse-brand {
+    from { opacity: 0.4; }
+    to { opacity: 1; }
+  }
+}
+
+@utility content-auto {
+  content-visibility: auto;
+}
+
+@utility tab-* {
+  tab-size: --value(integer);
+}
+
+@utility -inset-* {
+  inset: calc(var(--spacing) * -1 * --value(integer));
+}
+
+@utility scrollbar-hidden {
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  .child {
+    @apply p-4 m-2;
+  }
+}
+
+@utility marker-* {
+  &::marker {
+    color: --value(--color-*);
+  }
+}
+
+@source "../src/**/*.{ts,tsx}";
+@source not "../src/legacy/**";
+@source inline("{hover:,focus:,}bg-red-{50,{100..900..100},950}");
+@source not inline("bg-debug-*");
+
+@plugin "@tailwindcss/typography" {
+  prose: true;
+}
+
+@plugin "./plugins/theme.js" {
+  prefix: "tw";
+}
+
+@config "../tailwind.config.js";
+@reference "./app.css";
+
+@layer base {
+  :root {
+    --brand: oklch(0.62 0.19 259);
+  }
+}
+
+@layer components {
+  .card {
+    @apply p-4 /* keep */ m-2 flex items-center;
+  }
+  .button {
+    @apply p-4 m-2 !important;
+  }
+  .spaced-important {
+    @apply p-4 m-2 ! important;
+  }
+  .suffix-important {
+    @apply p-4! m-2;
+  }
+  .dashed-mixin {
+    @apply --button-base;
+  }
+  .dashed-mixin-with-utility {
+    @apply --button-base p-4 m-2;
+  }
+  .tilde-string {
+    @apply ~"p-4 m-2";
+  }
+  .nested {
+    @variant dark {
+      background: black;
+    }
+    @apply p-4 m-2;
+  }
+}
+
+@variant hover {
+  .link {
+    color: red;
+  }
+}
+
+.prose::before {
+  content: "@apply p-4 m-2;";
+}
+
+.unicode::after {
+  content: "→ ✓ 🚀";
+}
+
+.tricky-background {
+  background-image: url("data:image/svg+xml;charset=utf-8,<svg xmlns='http://www.w3.org/2000/svg'><text>@import &quot;tailwindcss&quot;</text></svg>");
+}
+
+/* prettier-ignore */
+@theme{--color-ignored:oklch(0.5  0.1 200);}
+
+/* prettier-ignore */
+.ignored{@apply p-4   m-2;}

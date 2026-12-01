@@ -1,11 +1,109 @@
+use std::sync::LazyLock;
+
 use dotfmt_tailwind::Sorter;
 
-const DEFAULT_CLASS_ATTRIBUTES: [&str; 2] = ["class", "className"];
+/// Attributes recognised by the Tailwind layer itself. Kept as a lazily built
+/// list so configuration defaults are honoured without allocating per attribute.
+static DEFAULT_ATTRIBUTES: LazyLock<Vec<String>> =
+    LazyLock::new(dotfmt_tailwind::config::default_attributes);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ClassAttributeKind {
+    Plain,
+    Expression,
+    List,
+}
 
 struct Replacement {
     start: usize,
     end: usize,
     value: String,
+}
+
+/// Markup formatters collapse whitespace in HTML `class` attributes. When
+/// whitespace preservation is requested we temporarily replace spaces and tabs
+/// with marker characters, then restore them before sorting.
+#[derive(Clone, Copy)]
+pub(crate) struct ClassWhitespaceMarkers {
+    space: char,
+    tab: char,
+}
+
+const WHITESPACE_MARKER_POOL: [char; 22] = [
+    '~', '^', '|', ';', ':', ',', '_', '=', '+', '*', '/', '!', '?', '@', '#', '$', '%', '(', ')',
+    '-', '.', '`',
+];
+
+impl ClassWhitespaceMarkers {
+    pub(crate) fn for_source(source: &str) -> Option<Self> {
+        let mut candidates = WHITESPACE_MARKER_POOL
+            .into_iter()
+            .filter(|marker| !source.contains(*marker));
+        Some(Self {
+            space: candidates.next()?,
+            tab: candidates.next()?,
+        })
+    }
+
+    pub(crate) fn protect(self, markup: &str, configured: &[String]) -> String {
+        let mut replacements = Vec::new();
+        scan(
+            markup,
+            Some(Rewrite::Protect {
+                configured,
+                markers: self,
+                out: &mut replacements,
+            }),
+        );
+        apply_replacements(markup, replacements)
+    }
+
+    pub(crate) fn restore(self, output: String, configured: &[String]) -> String {
+        let mut replacements = Vec::new();
+        scan(
+            &output,
+            Some(Rewrite::Restore {
+                configured,
+                markers: self,
+                out: &mut replacements,
+            }),
+        );
+        apply_replacements(&output, replacements)
+    }
+
+    fn restore_value(self, value: &str) -> Option<String> {
+        if !value.contains([self.space, self.tab]) {
+            return None;
+        }
+        let mut output = String::with_capacity(value.len());
+        for character in value.chars() {
+            match character {
+                character if character == self.space => output.push(' '),
+                character if character == self.tab => output.push('\t'),
+                _ => output.push(character),
+            }
+        }
+        Some(output)
+    }
+
+    fn protect_value(self, value: &str) -> Option<String> {
+        let mut output = String::with_capacity(value.len());
+        let mut changed = false;
+        for character in value.chars() {
+            match character {
+                ' ' => {
+                    output.push(self.space);
+                    changed = true;
+                }
+                '\t' => {
+                    output.push(self.tab);
+                    changed = true;
+                }
+                _ => output.push(character),
+            }
+        }
+        changed.then_some(output)
+    }
 }
 
 pub(crate) fn sort_class_attributes(
@@ -17,7 +115,18 @@ pub(crate) fn sort_class_attributes(
         return markup.to_owned();
     }
     let mut replacements = Vec::new();
-    scan(markup, sorter, configured, &mut replacements);
+    scan(
+        markup,
+        Some(Rewrite::Sort {
+            sorter,
+            configured,
+            out: &mut replacements,
+        }),
+    );
+    apply_replacements(markup, replacements)
+}
+
+fn apply_replacements(markup: &str, replacements: Vec<Replacement>) -> String {
     if replacements.is_empty() {
         return markup.to_owned();
     }
@@ -35,7 +144,25 @@ pub(crate) fn sort_class_attributes(
     output
 }
 
-fn scan(markup: &str, sorter: &Sorter, configured: &[String], out: &mut Vec<Replacement>) {
+enum Rewrite<'a> {
+    Sort {
+        sorter: &'a Sorter,
+        configured: &'a [String],
+        out: &'a mut Vec<Replacement>,
+    },
+    Protect {
+        configured: &'a [String],
+        markers: ClassWhitespaceMarkers,
+        out: &'a mut Vec<Replacement>,
+    },
+    Restore {
+        configured: &'a [String],
+        markers: ClassWhitespaceMarkers,
+        out: &'a mut Vec<Replacement>,
+    },
+}
+
+fn scan(markup: &str, mut rewrite: Option<Rewrite<'_>>) {
     let bytes = markup.as_bytes();
     let mut offset = 0;
     while offset < markup.len() {
@@ -78,7 +205,7 @@ fn scan(markup: &str, sorter: &Sorter, configured: &[String], out: &mut Vec<Repl
             offset = tag_end(markup, offset);
             continue;
         }
-        let tag = start_tag(markup, offset, Some((sorter, configured, out)));
+        let tag = start_tag(markup, offset, rewrite.as_mut());
         offset = tag.end;
         let name = &markup[tag.name_start..tag.name_end];
         if !tag.self_closing && is_raw_text_element(name) {
@@ -94,11 +221,7 @@ struct StartTag {
     self_closing: bool,
 }
 
-fn start_tag(
-    markup: &str,
-    start: usize,
-    rewrite: Option<(&Sorter, &[String], &mut Vec<Replacement>)>,
-) -> StartTag {
+fn start_tag(markup: &str, start: usize, rewrite: Option<&mut Rewrite<'_>>) -> StartTag {
     let bytes = markup.as_bytes();
     let name_start = start + 1;
     let mut offset = name_start;
@@ -148,20 +271,24 @@ fn start_tag(
                         let Some(value_end) = find_quote(markup, value_start, quote) else {
                             break;
                         };
-                        if let Some((sorter, configured, out)) = rewrite.as_mut() {
+                        if let Some(rewrite) = rewrite.as_mut() {
                             let value = &markup[value_start..value_end];
-                            if let Some(sorted) =
-                                rewrite_attribute(attr_name, value, sorter, configured)
-                            {
+                            if let Some(value) = rewrite_quoted_value(rewrite, attr_name, value) {
+                                let out = match rewrite {
+                                    Rewrite::Sort { out, .. }
+                                    | Rewrite::Protect { out, .. }
+                                    | Rewrite::Restore { out, .. } => out,
+                                };
                                 out.push(Replacement {
                                     start: value_start,
                                     end: value_end,
-                                    value: sorted,
+                                    value,
                                 });
                             }
                         }
                         offset = value_end + 1;
                     } else {
+                        let value_start = offset;
                         while offset < markup.len()
                             && !bytes[offset].is_ascii_whitespace()
                             && bytes[offset] != b'>'
@@ -170,6 +297,19 @@ fn start_tag(
                                 offset = skip_braced(markup, offset).unwrap_or(markup.len());
                             } else {
                                 offset += 1;
+                            }
+                        }
+                        let value_end = offset;
+                        if let Some(rewrite) = rewrite.as_mut() {
+                            let value = &markup[value_start..value_end];
+                            if let Some(value) = rewrite_unquoted_value(rewrite, attr_name, value)
+                                && let Rewrite::Sort { out, .. } = rewrite
+                            {
+                                out.push(Replacement {
+                                    start: value_start,
+                                    end: value_end,
+                                    value,
+                                });
                             }
                         }
                     }
@@ -187,62 +327,241 @@ fn start_tag(
     }
 }
 
+fn rewrite_quoted_value(rewrite: &mut Rewrite<'_>, name: &str, value: &str) -> Option<String> {
+    match rewrite {
+        Rewrite::Sort {
+            sorter, configured, ..
+        } => rewrite_attribute(name, value, sorter, configured),
+        Rewrite::Protect {
+            configured,
+            markers,
+            ..
+        } => protect_attribute(name, value, configured, *markers),
+        Rewrite::Restore {
+            configured,
+            markers,
+            ..
+        } => restore_attribute(name, value, configured, *markers),
+    }
+}
+
+fn rewrite_unquoted_value(rewrite: &mut Rewrite<'_>, name: &str, value: &str) -> Option<String> {
+    match rewrite {
+        Rewrite::Sort {
+            sorter, configured, ..
+        } => rewrite_unquoted_attribute(name, value, sorter, configured),
+        Rewrite::Protect { .. } | Rewrite::Restore { .. } => None,
+    }
+}
+
+fn protect_attribute(
+    name: &str,
+    value: &str,
+    configured: &[String],
+    markers: ClassWhitespaceMarkers,
+) -> Option<String> {
+    match class_attribute_kind(name, configured)? {
+        ClassAttributeKind::Plain => markers.protect_value(value),
+        ClassAttributeKind::Expression | ClassAttributeKind::List => None,
+    }
+}
+
+fn restore_attribute(
+    name: &str,
+    value: &str,
+    configured: &[String],
+    markers: ClassWhitespaceMarkers,
+) -> Option<String> {
+    match class_attribute_kind(name, configured)? {
+        ClassAttributeKind::Plain => markers.restore_value(value),
+        ClassAttributeKind::Expression | ClassAttributeKind::List => None,
+    }
+}
+
 fn rewrite_attribute(
     name: &str,
     value: &str,
     sorter: &Sorter,
     configured: &[String],
 ) -> Option<String> {
-    if is_vue_class_attribute(name) {
-        return rewrite_vue_class(value, sorter);
+    match class_attribute_kind(name, configured)? {
+        ClassAttributeKind::Plain => rewrite_plain_class(value, sorter),
+        ClassAttributeKind::Expression => rewrite_expression_class(value, sorter),
+        ClassAttributeKind::List => rewrite_list_class(value, sorter),
     }
-    if is_class_attribute(name, configured) {
-        return rewrite_plain_class(value, sorter);
-    }
-    None
 }
 
-fn is_class_attribute(name: &str, configured: &[String]) -> bool {
-    DEFAULT_CLASS_ATTRIBUTES
+fn rewrite_unquoted_attribute(
+    name: &str,
+    value: &str,
+    sorter: &Sorter,
+    configured: &[String],
+) -> Option<String> {
+    match class_attribute_kind(name, configured)? {
+        // Astro/Svelte write expression attributes without quotes, e.g.
+        // `class={['p-4', condition && 'flex']}`.
+        ClassAttributeKind::Plain => rewrite_unquoted_plain(value, sorter),
+        ClassAttributeKind::Expression => rewrite_expression_class(value, sorter),
+        ClassAttributeKind::List => rewrite_list_class(value, sorter),
+    }
+}
+
+fn rewrite_unquoted_plain(value: &str, sorter: &Sorter) -> Option<String> {
+    let (start, end) = trimmed_bounds(value);
+    let expression = &value[start..end];
+    if expression.starts_with('{') && expression.ends_with('}') {
+        return rewrite_braced_expression(expression, sorter);
+    }
+    rewrite_plain_class(value, sorter)
+}
+
+fn class_attribute_kind(name: &str, configured: &[String]) -> Option<ClassAttributeKind> {
+    let lower = name.to_ascii_lowercase();
+    match lower.as_str() {
+        "class:list" => return Some(ClassAttributeKind::List),
+        // Angular bindings.
+        "[ngclass]" | "ngclass" | "[class]" | "ng-class" => {
+            return Some(ClassAttributeKind::Expression);
+        }
+        // Vue and Alpine bindings.
+        ":class" | "v-bind:class" | "x-bind:class" => {
+            return Some(ClassAttributeKind::Expression);
+        }
+        // Solid's object form.
+        "classlist" => return Some(ClassAttributeKind::Expression),
+        _ => {}
+    }
+    if lower == "class" || lower == "classname" {
+        return Some(ClassAttributeKind::Plain);
+    }
+    if DEFAULT_ATTRIBUTES
         .iter()
-        .copied()
-        .chain(configured.iter().map(String::as_str))
         .any(|candidate| candidate.eq_ignore_ascii_case(name))
-}
-
-fn is_vue_class_attribute(name: &str) -> bool {
-    name.eq_ignore_ascii_case(":class") || name.eq_ignore_ascii_case("v-bind:class")
+    {
+        return Some(ClassAttributeKind::Plain);
+    }
+    configured
+        .iter()
+        .any(|candidate| candidate.eq_ignore_ascii_case(name))
+        .then_some(ClassAttributeKind::Plain)
 }
 
 fn rewrite_plain_class(value: &str, sorter: &Sorter) -> Option<String> {
-    let trimmed = value.trim_ascii();
-    if trimmed.is_empty() || has_dynamic_content(trimmed) {
-        return None;
-    }
-    let sorted = sorter.sort_list(trimmed);
-    if sorted.is_empty() || sorted == value {
-        None
-    } else {
-        Some(sorted)
-    }
+    sort_literal(value, sorter)
 }
 
-fn rewrite_vue_class(value: &str, sorter: &Sorter) -> Option<String> {
-    let start = value.len() - value.trim_ascii_start().len();
-    let end = value.trim_ascii_end().len();
+fn rewrite_expression_class(value: &str, sorter: &Sorter) -> Option<String> {
+    let (start, end) = trimmed_bounds(value);
     if start >= end {
         return None;
     }
     let expression = &value[start..end];
-    let sorted = rewrite_expression(expression, sorter)?;
+    if has_template_marker(expression) {
+        return None;
+    }
+    let sorted = rewrite_expression_or_bare(expression, sorter)?;
     if sorted == expression {
         return None;
     }
-    let mut output = String::with_capacity(value.len() + sorted.len());
-    output.push_str(&value[..start]);
+    Some(rewrap(value, start, end, &sorted))
+}
+
+fn rewrite_list_class(value: &str, sorter: &Sorter) -> Option<String> {
+    let (start, end) = trimmed_bounds(value);
+    if start >= end {
+        return None;
+    }
+    let expression = &value[start..end];
+    if has_template_marker(expression) {
+        return None;
+    }
+    let sorted = if expression.starts_with('{') && expression.ends_with('}') {
+        rewrite_braced_expression(expression, sorter)?
+    } else {
+        rewrite_expression_or_bare(expression, sorter)?
+    };
+    if sorted == expression {
+        return None;
+    }
+    Some(rewrap(value, start, end, &sorted))
+}
+
+/// Astro/Svelte expressions arrive wrapped in `{...}`. Only literal strings,
+/// arrays and objects are rewritten; arbitrary expressions are left untouched.
+fn rewrite_braced_expression(expression: &str, sorter: &Sorter) -> Option<String> {
+    let inner = &expression[1..expression.len() - 1];
+    let (start, end) = trimmed_bounds(inner);
+    if start >= end {
+        return None;
+    }
+    let value = &inner[start..end];
+    if has_template_marker(value) {
+        return None;
+    }
+    let sorted = rewrite_expression(value, sorter)?;
+    let mut output = String::with_capacity(expression.len() + sorted.len());
+    output.push('{');
+    output.push_str(&inner[..start]);
     output.push_str(&sorted);
-    output.push_str(&value[end..]);
+    output.push_str(&inner[end..]);
+    output.push('}');
     Some(output)
+}
+
+fn rewrite_expression_or_bare(expression: &str, sorter: &Sorter) -> Option<String> {
+    if let Some(sorted) = rewrite_expression(expression, sorter) {
+        return Some(sorted);
+    }
+    if is_bare_class_list(expression) {
+        return sort_literal(expression, sorter);
+    }
+    None
+}
+
+fn trimmed_bounds(value: &str) -> (usize, usize) {
+    (
+        value.len() - value.trim_ascii_start().len(),
+        value.trim_ascii_end().len(),
+    )
+}
+
+fn rewrap(value: &str, start: usize, end: usize, replacement: &str) -> String {
+    let mut output = String::with_capacity(value.len() + replacement.len());
+    output.push_str(&value[..start]);
+    output.push_str(replacement);
+    output.push_str(&value[end..]);
+    output
+}
+
+fn is_bare_class_list(value: &str) -> bool {
+    if value.is_empty()
+        || value.starts_with('[')
+        || value.starts_with('{')
+        || value.ends_with(']')
+        || value.ends_with('}')
+    {
+        return false;
+    }
+    if value.contains([
+        '\'', '"', '`', '<', '>', '%', '(', ')', ',', '?', '+', '=', '&', '|', ';', '{', '}',
+    ]) {
+        return false;
+    }
+    value.split_whitespace().all(|token| {
+        !token.is_empty()
+            && !token.starts_with('$')
+            && !token.contains("//")
+            && !token.contains("/*")
+    })
+}
+
+fn has_template_marker(value: &str) -> bool {
+    // Double braces are deliberately not listed: Astro/Svelte also use
+    // `class:list={{ ... }}` for a nested object expression. The strict
+    // expression parser below leaves anything it cannot prove literal alone.
+    ["<%", "%>", "<!--", "-->", "{%", "%}", "{#", "#}"]
+        .into_iter()
+        .any(|marker| value.contains(marker))
 }
 
 fn rewrite_expression(expression: &str, sorter: &Sorter) -> Option<String> {
@@ -338,7 +657,7 @@ fn sort_literal(inner: &str, sorter: &Sorter) -> Option<String> {
     if trimmed.is_empty() || has_dynamic_content(trimmed) {
         return None;
     }
-    let sorted = sorter.sort_list(trimmed);
+    let sorted = sort_classes(inner, sorter);
     if sorted.is_empty() || sorted == inner {
         None
     } else {
@@ -346,9 +665,101 @@ fn sort_literal(inner: &str, sorter: &Sorter) -> Option<String> {
     }
 }
 
+fn sort_classes(value: &str, sorter: &Sorter) -> String {
+    if !sorter.config().preserve_whitespace {
+        return sorter.sort_list(value);
+    }
+    sort_classes_preserving_whitespace(value, sorter)
+}
+
+/// Sorts the tokens but keeps the original whitespace runs between them.
+/// Separators are positional: the first `tokens - 1` original runs survive,
+/// which keeps formatting stable when duplicate tokens are removed.
+fn sort_classes_preserving_whitespace(value: &str, sorter: &Sorter) -> String {
+    let spans = class_spans(value);
+    let Some(first) = spans.first() else {
+        return value.to_owned();
+    };
+    let last = spans.last().expect("spans is not empty");
+    let sorted = sorter.sort_list(&value[first.0..last.1]);
+    if sorted.is_empty() {
+        return String::new();
+    }
+    let sorted_spans = class_spans(&sorted);
+    if sorted_spans.is_empty() {
+        return String::new();
+    }
+    let mut output = String::with_capacity(value.len());
+    output.push_str(&value[..first.0]);
+    for (index, (start, end)) in sorted_spans.iter().enumerate() {
+        if index > 0 {
+            let separator = spans
+                .get(index)
+                .map_or(" ", |span| &value[spans[index - 1].1..span.0]);
+            output.push_str(separator);
+        }
+        output.push_str(&sorted[*start..*end]);
+    }
+    output.push_str(&value[last.1..]);
+    output
+}
+
+/// Top-level class token ranges. Mirrors `dotfmt_tailwind::sorter::split_classes`
+/// so separator reconstruction agrees with the sorter's tokenizer.
+fn class_spans(value: &str) -> Vec<(usize, usize)> {
+    let mut spans = Vec::new();
+    let mut start = None;
+    let mut depth = 0usize;
+    let mut quote = None;
+    let mut escaped = false;
+    for (offset, character) in value.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if character == '\\' {
+            escaped = true;
+            start.get_or_insert(offset);
+            continue;
+        }
+        if let Some(current) = quote {
+            if character == current {
+                quote = None;
+            }
+            continue;
+        }
+        match character {
+            '\'' | '"' => {
+                start.get_or_insert(offset);
+                quote = Some(character);
+            }
+            '[' | '(' | '{' => {
+                start.get_or_insert(offset);
+                depth += 1;
+            }
+            ']' | ')' | '}' => {
+                start.get_or_insert(offset);
+                depth = depth.saturating_sub(1);
+            }
+            _ if character.is_whitespace() && depth == 0 => {
+                if let Some(start) = start.take() {
+                    spans.push((start, offset));
+                }
+            }
+            _ => {
+                start.get_or_insert(offset);
+            }
+        }
+    }
+    if let Some(start) = start {
+        spans.push((start, value.len()));
+    }
+    spans
+}
+
 fn whole_string_literal(value: &str) -> Option<(char, &str)> {
     let quote = value.chars().next()?;
-    if quote != '\'' && quote != '"' {
+    if quote != '\'' && quote != '"' && quote != '`' {
         return None;
     }
     let bytes = value.as_bytes();
@@ -529,8 +940,13 @@ fn skip_braced(markup: &str, start: usize) -> Option<usize> {
 fn find_quote(markup: &str, start: usize, quote: u8) -> Option<usize> {
     let bytes = markup.as_bytes();
     let mut offset = start;
+    let mut escaped = false;
     while offset < bytes.len() {
-        if bytes[offset] == quote {
+        if escaped {
+            escaped = false;
+        } else if bytes[offset] == b'\\' {
+            escaped = true;
+        } else if bytes[offset] == quote {
             return Some(offset);
         }
         offset += 1;
@@ -661,4 +1077,167 @@ fn closing_tag_start(markup: &str, start: usize, name: &str) -> usize {
         offset += 1;
     }
     markup.len()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use dotfmt_tailwind::{Config as TailwindConfig, OrderTable, Sorter};
+
+    use super::sort_class_attributes;
+
+    fn sorter(preserve_whitespace: bool) -> Sorter {
+        let table = OrderTable::from_pairs([
+            ("m-4".to_owned(), Some(1)),
+            ("block".to_owned(), Some(2)),
+            ("flex".to_owned(), Some(5)),
+            ("p-4".to_owned(), Some(10)),
+            ("bg-red-500".to_owned(), Some(20)),
+        ]);
+        Sorter::new(
+            Arc::new(table),
+            TailwindConfig {
+                preserve_whitespace,
+                ..TailwindConfig::default()
+            },
+        )
+    }
+
+    fn sort(markup: &str) -> String {
+        sort_class_attributes(markup, &sorter(false), &[])
+    }
+
+    fn config() -> crate::Config {
+        let tailwind = TailwindConfig {
+            mode: dotfmt_tailwind::Mode::On,
+            ..TailwindConfig::default()
+        };
+        crate::Config {
+            tailwind: tailwind.clone(),
+            tailwind_sorter: Some(Sorter::new(
+                Arc::new(OrderTable::from_pairs([
+                    ("m-4".to_owned(), Some(1)),
+                    ("block".to_owned(), Some(2)),
+                    ("flex".to_owned(), Some(5)),
+                    ("p-4".to_owned(), Some(10)),
+                ])),
+                tailwind,
+            )),
+            ..crate::Config::default()
+        }
+    }
+
+    #[test]
+    fn sorts_vue_class_string_array_and_object_values() {
+        assert_eq!(
+            sort(r#"<div :class="'p-4 flex'"></div>"#),
+            r#"<div :class="'flex p-4'"></div>"#
+        );
+        assert_eq!(
+            sort(r#"<div v-bind:class="['p-4 flex', dynamic, 'block m-4']"></div>"#),
+            r#"<div v-bind:class="['flex p-4', dynamic, 'm-4 block']"></div>"#
+        );
+        assert_eq!(
+            sort(r#"<div :class="{ 'p-4 flex': active, 'block m-4': shown }"></div>"#),
+            r#"<div :class="{ 'flex p-4': active, 'm-4 block': shown }"></div>"#
+        );
+    }
+
+    #[test]
+    fn sorts_angular_ngclass_bindings() {
+        assert_eq!(
+            sort(r#"<div [ngClass]="['p-4 flex', 'block m-4']"></div>"#),
+            r#"<div [ngClass]="['flex p-4', 'm-4 block']"></div>"#
+        );
+        assert_eq!(
+            sort(r#"<div [ngClass]="{ 'p-4 flex': active }"></div>"#),
+            r#"<div [ngClass]="{ 'flex p-4': active }"></div>"#
+        );
+        assert_eq!(
+            sort(r#"<div ngClass="'p-4 flex'"></div>"#),
+            r#"<div ngClass="'flex p-4'"></div>"#
+        );
+        assert_eq!(
+            sort(r#"<div ngClass="p-4 flex"></div>"#),
+            r#"<div ngClass="flex p-4"></div>"#
+        );
+    }
+
+    #[test]
+    fn sorts_literal_class_list_values() {
+        assert_eq!(
+            sort(r#"<div class:list="['p-4 flex', { 'block m-4': active }]"></div>"#),
+            r#"<div class:list="['flex p-4', { 'm-4 block': active }]"></div>"#
+        );
+        assert_eq!(
+            sort(r#"<div class:list={['p-4 flex', { 'block m-4': active }]}></div>"#),
+            r#"<div class:list={['flex p-4', { 'm-4 block': active }]}></div>"#
+        );
+        assert_eq!(
+            sort(r#"<div class:list={'p-4 flex'}></div>"#),
+            r#"<div class:list={'flex p-4'}></div>"#
+        );
+    }
+
+    #[test]
+    fn skips_dynamic_and_templated_class_expressions() {
+        for input in [
+            r#"<div class:list={classes}></div>"#,
+            r#"<div class:list={condition ? 'p-4 flex' : ''}></div>"#,
+            r#"<div :class="{ active: isActive }"></div>"#,
+            r#"<div class="p-4 {{ variant }} flex"></div>"#,
+            r#"<div :class="['p-4 flex', <% dynamic %>]"></div>"#,
+            r#"<div ngClass="active ? 'p-4 flex' : ''"></div>"#,
+        ] {
+            assert_eq!(sort(input), input);
+        }
+    }
+
+    #[test]
+    fn framework_class_contexts_round_trip_through_html_formatting() {
+        for (path, dialect, input) in [
+            (
+                "component.vue",
+                crate::Dialect::Vue,
+                r#"<div :class="['p-4 flex', 'block m-4']"></div>"#,
+            ),
+            (
+                "component.astro",
+                crate::Dialect::Astro,
+                r#"<div class:list={['p-4 flex', 'block m-4']}></div>"#,
+            ),
+            (
+                "component.component.html",
+                crate::Dialect::Angular,
+                r#"<div [ngClass]="['p-4 flex', 'block m-4']"></div>"#,
+            ),
+        ] {
+            let output =
+                crate::format(std::path::Path::new(path), input, &config(), dialect).unwrap();
+            assert!(output.contains("flex p-4"), "{path}: {output}");
+            assert!(output.contains("m-4 block"), "{path}: {output}");
+            assert_eq!(
+                crate::format(std::path::Path::new(path), &output, &config(), dialect).unwrap(),
+                output,
+                "{path} must be idempotent"
+            );
+        }
+    }
+
+    #[test]
+    fn preserve_whitespace_keeps_attribute_boundaries() {
+        let markup = r#"<div class="  p-4 flex  "></div>"#;
+        assert_eq!(
+            sort_class_attributes(markup, &sorter(true), &[]),
+            r#"<div class="  flex p-4  "></div>"#
+        );
+        assert_eq!(sort(markup), r#"<div class="flex p-4"></div>"#);
+
+        let separated = r#"<div class="p-4  flex	m-4"></div>"#;
+        assert_eq!(
+            sort_class_attributes(separated, &sorter(true), &[]),
+            r#"<div class="m-4  flex	p-4"></div>"#
+        );
+    }
 }

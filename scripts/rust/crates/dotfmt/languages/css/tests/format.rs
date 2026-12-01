@@ -185,7 +185,7 @@ fn important_annotations_stay_at_the_end() {
     );
     assert_eq!(
         run("a{@apply m-2 p-4!;}", Dialect::Css),
-        "a {\n  @apply p-4! m-2;\n}\n"
+        "a {\n  @apply m-2 p-4!;\n}\n"
     );
     assert_eq!(
         run("a{@apply m-2 !p-4;}", Dialect::Css),
@@ -197,11 +197,11 @@ fn important_annotations_stay_at_the_end() {
 fn arbitrary_values_with_spaces_and_delimiters_stay_whole() {
     assert_eq!(
         run("a{@apply p-4 bg-[url('/a b.svg')] flex;}", Dialect::Css),
-        "a {\n  @apply flex p-4 bg-[url(\"/a b.svg\")];\n}\n"
+        "a {\n  @apply bg-[url('/a b.svg')] flex p-4;\n}\n"
     );
     assert_eq!(
         run("a{@apply p-4 content-[';'] flex;}", Dialect::Css),
-        "a {\n  @apply flex p-4 content-[\";\"];\n}\n"
+        "a {\n  @apply content-[';'] flex p-4;\n}\n"
     );
     assert_eq!(
         run(
@@ -265,7 +265,7 @@ a {
 fn comments_trailing_an_apply_rule_survive_sorting() {
     assert_eq!(
         run("a{@apply p-4 m-2/* note */;}", Dialect::Css),
-        "a {\n  @apply m-2 p-4; /* note */\n}\n"
+        "a {\n  @apply /* note */ m-2 p-4;\n}\n"
     );
     assert_eq!(
         run("a\n  @apply p-4 m-2 // note\n", Dialect::Sass),
@@ -273,7 +273,7 @@ fn comments_trailing_an_apply_rule_survive_sorting() {
     );
     assert_eq!(
         run("a{@apply p-4 /* interior */ m-2;}", Dialect::Css),
-        "a {\n  @apply p-4  /* interior */m-2;\n}\n"
+        "a {\n  @apply /* interior */ m-2 p-4;\n}\n"
     );
 }
 
