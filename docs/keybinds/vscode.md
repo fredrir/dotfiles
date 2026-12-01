@@ -42,6 +42,7 @@
 | <code>ctrl+d</code> | [<code>workbench.action.closeWindow</code>](../../shared/vscode/keybindings.json#L195) | Close Window<br><code>!editorIsOpen &amp;&amp; !multipleEditorGroups</code> |
 | <code>ctrl+d</code> | [<code>workbench.action.terminal.killEditor</code>](../../shared/vscode/keybindings.json#L200) | Terminal kill Editor<br><code>terminalEditorFocus &amp;&amp; terminalFocus &amp;&amp; terminalHasBeenCreated &#124;&#124; terminalEditorFocus &amp;&amp; terminalFocus &amp;&amp; terminalProcessSupported</code> |
 | <code>ctrl+g</code> | [<code>-workbench.action.gotoLine</code>](../../shared/vscode/keybindings.json#L408) | Goto Line<br><code>global; remove binding</code> |
+| <code>ctrl+shift+&#91;Period&#93;</code> | [<code>dotCode.copyFileWithErrors</code>](../../shared/vscode/keybindings.json#L850) | Dot Code copy File With Errors |
 | <code>ctrl+shift+alt+c</code> | [<code>copyFilePath</code>](../../shared/vscode/keybindings.json#L95) | Copy File Path<br><code>!editorFocus</code> |
 | <code>ctrl+shift+g</code> | [<code>-workbench.view.scm</code>](../../shared/vscode/keybindings.json#L127) | Workbench view scm<br><code>workbench.scm.active; remove binding</code> |
 | <code>ctrl+w</code> | [<code>-workbench.action.switchWindow</code>](../../shared/vscode/keybindings.json#L6) | Switch Window<br><code>global; remove binding</code> |
@@ -134,7 +135,7 @@
 | <code>cmd+m</code> | [<code>-markdown.extension.editing.toggleMath</code>](../../shared/vscode/keybindings.json#L770) | Markdown extension editing toggle Math<br><code>editorTextFocus &amp;&amp; !editorReadonly &amp;&amp; editorLangId =~ /^markdown$&#124;^rmd$&#124;^quarto$/; remove binding</code> |
 | <code>cmd+m</code> | [<code>filebunny.moveActiveFile</code>](../../shared/vscode/keybindings.json#L775) | Filebunny move Active File |
 | <code>cmd+w</code> | [<code>workbench.action.terminal.killEditor</code>](../../shared/vscode/keybindings.json#L190) | Terminal kill Editor<br><code>terminalEditorFocus &amp;&amp; terminalFocus &amp;&amp; terminalHasBeenCreated &#124;&#124; terminalEditorFocus &amp;&amp; terminalFocus &amp;&amp; terminalProcessSupported</code> |
-| <code>ctrl+alt+cmd+d</code> | [<code>dotCode.purgeComments</code>](../../shared/vscode/keybindings.json#L850) | Dot Code purge Comments |
+| <code>ctrl+alt+cmd+d</code> | [<code>dotCode.purgeComments</code>](../../shared/vscode/keybindings.json#L854) | Dot Code purge Comments |
 | <code>ctrl+alt+cmd+down</code> | [<code>workbench.action.compareEditor.nextChange</code>](../../shared/vscode/keybindings.json#L142) | Compare Editor next Change<br><code>textCompareEditorVisible</code> |
 | <code>ctrl+alt+cmd+i</code> | [<code>dotCode.install</code>](../../shared/vscode/keybindings.json#L288) | Dot Code install |
 | <code>ctrl+alt+cmd+k</code> | [<code>bracketeer.swapQuotes</code>](../../shared/vscode/keybindings.json#L455) | Bracketeer swap Quotes |
@@ -164,7 +165,7 @@
 | <code>shift+cmd+&#91;Backslash&#93;</code> | [<code>explorer.newFolder</code>](../../shared/vscode/keybindings.json#L254) | Explorer new Folder |
 | <code>shift+cmd+&#91;Comma&#93;</code> | [<code>workbench.action.openApplicationSettingsJson</code>](../../shared/vscode/keybindings.json#L209) | Open Application Settings Json |
 | <code>shift+cmd+&#91;Period&#93;</code> | [<code>-breadcrumbs.focus</code>](../../shared/vscode/keybindings.json#L117) | Breadcrumbs focus<br><code>breadcrumbsPossible &amp;&amp; breadcrumbsVisible; remove binding</code> |
-| <code>shift+cmd+&#91;Period&#93;</code> | [<code>copyRelativeFilePath</code>](../../shared/vscode/keybindings.json#L105) | Copy Relative File Path |
+| <code>shift+cmd+&#91;Period&#93;</code> | [<code>dotCode.copyRelativeFilePath</code>](../../shared/vscode/keybindings.json#L105) | Dot Code copy Relative File Path |
 | <code>shift+cmd+&#91;Quote&#93;</code> | [<code>opensshremotes.settings</code>](../../shared/vscode/keybindings.json#L213) | Opensshremotes settings |
 | <code>shift+cmd+&#91;Quote&#93;</code> | [<code>workbench.files.action.collapseExplorerFolders</code>](../../shared/vscode/keybindings.json#L242) | Workbench files action collapse Explorer Folders |
 | <code>shift+cmd+b</code> | [<code>-workbench.action.tasks.build</code>](../../shared/vscode/keybindings.json#L267) | Tasks build<br><code>taskCommandsRegistered; remove binding</code> |

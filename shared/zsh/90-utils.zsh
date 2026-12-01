@@ -197,11 +197,14 @@ if has_cmd hexcat || has_cmd bat; then
   }
 fi
 
-has_cmd print-file-pretty && has_cmd dclip && copy-file-pretty() {
-  local -a args=("$@")
-  ((${args[(I)-[fn]]})) || args=(-f "${args[@]}")
+has_cmd dot-code-server && has_cmd dclip && copy-file-pretty() {
   setopt localoptions pipefail
-  print-file-pretty "${args[@]}" | dclip
+  local -a args=("$@")
+  if ((${args[(I)-n]})); then
+    print-file-pretty "${args[@]}" | dclip
+  else
+    dot-code-server markdown "${(@)args:#-f}" | dclip
+  fi
 }
 
 rm-find-file() {

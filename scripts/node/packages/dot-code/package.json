@@ -2,7 +2,7 @@
   "name": "dot-code",
   "displayName": "Dot Code",
   "description": "Native refactors backed by a Rust language server",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "fredrir",
   "license": "MIT",
   "private": true,
@@ -32,8 +32,7 @@
   ],
   "main": "./dist/extension.js",
   "activationEvents": [
-    "onLanguage:typescript",
-    "onLanguage:typescriptreact"
+    "onStartupFinished"
   ],
   "contributes": {
     "commands": [
@@ -100,6 +99,16 @@
       {
         "command": "dotCode.copyFileAsMarkdown",
         "title": "Copy File as Markdown",
+        "category": "Dot Code"
+      },
+      {
+        "command": "dotCode.copyFileWithErrors",
+        "title": "Copy File with Errors as Markdown",
+        "category": "Dot Code"
+      },
+      {
+        "command": "dotCode.copyRelativeFilePath",
+        "title": "Copy Relative Path",
         "category": "Dot Code"
       },
       {
@@ -201,6 +210,10 @@
         },
         {
           "command": "dotCode.copyFileAsMarkdown",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "dotCode.copyFileWithErrors",
           "when": "editorIsOpen"
         },
         {

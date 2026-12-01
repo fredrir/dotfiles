@@ -242,7 +242,7 @@ fn file_markdown_renders_the_text_under_its_workspace_path() {
     );
     assert_eq!(
         markdown,
-        json!("---\n**src/a.ts:**\n```ts\nlet a = 1;\n```\n---\n\n")
+        json!("---\n## **src/a.ts:**\n```ts\nlet a = 1;\n```\n---\n\n")
     );
     client.stop();
 }

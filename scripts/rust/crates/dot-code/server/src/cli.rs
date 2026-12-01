@@ -1,4 +1,6 @@
-use clap::{ArgAction, Parser};
+use std::path::PathBuf;
+
+use clap::{ArgAction, Args, Parser, Subcommand};
 use workstation::{Completable, Completions};
 
 #[derive(Parser)]
@@ -20,8 +22,38 @@ pub struct Cli {
     #[arg(long, hide = true)]
     stdio: bool,
 
+    #[command(subcommand)]
+    pub command: Option<Command>,
+
     #[command(flatten)]
     completions: Completions,
+}
+
+#[derive(Subcommand)]
+pub enum Command {
+    #[command(about = "Print a file as markdown")]
+    Markdown(Markdown),
+}
+
+#[derive(Args)]
+pub struct Markdown {
+    #[arg(help = "File to print")]
+    pub file: PathBuf,
+
+    #[arg(
+        short = 'e',
+        long = "error",
+        help = "Include errors, warnings and hovers"
+    )]
+    pub error: bool,
+
+    #[arg(
+        long,
+        value_name = "SECONDS",
+        default_value_t = 60,
+        help = "Limit for headless language servers"
+    )]
+    pub timeout: u64,
 }
 
 impl Completable for Cli {

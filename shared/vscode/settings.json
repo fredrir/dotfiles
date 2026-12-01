@@ -11,13 +11,8 @@
   "git.autofetch": true,
   "git.confirmSync": false,
   "git.openRepositoryInParentFolders": "always",
-  // "editor.codeActionsOnSave": {
-  //   "source.removeUnusedImports": "always",
-  //   "source.fixAll.oxc": "always"
-  // },
   "js/ts.experimental.useTsgo": true,
   "editor.linkedEditing": true,
-  "oxc.fixKind": "all",
   "python.terminal.useEnvFile": true,
   "[python]": {
     "editor.defaultFormatter": "charliermarsh.ruff"
@@ -188,6 +183,7 @@
     "*.toml": "toml"
   },
   "tailwindCSS.classFunctions": [
+    "tw",
     "cn",
     "cva",
     "clsx",
@@ -484,11 +480,12 @@
     "dotCode.restart",
     "workbench.files.action.refreshFilesExplorer",
   ],
-  "oxc.enable.oxfmt": true,
   "js/ts.preferences.autoImportEntrypointDirectorySearch": true,
   "js/ts.server.goMemLimit": "8GiB",
   "oxc.enable": true,
-  "[latex]": {
-    "editor.defaultFormatter": "mathematic.vscode-latex"
+  "oxc.enable.oxfmt": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.oxc": "always"
   },
+  "oxc.fixKind": "safe_fix",
 }

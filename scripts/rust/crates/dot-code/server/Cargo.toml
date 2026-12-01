@@ -13,6 +13,7 @@ clap.workspace                = true
 doc-purge-core.workspace      = true
 dot-code-case.workspace       = true
 dot-code-core.workspace       = true
+dot-code-diagnostics.workspace = true
 dot-code-typescript.workspace = true
 dot-code-workspace.workspace  = true
 line-index                    = "0.1.2"
@@ -23,4 +24,5 @@ serde_json.workspace          = true
 workstation.workspace         = true
 
 [dev-dependencies]
-testkit.workspace = true
+tempfile.workspace = true
+testkit.workspace  = true

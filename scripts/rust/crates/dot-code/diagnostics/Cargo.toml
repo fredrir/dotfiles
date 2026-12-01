@@ -1,0 +1,25 @@
+[package]
+name              = "dot-code-diagnostics"
+version.workspace = true
+description       = "Errors, warnings and hovers for a file, from a VS Code window or headless language servers"
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+crossbeam-channel.workspace = true
+dot-code-workspace.workspace = true
+globset                      = "0.4.22"
+jsonc-parser                 = { workspace = true, features = ["serde"] }
+lsp-server.workspace         = true
+lsp-types.workspace          = true
+rustix                       = { workspace = true, features = ["process"] }
+serde.workspace              = true
+serde_json.workspace         = true
+url                          = "2.5.9"
+which                        = "8.0.6"
+
+[dev-dependencies]
+tempfile.workspace = true

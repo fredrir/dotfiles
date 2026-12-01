@@ -21,7 +21,7 @@
     },
     "packages/dot-code": {
       "name": "dot-code",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "dependencies": {
         "vscode-languageclient": "^11.0.0",
       },

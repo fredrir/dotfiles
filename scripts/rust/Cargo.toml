@@ -5,6 +5,7 @@ members = [
   "crates/dclip",
   "crates/dot-code/case",
   "crates/dot-code/core",
+  "crates/dot-code/diagnostics",
   "crates/dot-code/server",
   "crates/dot-code/typescript",
   "crates/dot-code/workspace",
@@ -107,6 +108,7 @@ dotfmt-tailwind      = { path = "crates/dotfmt/tailwind" }
 dotfmt-lsp           = { path = "crates/dotfmt/lsp" }
 dot-code-case        = { path = "crates/dot-code/case" }
 dot-code-core        = { path = "crates/dot-code/core" }
+dot-code-diagnostics = { path = "crates/dot-code/diagnostics" }
 dot-code-typescript  = { path = "crates/dot-code/typescript" }
 dot-code-workspace   = { path = "crates/dot-code/workspace" }
 doc-purge-core       = { path = "crates/utility/doc-purge/core" }

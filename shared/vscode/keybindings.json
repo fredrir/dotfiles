@@ -104,7 +104,7 @@
   },
   {
     "key": "shift+cmd+[Period]",
-    "command": "copyRelativeFilePath"
+    "command": "dotCode.copyRelativeFilePath"
   },
   {
     "key": "shift+cmd+t",
@@ -846,6 +846,10 @@
   {
     "key": "shift+alt+[Period]",
     "command": "dotCode.copyFileAsMarkdown"
+  },
+  {
+    "key": "ctrl+shift+[Period]",
+    "command": "dotCode.copyFileWithErrors"
   },
   {
     "key": "ctrl+alt+cmd+d",
