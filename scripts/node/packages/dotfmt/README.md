@@ -25,6 +25,7 @@ Formatting, range formatting, on-type formatting, errors, code actions and comma
 | Feature | Behavior |
 | --- | --- |
 | Highlighting | Grammar generated from `schema.json`: language blocks, the keys each block accepts, enum values, numbers, booleans, language lists and file patterns. Unknown blocks, keys and values stay uncolored |
+| File icon | Gear in the explorer and tabs when the icon theme has none for the language |
 | Completion | Undeclared blocks at the top level, unset keys inside a block, and values after `=`; `included_languages` and `excluded_languages` complete language names |
 | Hover | Description, type, default, the value inherited from a parent or global `dotfmt.dotfile` with a link to its line, and any `dotfmt.format.*` editor setting that overrides the file |
 | Validation | Every error at once at its exact range, checked by the formatter's own parser and per-language settings; `dotfmt.diagnostics.syntax = false` turns it off |

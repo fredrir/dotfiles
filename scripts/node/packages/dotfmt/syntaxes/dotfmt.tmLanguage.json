@@ -102,7 +102,7 @@
       "begin": "(?<![\\w-])(excluded[_-]files|included[_-]files|exclude|include)\\s*(\\{)",
       "beginCaptures": {
         "1": {
-          "name": "entity.name.tag.dotfmt"
+          "name": "keyword.control.files.dotfmt"
         },
         "2": {
           "name": "punctuation.section.block.begin.dotfmt"
@@ -260,7 +260,7 @@
           "begin": "(?<![\\w-])(quote[_-]style)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -270,7 +270,7 @@
           "patterns": [
             {
               "match": "\\G(?:auto\\-prefer\\-double|auto\\-prefer\\-single|double|single|auto)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -281,7 +281,7 @@
           "begin": "(?<![\\w-])(excluded[_-]languages|included[_-]languages)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -298,7 +298,7 @@
           "begin": "(?<![\\w-])(excluded[_-]languages|included[_-]languages|final[_-]newline|quote[_-]style|indent|repair|width)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -347,7 +347,7 @@
           "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -357,7 +357,7 @@
           "patterns": [
             {
               "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -368,7 +368,7 @@
           "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -378,7 +378,7 @@
           "patterns": [
             {
               "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -389,7 +389,7 @@
           "begin": "(?<![\\w-])(entry[_-]type[_-]case|field[_-]name[_-]case)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -399,7 +399,7 @@
           "patterns": [
             {
               "match": "\\G(?:lowercase|uppercase|preserve|lower|upper)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -410,7 +410,7 @@
           "begin": "(?<![\\w-])(entry[_-]type[_-]case|field[_-]name[_-]case|trailing[_-]comma|final[_-]newline|line[_-]endings|blank[_-]lines|indent[_-]type|align[_-]max|wrap[_-]min|enabled|indent|repair|align|width|wrap)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -459,7 +459,7 @@
           "begin": "(?<![\\w-])(final[_-]newline|blank[_-]lines|align[_-]max|enabled|indent|repair|align)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -508,7 +508,7 @@
           "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -518,7 +518,7 @@
           "patterns": [
             {
               "match": "\\G(?:tailwindcss|tailwind|auto|less|sass|scss|css)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -529,7 +529,7 @@
           "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -539,7 +539,7 @@
           "patterns": [
             {
               "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -550,7 +550,7 @@
           "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -560,7 +560,7 @@
           "patterns": [
             {
               "match": "\\G(?:windows|crlf|unix|lf)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -571,7 +571,7 @@
           "begin": "(?<![\\w-])(hex[_-]case)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -581,7 +581,7 @@
           "patterns": [
             {
               "match": "\\G(?:ignore|lower|upper)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -592,7 +592,7 @@
           "begin": "(?<![\\w-])(quote[_-]style|quotes)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -602,7 +602,7 @@
           "patterns": [
             {
               "match": "\\G(?:auto\\-prefer\\-double|auto\\-prefer\\-single|always\\-double|always\\-single|prefer\\-double|prefer\\-single|preserve|double|single|auto)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -613,7 +613,7 @@
           "begin": "(?<![\\w-])(operator[_-]linebreak)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -623,7 +623,7 @@
           "patterns": [
             {
               "match": "\\G(?:before|after)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -634,7 +634,7 @@
           "begin": "(?<![\\w-])(block[_-]selector[_-]linebreak)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -644,7 +644,7 @@
           "patterns": [
             {
               "match": "\\G(?:consistent|always|wrap)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -655,7 +655,7 @@
           "begin": "(?<![\\w-])(keyframe[_-]selector[_-]notation)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -665,7 +665,7 @@
           "patterns": [
             {
               "match": "\\G(?:percentage|keyword|none)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -676,7 +676,7 @@
           "begin": "(?<![\\w-])(declaration[_-]order)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -686,7 +686,7 @@
           "patterns": [
             {
               "match": "\\G(?:alphabetical|none)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -697,7 +697,7 @@
           "begin": "(?<![\\w-])(tailwind)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -707,7 +707,7 @@
           "patterns": [
             {
               "match": "\\G(?:auto|off|on)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -718,7 +718,7 @@
           "begin": "(?<![\\w-])(tailwind[_-]order)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -728,7 +728,7 @@
           "patterns": [
             {
               "match": "\\G(?:project|auto|rust)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -739,7 +739,7 @@
           "begin": "(?<![\\w-])(tailwind[_-]version)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -749,7 +749,7 @@
           "patterns": [
             {
               "match": "\\G(?:auto|3|4)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -760,7 +760,7 @@
           "begin": "(?<![\\w-])(tailwind[_-]preserve[_-]duplicates|tailwind[_-]preserve[_-]whitespace|single[_-]line[_-]block[_-]threshold|keyframe[_-]selector[_-]notation|tailwind[_-]collapse[_-]logical|block[_-]selector[_-]linebreak|omit[_-]number[_-]leading[_-]zero|tailwind[_-]canonicalize|tailwind[_-]stylesheet|operator[_-]linebreak|prefer[_-]single[_-]line|declaration[_-]order|tailwind[_-]collapse|tailwind[_-]version|format[_-]comments|tailwind[_-]config|tailwind[_-]dedupe|align[_-]comments|tailwind[_-]apply|tailwind[_-]merge|tailwind[_-]order|final[_-]newline|line[_-]endings|indent[_-]type|quote[_-]style|hex[_-]case|tailwind|dialect|enabled|indent|quotes|repair|width)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -809,7 +809,7 @@
           "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -819,7 +819,7 @@
           "patterns": [
             {
               "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -830,7 +830,7 @@
           "begin": "(?<![\\w-])(trim[_-]trailing[_-]whitespace|format[_-]comments|final[_-]newline|line[_-]endings|blank[_-]lines|align[_-]max|enabled|indent|repair|align|width)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -879,7 +879,7 @@
           "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -889,7 +889,7 @@
           "patterns": [
             {
               "match": "\\G(?:angular|svelte|astro|auto|html|vue|xml)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -900,7 +900,7 @@
           "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -910,7 +910,7 @@
           "patterns": [
             {
               "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -921,7 +921,7 @@
           "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -931,7 +931,7 @@
           "patterns": [
             {
               "match": "\\G(?:windows|crlf|unix|lf)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -942,7 +942,7 @@
           "begin": "(?<![\\w-])(quote[_-]style|quotes)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -952,7 +952,7 @@
           "patterns": [
             {
               "match": "\\G(?:auto\\-prefer\\-double|auto\\-prefer\\-single|double|single|auto)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -963,7 +963,7 @@
           "begin": "(?<![\\w-])(closing[_-]tag[_-]line[_-]break[_-]for[_-]empty)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -973,7 +973,7 @@
           "patterns": [
             {
               "match": "\\G(?:always|never|fit)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -984,7 +984,7 @@
           "begin": "(?<![\\w-])(tailwind)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -994,7 +994,7 @@
           "patterns": [
             {
               "match": "\\G(?:auto|off|on)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1005,7 +1005,7 @@
           "begin": "(?<![\\w-])(tailwind[_-]order)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1015,7 +1015,7 @@
           "patterns": [
             {
               "match": "\\G(?:project|auto|rust)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1026,7 +1026,7 @@
           "begin": "(?<![\\w-])(tailwind[_-]version)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1036,7 +1036,7 @@
           "patterns": [
             {
               "match": "\\G(?:auto|3|4)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1047,7 +1047,7 @@
           "begin": "(?<![\\w-])(closing[_-]tag[_-]line[_-]break[_-]for[_-]empty|tailwind[_-]preserve[_-]duplicates|tailwind[_-]preserve[_-]whitespace|closing[_-]bracket[_-]same[_-]line|tailwind[_-]collapse[_-]logical|prefer[_-]attrs[_-]single[_-]line|single[_-]attr[_-]same[_-]line|tailwind[_-]canonicalize|tailwind[_-]attributes|tailwind[_-]stylesheet|max[_-]attrs[_-]per[_-]line|tailwind[_-]collapse|tailwind[_-]version|format[_-]comments|tailwind[_-]config|tailwind[_-]dedupe|tailwind[_-]apply|tailwind[_-]merge|tailwind[_-]order|final[_-]newline|script[_-]indent|line[_-]endings|style[_-]indent|indent[_-]type|quote[_-]style|tailwind|dialect|enabled|indent|quotes|repair|width)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1096,7 +1096,7 @@
           "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1106,7 +1106,7 @@
           "patterns": [
             {
               "match": "\\G(?:attributes|prettier|ignore|vscode|auto|git)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1117,7 +1117,7 @@
           "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1127,7 +1127,7 @@
           "patterns": [
             {
               "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1138,7 +1138,7 @@
           "begin": "(?<![\\w-])(trim[_-]trailing[_-]whitespace|trim[_-]leading[_-]whitespace|format[_-]comments|final[_-]newline|line[_-]endings|blank[_-]lines|align[_-]max|dialect|enabled|repair|align)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1187,7 +1187,7 @@
           "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1197,7 +1197,7 @@
           "patterns": [
             {
               "match": "\\G(?:editorconfig|generic|systemd|auto|git|ssh)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1208,7 +1208,7 @@
           "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1218,7 +1218,7 @@
           "patterns": [
             {
               "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1229,7 +1229,7 @@
           "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1239,7 +1239,7 @@
           "patterns": [
             {
               "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1250,7 +1250,7 @@
           "begin": "(?<![\\w-])(format[_-]comments|final[_-]newline|line[_-]endings|blank[_-]lines|indent[_-]type|align[_-]max|dialect|enabled|indent|repair|align)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1299,7 +1299,7 @@
           "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1309,7 +1309,7 @@
           "patterns": [
             {
               "match": "\\G(?:auto|jsx|tsx|js|ts)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1320,7 +1320,7 @@
           "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1330,7 +1330,7 @@
           "patterns": [
             {
               "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1341,7 +1341,7 @@
           "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1351,7 +1351,7 @@
           "patterns": [
             {
               "match": "\\G(?:windows|crlf|unix|lf)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1362,7 +1362,7 @@
           "begin": "(?<![\\w-])(quote[_-]style)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1372,7 +1372,7 @@
           "patterns": [
             {
               "match": "\\G(?:auto\\-prefer\\-double|auto\\-prefer\\-single|double|single|auto)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1383,7 +1383,7 @@
           "begin": "(?<![\\w-])(jsx[_-]quote[_-]style)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1393,7 +1393,7 @@
           "patterns": [
             {
               "match": "\\G(?:double|single)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1404,7 +1404,7 @@
           "begin": "(?<![\\w-])(quote[_-]properties)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1414,7 +1414,7 @@
           "patterns": [
             {
               "match": "\\G(?:consistent|as_needed|as\\-needed|preserve)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1425,7 +1425,7 @@
           "begin": "(?<![\\w-])(arrow[_-]parentheses|semicolons)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1435,7 +1435,7 @@
           "patterns": [
             {
               "match": "\\G(?:as_needed|as\\-needed|always)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1446,7 +1446,7 @@
           "begin": "(?<![\\w-])(trailing[_-]commas)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1456,7 +1456,7 @@
           "patterns": [
             {
               "match": "\\G(?:none|all|es5)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1467,7 +1467,7 @@
           "begin": "(?<![\\w-])(attribute[_-]position)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1477,7 +1477,7 @@
           "patterns": [
             {
               "match": "\\G(?:multiline|auto)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1488,7 +1488,7 @@
           "begin": "(?<![\\w-])(object[_-]wrap|expand)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1498,7 +1498,7 @@
           "patterns": [
             {
               "match": "\\G(?:collapse|preserve|never|auto)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1509,7 +1509,7 @@
           "begin": "(?<![\\w-])(import[_-]order)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1519,7 +1519,7 @@
           "patterns": [
             {
               "match": "\\G(?:descending|ascending|desc|asc)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1530,7 +1530,7 @@
           "begin": "(?<![\\w-])(tailwind)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1540,7 +1540,7 @@
           "patterns": [
             {
               "match": "\\G(?:auto|off|on)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1551,7 +1551,7 @@
           "begin": "(?<![\\w-])(tailwind[_-]order)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1561,7 +1561,7 @@
           "patterns": [
             {
               "match": "\\G(?:project|auto|rust)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1572,7 +1572,7 @@
           "begin": "(?<![\\w-])(tailwind[_-]version)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1582,7 +1582,7 @@
           "patterns": [
             {
               "match": "\\G(?:auto|3|4)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1593,7 +1593,7 @@
           "begin": "(?<![\\w-])(fixes)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1603,7 +1603,7 @@
           "patterns": [
             {
               "match": "\\G(?:unsafe|none|safe|all|off)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1614,7 +1614,7 @@
           "begin": "(?<![\\w-])(tailwind[_-]preserve[_-]duplicates|tailwind[_-]preserve[_-]whitespace|import[_-]partition[_-]by[_-]comment|import[_-]partition[_-]by[_-]newline|convert[_-]type[_-]only[_-]imports|tailwind[_-]collapse[_-]logical|remove[_-]unused[_-]parameters|remove[_-]unused[_-]exports|remove[_-]unused[_-]imports|tailwind[_-]canonicalize|remove[_-]impure[_-]locals|remove[_-]unused[_-]locals|import[_-]side[_-]effects|tailwind[_-]attributes|tailwind[_-]stylesheet|attribute[_-]position|tailwind[_-]functions|arrow[_-]parentheses|bracket[_-]same[_-]line|tailwind[_-]collapse|organize[_-]imports|quote[_-]properties|tailwind[_-]version|bracket[_-]spacing|import[_-]internal|import[_-]newlines|jsx[_-]quote[_-]style|tailwind[_-]config|tailwind[_-]dedupe|trailing[_-]commas|tailwind[_-]apply|tailwind[_-]merge|tailwind[_-]order|final[_-]newline|import[_-]groups|embedded[_-]css|import[_-]order|line[_-]endings|sort[_-]imports|indent[_-]type|object[_-]wrap|quote[_-]style|semicolons|type[_-]aware|tailwind|dialect|enabled|expand|indent|repair|verify|fixes|jsdoc|width)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1663,7 +1663,7 @@
           "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1673,7 +1673,7 @@
           "patterns": [
             {
               "match": "\\G(?:hujson|jsonc|jsonl|auto|json)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1684,7 +1684,7 @@
           "begin": "(?<![\\w-])(quote[_-]style)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1694,7 +1694,7 @@
           "patterns": [
             {
               "match": "\\G(?:double)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1705,7 +1705,7 @@
           "begin": "(?<![\\w-])(final[_-]newline|quote[_-]style|dialect|enabled|indent|repair)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1754,7 +1754,7 @@
           "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1764,7 +1764,7 @@
           "patterns": [
             {
               "match": "\\G(?:context|latex|plain|auto)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1775,7 +1775,7 @@
           "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1785,7 +1785,7 @@
           "patterns": [
             {
               "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1796,7 +1796,7 @@
           "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1806,7 +1806,7 @@
           "patterns": [
             {
               "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1817,7 +1817,7 @@
           "begin": "(?<![\\w-])(no[_-]indent[_-]envs|final[_-]newline|format[_-]tables|line[_-]endings|blank[_-]lines|indent[_-]type|wrap[_-]chars|verbatims|wrap[_-]min|dialect|enabled|indent|repair|verify|lists|width|wrap)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1866,7 +1866,7 @@
           "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1876,7 +1876,7 @@
           "patterns": [
             {
               "match": "\\G(?:luajit|lua51|lua52|lua53|lua54|auto|luau|all)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1887,7 +1887,7 @@
           "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1897,7 +1897,7 @@
           "patterns": [
             {
               "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1908,7 +1908,7 @@
           "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1918,7 +1918,7 @@
           "patterns": [
             {
               "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1929,7 +1929,7 @@
           "begin": "(?<![\\w-])(quote[_-]style)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1939,7 +1939,7 @@
           "patterns": [
             {
               "match": "\\G(?:auto\\-prefer\\-double|auto\\-prefer\\-single|force\\-double|force\\-single|double|single|auto)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1950,7 +1950,7 @@
           "begin": "(?<![\\w-])(call[_-]parentheses)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1960,7 +1960,7 @@
           "patterns": [
             {
               "match": "\\G(?:no\\-single\\-string|no\\-single\\-table|always|input|none)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1971,7 +1971,7 @@
           "begin": "(?<![\\w-])(collapse[_-]simple[_-]statement)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -1981,7 +1981,7 @@
           "patterns": [
             {
               "match": "\\G(?:conditional\\-only|function\\-only|always|never)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -1992,7 +1992,7 @@
           "begin": "(?<![\\w-])(space[_-]after[_-]function[_-]names)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2002,7 +2002,7 @@
           "patterns": [
             {
               "match": "\\G(?:definitions|always|calls|never)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2013,7 +2013,7 @@
           "begin": "(?<![\\w-])(block[_-]newline[_-]gaps)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2023,7 +2023,7 @@
           "patterns": [
             {
               "match": "\\G(?:preserve|never)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2034,7 +2034,7 @@
           "begin": "(?<![\\w-])(space[_-]after[_-]function[_-]names|collapse[_-]simple[_-]statement|block[_-]newline[_-]gaps|call[_-]parentheses|final[_-]newline|sort[_-]requires|line[_-]endings|indent[_-]type|quote[_-]style|dialect|enabled|indent|repair|verify|width)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2083,7 +2083,7 @@
           "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2093,7 +2093,7 @@
           "patterns": [
             {
               "match": "\\G(?:github\\-flavored\\-markdown|obsidian\\-markdown|commonmark|obsidian|github|auto|gfm)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2104,7 +2104,7 @@
           "begin": "(?<![\\w-])(table[_-]style)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2114,7 +2114,7 @@
           "patterns": [
             {
               "match": "\\G(?:aligned|compact|auto)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2125,7 +2125,7 @@
           "begin": "(?<![\\w-])(list[_-]marker)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2135,7 +2135,7 @@
           "patterns": [
             {
               "match": "\\G(?:\\-|\\*|\\+)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2146,7 +2146,7 @@
           "begin": "(?<![\\w-])(trim[_-]trailing[_-]blank[_-]lines|heading[_-]blank[_-]lines|autosize[_-]table|final[_-]newline|blank[_-]lines|list[_-]marker|table[_-]style|dialect|enabled|repair|width)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2195,7 +2195,7 @@
           "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2205,7 +2205,7 @@
           "patterns": [
             {
               "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2216,7 +2216,7 @@
           "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2226,7 +2226,7 @@
           "patterns": [
             {
               "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2237,7 +2237,7 @@
           "begin": "(?<![\\w-])(prolog)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2247,7 +2247,7 @@
           "patterns": [
             {
               "match": "\\G(?:normalize|preserve)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2258,7 +2258,7 @@
           "begin": "(?<![\\w-])(self[_-]closing)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2268,7 +2268,7 @@
           "patterns": [
             {
               "match": "\\G(?:preserve|always|never)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2279,7 +2279,7 @@
           "begin": "(?<![\\w-])(final[_-]newline|line[_-]endings|self[_-]closing|blank[_-]lines|indent[_-]type|data[_-]width|sort[_-]keys|enabled|indent|prolog|repair|width)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2328,7 +2328,7 @@
           "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2338,7 +2338,7 @@
           "patterns": [
             {
               "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2349,7 +2349,7 @@
           "begin": "(?<![\\w-])(align[_-]single[_-]comments|compact[_-]inline[_-]tables|array[_-]trailing[_-]comma|allowed[_-]blank[_-]lines|array[_-]auto[_-]collapse|inline[_-]table[_-]expand|array[_-]auto[_-]expand|compact[_-]entries|format[_-]comments|align[_-]comments|compact[_-]arrays|indent[_-]entries|align[_-]entries|final[_-]newline|indent[_-]tables|line[_-]endings|reorder[_-]keys|enabled|indent|repair|width)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2398,7 +2398,7 @@
           "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2408,7 +2408,7 @@
           "patterns": [
             {
               "match": "\\G(?:auto|jsx|tsx|js|ts)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2419,7 +2419,7 @@
           "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2429,7 +2429,7 @@
           "patterns": [
             {
               "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2440,7 +2440,7 @@
           "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2450,7 +2450,7 @@
           "patterns": [
             {
               "match": "\\G(?:windows|crlf|unix|lf)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2461,7 +2461,7 @@
           "begin": "(?<![\\w-])(quote[_-]style)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2471,7 +2471,7 @@
           "patterns": [
             {
               "match": "\\G(?:auto\\-prefer\\-double|auto\\-prefer\\-single|double|single|auto)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2482,7 +2482,7 @@
           "begin": "(?<![\\w-])(jsx[_-]quote[_-]style)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2492,7 +2492,7 @@
           "patterns": [
             {
               "match": "\\G(?:double|single)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2503,7 +2503,7 @@
           "begin": "(?<![\\w-])(quote[_-]properties)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2513,7 +2513,7 @@
           "patterns": [
             {
               "match": "\\G(?:consistent|as_needed|as\\-needed|preserve)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2524,7 +2524,7 @@
           "begin": "(?<![\\w-])(arrow[_-]parentheses|semicolons)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2534,7 +2534,7 @@
           "patterns": [
             {
               "match": "\\G(?:as_needed|as\\-needed|always)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2545,7 +2545,7 @@
           "begin": "(?<![\\w-])(trailing[_-]commas)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2555,7 +2555,7 @@
           "patterns": [
             {
               "match": "\\G(?:none|all|es5)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2566,7 +2566,7 @@
           "begin": "(?<![\\w-])(attribute[_-]position)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2576,7 +2576,7 @@
           "patterns": [
             {
               "match": "\\G(?:multiline|auto)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2587,7 +2587,7 @@
           "begin": "(?<![\\w-])(object[_-]wrap|expand)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2597,7 +2597,7 @@
           "patterns": [
             {
               "match": "\\G(?:collapse|preserve|never|auto)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2608,7 +2608,7 @@
           "begin": "(?<![\\w-])(import[_-]order)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2618,7 +2618,7 @@
           "patterns": [
             {
               "match": "\\G(?:descending|ascending|desc|asc)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2629,7 +2629,7 @@
           "begin": "(?<![\\w-])(tailwind)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2639,7 +2639,7 @@
           "patterns": [
             {
               "match": "\\G(?:auto|off|on)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2650,7 +2650,7 @@
           "begin": "(?<![\\w-])(tailwind[_-]order)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2660,7 +2660,7 @@
           "patterns": [
             {
               "match": "\\G(?:project|auto|rust)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2671,7 +2671,7 @@
           "begin": "(?<![\\w-])(tailwind[_-]version)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2681,7 +2681,7 @@
           "patterns": [
             {
               "match": "\\G(?:auto|3|4)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2692,7 +2692,7 @@
           "begin": "(?<![\\w-])(fixes)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2702,7 +2702,7 @@
           "patterns": [
             {
               "match": "\\G(?:unsafe|none|safe|all|off)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2713,7 +2713,7 @@
           "begin": "(?<![\\w-])(tailwind[_-]preserve[_-]duplicates|tailwind[_-]preserve[_-]whitespace|import[_-]partition[_-]by[_-]comment|import[_-]partition[_-]by[_-]newline|convert[_-]type[_-]only[_-]imports|tailwind[_-]collapse[_-]logical|remove[_-]unused[_-]parameters|remove[_-]unused[_-]exports|remove[_-]unused[_-]imports|tailwind[_-]canonicalize|remove[_-]impure[_-]locals|remove[_-]unused[_-]locals|import[_-]side[_-]effects|tailwind[_-]attributes|tailwind[_-]stylesheet|attribute[_-]position|tailwind[_-]functions|arrow[_-]parentheses|bracket[_-]same[_-]line|tailwind[_-]collapse|organize[_-]imports|quote[_-]properties|tailwind[_-]version|bracket[_-]spacing|import[_-]internal|import[_-]newlines|jsx[_-]quote[_-]style|tailwind[_-]config|tailwind[_-]dedupe|trailing[_-]commas|tailwind[_-]apply|tailwind[_-]merge|tailwind[_-]order|final[_-]newline|import[_-]groups|embedded[_-]css|import[_-]order|line[_-]endings|sort[_-]imports|indent[_-]type|object[_-]wrap|quote[_-]style|semicolons|type[_-]aware|tailwind|dialect|enabled|expand|indent|repair|verify|fixes|jsdoc|width)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2762,7 +2762,7 @@
           "begin": "(?<![\\w-])(quote[_-]style)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2772,7 +2772,7 @@
           "patterns": [
             {
               "match": "\\G(?:auto\\-prefer\\-double|auto\\-prefer\\-single|force\\-double|force\\-single|double|single|auto)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2783,7 +2783,7 @@
           "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2793,7 +2793,7 @@
           "patterns": [
             {
               "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2804,7 +2804,7 @@
           "begin": "(?<![\\w-])(dash[_-]spacing)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"
@@ -2814,7 +2814,7 @@
           "patterns": [
             {
               "match": "\\G(?:one\\-space|indent)(?=\\s*(?:[#}]|$))",
-              "name": "variable.other.enummember.dotfmt"
+              "name": "constant.language.enum.dotfmt"
             },
             {
               "include": "#value"
@@ -2825,7 +2825,7 @@
           "begin": "(?<![\\w-])(prefer[_-]single[_-]line|indent[_-]sequences|bracket[_-]spacing|format[_-]comments|trailing[_-]comma|brace[_-]spacing|final[_-]newline|dash[_-]spacing|line[_-]endings|quote[_-]style|enabled|indent|repair|width)\\s*(=)[ \\t]*",
           "beginCaptures": {
             "1": {
-              "name": "support.type.property-name.dotfmt"
+              "name": "support.type.property-name.json.dotfmt"
             },
             "2": {
               "name": "keyword.operator.assignment.dotfmt"

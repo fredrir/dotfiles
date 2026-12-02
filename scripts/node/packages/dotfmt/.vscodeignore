@@ -2,6 +2,7 @@
 !dist/extension.js
 !bin/**
 !syntaxes/**
+!icons/**
 !language-configuration.json
 !language-configuration.dotfmt.json
 !README.md

@@ -13,6 +13,12 @@ const FILE_BLOCKS = ["included_files", "excluded_files", "include", "exclude"];
 const VALUE_END = "(?=\\s*(?:[#}]|$))";
 const NAME_START = "(?<![\\w-])";
 
+// themes color JSON keys to contrast with values; the .json segment reuses that
+const KEY_SCOPE = "support.type.property-name.json.dotfmt";
+const LANGUAGE_SCOPE = "entity.name.type.dotfmt";
+const FILES_SCOPE = "keyword.control.files.dotfmt";
+const ENUM_SCOPE = "constant.language.enum.dotfmt";
+
 interface Option {
   type: "boolean" | "integer" | "string" | "array";
   enum?: (string | boolean)[];
@@ -120,7 +126,7 @@ function setting(
 }
 
 function settings(options: Options, lists: readonly string[]): Rule[] {
-  const known = { name: "support.type.property-name.dotfmt" };
+  const known = { name: KEY_SCOPE };
   const groups = new Map<string, string[]>();
   for (const [key, option] of Object.entries(options)) {
     if (option.type === "string" && option.enum?.length) {
@@ -134,7 +140,7 @@ function settings(options: Options, lists: readonly string[]): Rule[] {
       setting(alternation(keys, true), known, [
         {
           match: `\\G(?:${values})${VALUE_END}`,
-          name: "variable.other.enummember.dotfmt",
+          name: ENUM_SCOPE,
         },
         { include: "#value" },
       ]),
@@ -176,7 +182,7 @@ function block(
 }
 
 function grammar(schema: Schema, aliases: Map<string, string[]>): object {
-  const language = { name: "entity.name.type.dotfmt" };
+  const language = { name: LANGUAGE_SCOPE };
   const repository: Record<string, Rule> = {
     comment: {
       match: "(#).*$",
@@ -187,7 +193,7 @@ function grammar(schema: Schema, aliases: Map<string, string[]>): object {
       name: "meta.block.files.dotfmt",
       begin: `${NAME_START}(${alternation(FILE_BLOCKS, true)})\\s*(\\{)`,
       beginCaptures: {
-        "1": { name: "entity.name.tag.dotfmt" },
+        "1": { name: FILES_SCOPE },
         "2": braces.begin,
       },
       end: "\\}",

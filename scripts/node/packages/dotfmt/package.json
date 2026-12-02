@@ -109,7 +109,11 @@
         "filenamePatterns": [
           "dotfmt.*.dotfile"
         ],
-        "configuration": "./language-configuration.dotfmt.json"
+        "configuration": "./language-configuration.dotfmt.json",
+        "icon": {
+          "light": "./icons/dotfmt-light.svg",
+          "dark": "./icons/dotfmt-dark.svg"
+        }
       }
     ],
     "grammars": [
