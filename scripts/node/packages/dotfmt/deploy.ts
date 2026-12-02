@@ -146,6 +146,7 @@ if (remoteInstall) {
 async function newestSourceMtime(): Promise<number> {
   const sources = [
     path.join(root, "src"),
+    path.join(root, "syntaxes"),
     path.resolve(root, "../../../rust/crates/dotfmt"),
   ];
   let newest = 0;
@@ -176,6 +177,7 @@ async function newestSourceMtime(): Promise<number> {
     "package.json",
     "schema.json",
     "language-configuration.json",
+    "language-configuration.dotfmt.json",
   ]) {
     const info = await stat(path.join(root, file)).catch(() => undefined);
     if (info) {

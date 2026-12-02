@@ -20,19 +20,22 @@ use lsp_types::notification::{
     Notification as _,
 };
 use lsp_types::request::{
-    CodeActionRequest, DocumentDiagnosticRequest, ExecuteCommand, Formatting, OnTypeFormatting,
+    CodeActionRequest, Completion, DocumentDiagnosticRequest, DocumentSymbolRequest,
+    ExecuteCommand, FoldingRangeRequest, Formatting, HoverRequest, OnTypeFormatting,
     RangeFormatting, Request as _, WillSaveWaitUntil,
 };
 use lsp_types::{
     CodeActionKind, CodeActionOptions, CodeActionOrCommand, CodeActionParams,
-    CodeActionProviderCapability, DiagnosticOptions, DiagnosticServerCapabilities,
-    DidChangeConfigurationParams, DidChangeTextDocumentParams, DidChangeWatchedFilesParams,
-    DidChangeWorkspaceFoldersParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams,
-    DidSaveTextDocumentParams, DocumentDiagnosticParams, DocumentDiagnosticReport,
-    DocumentDiagnosticReportKind, DocumentFormattingParams, DocumentOnTypeFormattingOptions,
-    DocumentOnTypeFormattingParams, DocumentRangeFormattingParams, ExecuteCommandOptions,
-    ExecuteCommandParams, FullDocumentDiagnosticReport, InitializeParams, NumberOrString, OneOf,
-    PositionEncodingKind, Range, RelatedFullDocumentDiagnosticReport,
+    CodeActionProviderCapability, CompletionOptions, CompletionParams, CompletionTriggerKind,
+    DiagnosticOptions, DiagnosticServerCapabilities, DidChangeConfigurationParams,
+    DidChangeTextDocumentParams, DidChangeWatchedFilesParams, DidChangeWorkspaceFoldersParams,
+    DidCloseTextDocumentParams, DidOpenTextDocumentParams, DidSaveTextDocumentParams,
+    DocumentDiagnosticParams, DocumentDiagnosticReport, DocumentDiagnosticReportKind,
+    DocumentFormattingParams, DocumentOnTypeFormattingOptions, DocumentOnTypeFormattingParams,
+    DocumentRangeFormattingParams, DocumentSymbolParams, ExecuteCommandOptions,
+    ExecuteCommandParams, FoldingRangeParams, FoldingRangeProviderCapability,
+    FullDocumentDiagnosticReport, HoverParams, HoverProviderCapability, InitializeParams,
+    NumberOrString, OneOf, PositionEncodingKind, Range, RelatedFullDocumentDiagnosticReport,
     RelatedUnchangedDocumentDiagnosticReport, SaveOptions, ServerCapabilities,
     TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions,
     TextDocumentSyncSaveOptions, TextEdit, UnchangedDocumentDiagnosticReport, Uri,
@@ -45,6 +48,7 @@ use serde_json::{Value, json};
 use crate::actions::{self, Capabilities as EditCapabilities};
 use crate::analysis;
 use crate::client::Client;
+use crate::config;
 use crate::diagnostics::{Diagnostics, Merged};
 use crate::documents::{Document, Documents};
 use crate::edits;
@@ -172,11 +176,94 @@ pub struct Server {
     global_config: Option<PathBuf>,
     logged_configuration_errors: Mutex<HashMap<PathBuf, HashSet<String>>>,
     capabilities: EditCapabilities,
+    features: ConfigFeatures,
     in_flight: Mutex<HashMap<RequestId, Arc<RequestState>>>,
     queued: Mutex<HashMap<CoalesceKey, RequestId>>,
     requests: crossbeam_channel::Sender<RequestJob>,
     request_jobs: crossbeam_channel::Receiver<RequestJob>,
     watchers_registered: AtomicBool,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+struct ConfigFeatures {
+    snippets: bool,
+    hierarchical: bool,
+    dynamic_completion: bool,
+    dynamic_hover: bool,
+    dynamic_symbols: bool,
+    dynamic_folding: bool,
+}
+
+impl ConfigFeatures {
+    fn new(params: &InitializeParams) -> Self {
+        let Some(document) = &params.capabilities.text_document else {
+            return Self::default();
+        };
+        let completion = document.completion.as_ref();
+        let symbols = document.document_symbol.as_ref();
+        Self {
+            snippets: completion
+                .and_then(|completion| completion.completion_item.as_ref())
+                .and_then(|item| item.snippet_support)
+                .unwrap_or(false),
+            hierarchical: symbols
+                .and_then(|symbols| symbols.hierarchical_document_symbol_support)
+                .unwrap_or(false),
+            dynamic_completion: completion
+                .and_then(|completion| completion.dynamic_registration)
+                .unwrap_or(false),
+            dynamic_hover: document
+                .hover
+                .as_ref()
+                .and_then(|hover| hover.dynamic_registration)
+                .unwrap_or(false),
+            dynamic_symbols: symbols
+                .and_then(|symbols| symbols.dynamic_registration)
+                .unwrap_or(false),
+            dynamic_folding: document
+                .folding_range
+                .as_ref()
+                .and_then(|folding| folding.dynamic_registration)
+                .unwrap_or(false),
+        }
+    }
+
+    fn registrations(self) -> Vec<Value> {
+        let register = |id: &str, method: &str, mut options: Value| {
+            options["documentSelector"] = config::selector();
+            json!({ "id": id, "method": method, "registerOptions": options })
+        };
+        let mut registrations = Vec::new();
+        if self.dynamic_completion {
+            registrations.push(register(
+                "dotfmt-config-completion",
+                Completion::METHOD,
+                json!({ "triggerCharacters": config::TRIGGERS }),
+            ));
+        }
+        if self.dynamic_hover {
+            registrations.push(register(
+                "dotfmt-config-hover",
+                HoverRequest::METHOD,
+                json!({}),
+            ));
+        }
+        if self.dynamic_symbols {
+            registrations.push(register(
+                "dotfmt-config-symbols",
+                DocumentSymbolRequest::METHOD,
+                json!({}),
+            ));
+        }
+        if self.dynamic_folding {
+            registrations.push(register(
+                "dotfmt-config-folding",
+                FoldingRangeRequest::METHOD,
+                json!({}),
+            ));
+        }
+        registrations
+    }
 }
 
 #[derive(Default)]
@@ -321,6 +408,7 @@ impl Server {
             global_config,
             logged_configuration_errors: Mutex::new(HashMap::new()),
             capabilities,
+            features: ConfigFeatures::new(params),
             in_flight: Mutex::new(HashMap::new()),
             queued: Mutex::new(HashMap::new()),
             requests,
@@ -347,8 +435,8 @@ impl Server {
     }
 
     fn initialization_result(&self) -> Value {
-        let mut capabilities =
-            serde_json::to_value(capabilities(self.pull)).expect("server capabilities serialize");
+        let mut capabilities = serde_json::to_value(capabilities(self.pull, self.features))
+            .expect("server capabilities serialize");
         capabilities["documentRangeFormattingProvider"] = json!({ "rangesSupport": true });
         json!({
             "capabilities": capabilities,
@@ -1000,6 +1088,58 @@ impl Server {
                 self.execute(params, state)
             }
             DocumentDiagnosticRequest::METHOD => self.diagnostic(params),
+            Completion::METHOD => {
+                let params: CompletionParams = parse(params)?;
+                let position = params.text_document_position;
+                let trigger = params
+                    .context
+                    .filter(|context| {
+                        context.trigger_kind == CompletionTriggerKind::TRIGGER_CHARACTER
+                    })
+                    .and_then(|context| context.trigger_character)
+                    .and_then(|trigger| trigger.chars().next());
+                Ok(json!(
+                    self.config_document(&position.text_document.uri)
+                        .map(|(document, _)| config::completion(
+                            &document,
+                            position.position,
+                            trigger,
+                            self.features.snippets
+                        ))
+                ))
+            }
+            HoverRequest::METHOD => {
+                let params: HoverParams = parse(params)?;
+                let position = params.text_document_position_params;
+                Ok(json!(
+                    self.config_document(&position.text_document.uri).and_then(
+                        |(document, path)| config::hover(
+                            &document,
+                            position.position,
+                            &path,
+                            &self.workspace
+                        )
+                    )
+                ))
+            }
+            DocumentSymbolRequest::METHOD => {
+                let params: DocumentSymbolParams = parse(params)?;
+                let uri = params.text_document.uri;
+                Ok(match self.config_document(&uri) {
+                    None => Value::Null,
+                    Some((document, _)) if self.features.hierarchical => {
+                        json!(config::symbols(&document))
+                    }
+                    Some((document, _)) => json!(config::flat_symbols(&document, &uri)),
+                })
+            }
+            FoldingRangeRequest::METHOD => {
+                let params: FoldingRangeParams = parse(params)?;
+                Ok(json!(
+                    self.config_document(&params.text_document.uri)
+                        .map(|(document, _)| config::folding(&document))
+                ))
+            }
             DOCTOR_REQUEST => Ok(self.doctor()),
             EXPLAIN_REQUEST => self.explain(params.clone()),
             FORMAT_TEXT_REQUEST => self.format_text(params.clone()),
@@ -1051,6 +1191,21 @@ impl Server {
             })
         };
         serde_json::to_value(report).map_err(|error| RpcError::invalid_params(error.to_string()))
+    }
+
+    fn config_document(&self, uri: &Uri) -> Option<(Document, PathBuf)> {
+        let document = self
+            .documents
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .get(uri)
+            .filter(|document| !document.is_desynchronised())
+            .cloned()?;
+        let path = uri::path(uri);
+        config::is_config(path.as_deref(), document.language()).then(|| {
+            let path = path.unwrap_or_else(|| PathBuf::from(dotfmt_core::config::CONFIG_NAME));
+            (document, path)
+        })
     }
 
     fn supported_document(&self, uri: &Uri) -> bool {
@@ -1357,7 +1512,7 @@ impl Server {
         }
         state.check()?;
         self.ensure_current(&uri, document.version)?;
-        Ok(actions::code_actions(&actions::Context {
+        let mut found = actions::code_actions(&actions::Context {
             document: &document,
             uri: &uri,
             range: params.range,
@@ -1368,7 +1523,18 @@ impl Server {
             fix_all: fix_all.as_deref(),
             organize: organize.as_deref(),
             capabilities: self.capabilities,
-        }))
+        });
+        if wants_quickfix && config::is_config(Some(&path), document.language()) {
+            found.extend(config::quickfixes(
+                &document,
+                &uri,
+                &path,
+                &self.workspace,
+                params.range,
+                self.capabilities,
+            ));
+        }
+        Ok(found)
     }
 
     fn tailwind_sort_edits(
@@ -1920,18 +2086,18 @@ impl Server {
                 _ => watchers.push(json!({ "globPattern": global.display().to_string() })),
             }
         }
-        let params = json!({
-            "registrations": [{
-                "id": "dotfmt-watched-files",
-                "method": "workspace/didChangeWatchedFiles",
-                "registerOptions": { "watchers": watchers },
-            }]
-        });
+        let mut registrations = vec![json!({
+            "id": "dotfmt-watched-files",
+            "method": "workspace/didChangeWatchedFiles",
+            "registerOptions": { "watchers": watchers },
+        })];
+        registrations.extend(self.features.registrations());
+        let params = json!({ "registrations": registrations });
         if let Err(error) = self
             .client
             .send_request("client/registerCapability", params)
         {
-            self.log(format!("register file watchers: {error}"));
+            self.log(format!("register capabilities: {error}"));
         }
     }
 
@@ -1965,8 +2131,15 @@ impl Server {
         errors: &[dotfmt_core::diagnostic::Diagnostic],
     ) {
         if self.settings_for_uri(uri).syntax_diagnostics {
+            let language = self
+                .documents
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .get(uri)
+                .map(|document| document.language().to_owned())
+                .unwrap_or_default();
             self.diagnostics
-                .publish_fatal(uri.clone(), text, version, errors);
+                .publish_fatal(uri.clone(), &language, text, version, errors);
         } else {
             self.diagnostics.clear(uri.clone());
         }
@@ -2269,8 +2442,16 @@ fn is_tailwind_dependency(path: &Path) -> bool {
             })
 }
 
-fn capabilities(pull: bool) -> ServerCapabilities {
+fn capabilities(pull: bool, features: ConfigFeatures) -> ServerCapabilities {
     ServerCapabilities {
+        completion_provider: (!features.dynamic_completion).then(|| CompletionOptions {
+            trigger_characters: Some(config::TRIGGERS.map(str::to_owned).to_vec()),
+            ..CompletionOptions::default()
+        }),
+        hover_provider: (!features.dynamic_hover).then_some(HoverProviderCapability::Simple(true)),
+        document_symbol_provider: (!features.dynamic_symbols).then_some(OneOf::Left(true)),
+        folding_range_provider: (!features.dynamic_folding)
+            .then_some(FoldingRangeProviderCapability::Simple(true)),
         diagnostic_provider: pull.then(|| {
             DiagnosticServerCapabilities::Options(DiagnosticOptions {
                 identifier: Some("dotfmt".into()),
@@ -5546,7 +5727,7 @@ fi"#,
             dotfmt_core::diagnostic::Diagnostic::config(&dotfile_path, 1, "bad configuration");
         server
             .diagnostics
-            .publish_fatal(source.clone(), text, 1, &[config_error]);
+            .publish_fatal(source.clone(), "typescript", text, 1, &[config_error]);
         server.diagnostics.set_tsc(
             &root.join("tsconfig.json"),
             1,
@@ -5589,7 +5770,7 @@ fi"#,
         );
         server
             .diagnostics
-            .publish_fatal(source.clone(), text, 1, &[config_error]);
+            .publish_fatal(source.clone(), "typescript", text, 1, &[config_error]);
         let changed = pull(Some(&result_id));
         assert_eq!(changed["kind"], json!("full"));
         assert_ne!(changed["resultId"], json!(result_id));

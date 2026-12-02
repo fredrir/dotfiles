@@ -16,6 +16,31 @@ Formatting, range formatting, on-type formatting, errors, code actions and comma
 - **Scope:** the dotfmt settings below are resource-scoped. In a multi-root workspace each folder resolves its own values from the nearest workspace folder, including its own type-aware scope and TypeScript SDK.
 - **Status:** the dotfmt language status item shows the resolved language, dialect and config, or why a file is skipped (`unmapped`, `excluded`, `disabled`). Its tooltip shows the extension version, server name and version, CLI path, tsc state, the resolved compiler when the server reports it, and the configuration chain. It turns red on errors.
 - **Dotfile language:** `*.dotfile` gets highlighting, `#` comments, bracket matching and indentation.
+- **dotfmt.dotfile:** opens as its own `dotfmt` language with completion, hover, validation, quick fixes, outline and folding; see [Editing dotfmt.dotfile](#editing-dotfmtdotfile).
+
+## Editing dotfmt.dotfile
+
+`dotfmt.dotfile` and `dotfmt.*.dotfile` open as the `dotfmt` language. The language server answers for those files by name, so everything except highlighting also works when another language id is forced on them.
+
+| Feature | Behavior |
+| --- | --- |
+| Highlighting | Grammar generated from `schema.json`: language blocks, the keys each block accepts, enum values, numbers, booleans, language lists and file patterns. Unknown blocks, keys and values stay uncolored |
+| Completion | Undeclared blocks at the top level, unset keys inside a block, and values after `=`; `included_languages` and `excluded_languages` complete language names |
+| Hover | Description, type, default, the value inherited from a parent or global `dotfmt.dotfile` with a link to its line, and any `dotfmt.format.*` editor setting that overrides the file |
+| Validation | Every error at once at its exact range, checked by the formatter's own parser and per-language settings; `dotfmt.diagnostics.syntax = false` turns it off |
+| Quick fixes | Rename a misspelled block, key or value to the closest valid one; remove a duplicate setting or block |
+| Outline and folding | Blocks, settings and file patterns in Outline, breadcrumbs and Go to Symbol; blocks and comment runs fold |
+
+A `files.associations` entry beats the extension's filename match. With `"*.dotfile"` mapped to another language, add the longer patterns so the grammar applies:
+
+```json
+{
+  "files.associations": {
+    "dotfmt.dotfile": "dotfmt",
+    "dotfmt.*.dotfile": "dotfmt"
+  }
+}
+```
 
 ## Native VS Code settings
 
@@ -202,6 +227,8 @@ bun run build -- --target linux-x64 --target darwin-arm64
 ```
 
 `build.ts` builds only `linux-x64` and `darwin-arm64` by default. `win32-x64` remains mapped for an explicit `--target` or `--host` on Windows; it is not part of the default build. `deploy.ts` reads the **remote** host's `~/.vscode-server/cli/servers/lru.json` and prefers the directory whose commit matches `ssh <host> code --version`, so a remote install never uses the local desktop commit. Before uploading, it compares `ssh <host> uname -s -m` with the platforms in the packaged vsix and refuses when no matching server binary ships; use `--target` for one platform or the default universal package, which contains `linux-x64` and `darwin-arm64`. `--skip-build` leaves the existing `bin/` and `dist/` untouched.
+
+`bun run build` and `bun run deploy` regenerate the native settings and `syntaxes/dotfmt.tmLanguage.json` from `schema.json`; `bun generate-grammar.ts --check` fails when the grammar is stale.
 
 Run the client typecheck from `scripts/node`:
 

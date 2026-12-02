@@ -3,4 +3,5 @@
 !bin/**
 !syntaxes/**
 !language-configuration.json
+!language-configuration.dotfmt.json
 !README.md

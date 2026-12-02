@@ -1,0 +1,2850 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "dotfmt",
+  "scopeName": "source.dotfmt",
+  "patterns": [
+    {
+      "include": "#comment"
+    },
+    {
+      "include": "#files"
+    },
+    {
+      "include": "#language-bib"
+    },
+    {
+      "include": "#language-conf"
+    },
+    {
+      "include": "#language-css"
+    },
+    {
+      "include": "#language-env"
+    },
+    {
+      "include": "#language-html"
+    },
+    {
+      "include": "#language-ignore"
+    },
+    {
+      "include": "#language-ini"
+    },
+    {
+      "include": "#language-javascript"
+    },
+    {
+      "include": "#language-json"
+    },
+    {
+      "include": "#language-latex"
+    },
+    {
+      "include": "#language-lua"
+    },
+    {
+      "include": "#language-markdown"
+    },
+    {
+      "include": "#language-plist"
+    },
+    {
+      "include": "#language-toml"
+    },
+    {
+      "include": "#language-typescript"
+    },
+    {
+      "include": "#language-yaml"
+    },
+    {
+      "name": "meta.block.unknown.dotfmt",
+      "begin": "([^\\s{}=#][^{}=#\\n]*?)\\s*(\\{)",
+      "beginCaptures": {
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    {
+      "include": "#global"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "match": "(#).*$",
+      "name": "comment.line.number-sign.dotfmt",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.comment.dotfmt"
+        }
+      }
+    },
+    "files": {
+      "name": "meta.block.files.dotfmt",
+      "begin": "(?<![\\w-])(excluded[_-]files|included[_-]files|exclude|include)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.tag.dotfmt"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "match": "(!)?((?:[^\\s#{}!]|\\{[^{}\\n]*\\})(?:[^{}\\n]|\\{[^{}\\n]*\\})*?)(?=\\s*(?:\\}|$))",
+          "captures": {
+            "1": {
+              "name": "keyword.control.negation.dotfmt"
+            },
+            "2": {
+              "name": "string.unquoted.pattern.dotfmt",
+              "patterns": [
+                {
+                  "match": "\\*\\*?|\\?",
+                  "name": "constant.character.wildcard.dotfmt"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "value": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.dotfmt",
+          "begin": "\\G\"",
+          "end": "\"|$",
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.dotfmt"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.dotfmt",
+          "begin": "\\G'",
+          "end": "'|$",
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.dotfmt"
+            }
+          ]
+        },
+        {
+          "match": "\\G(?:true|false)(?=\\s*(?:[#}]|$))",
+          "name": "constant.language.boolean.dotfmt"
+        },
+        {
+          "match": "\\G-?\\d+(?=\\s*(?:[#}]|$))",
+          "name": "constant.numeric.integer.dotfmt"
+        },
+        {
+          "match": "\\G[^\\s#}][^#}\\n]*?(?=\\s*(?:[#}]|$))",
+          "name": "string.unquoted.value.dotfmt"
+        }
+      ]
+    },
+    "languages": {
+      "patterns": [
+        {
+          "match": "\\[",
+          "name": "punctuation.definition.array.begin.dotfmt"
+        },
+        {
+          "match": "\\]",
+          "name": "punctuation.definition.array.end.dotfmt"
+        },
+        {
+          "match": ",",
+          "name": "punctuation.separator.array.dotfmt"
+        },
+        {
+          "match": "(?<![\\w-])(?:tailwindcss|javascript|typescript|gitignore|biblatex|markdown|tailwind|bibtex|dotenv|ignore|svelte|astro|latex|plist|conf|html|json|less|sass|scss|toml|yaml|bib|css|env|htm|ini|jsx|lua|tex|tsx|vue|yml|js|md|ts)(?![\\w-])",
+          "name": "entity.name.type.dotfmt"
+        }
+      ]
+    },
+    "unknown-setting": {
+      "begin": "(?<![\\w-])([^\\s={}#]+)\\s*(=)[ \\t]*",
+      "beginCaptures": {
+        "2": {
+          "name": "keyword.operator.assignment.dotfmt"
+        }
+      },
+      "end": "(?=[#}])|$",
+      "patterns": [
+        {
+          "include": "#value"
+        }
+      ]
+    },
+    "unknown-block": {
+      "name": "meta.block.unknown.dotfmt",
+      "begin": "(?:([^\\s{}=#][^{}=#\\n]*?)\\s*)?(\\{)",
+      "beginCaptures": {
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    "global": {
+      "name": "meta.block.global.dotfmt",
+      "begin": "()(\\{)",
+      "beginCaptures": {
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#files"
+        },
+        {
+          "begin": "(?<![\\w-])(quote[_-]style)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:auto\\-prefer\\-double|auto\\-prefer\\-single|double|single|auto)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(excluded[_-]languages|included[_-]languages)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#languages"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(excluded[_-]languages|included[_-]languages|final[_-]newline|quote[_-]style|indent|repair|width)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    "language-bib": {
+      "name": "meta.block.language.bib.dotfmt",
+      "begin": "(?<![\\w-])(biblatex|bibtex|bib)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.type.dotfmt"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#files"
+        },
+        {
+          "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(entry[_-]type[_-]case|field[_-]name[_-]case)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:lowercase|uppercase|preserve|lower|upper)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(entry[_-]type[_-]case|field[_-]name[_-]case|trailing[_-]comma|final[_-]newline|line[_-]endings|blank[_-]lines|indent[_-]type|align[_-]max|wrap[_-]min|enabled|indent|repair|align|width|wrap)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    "language-conf": {
+      "name": "meta.block.language.conf.dotfmt",
+      "begin": "(?<![\\w-])(conf)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.type.dotfmt"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#files"
+        },
+        {
+          "begin": "(?<![\\w-])(final[_-]newline|blank[_-]lines|align[_-]max|enabled|indent|repair|align)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    "language-css": {
+      "name": "meta.block.language.css.dotfmt",
+      "begin": "(?<![\\w-])(tailwindcss|tailwind|less|sass|scss|css)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.type.dotfmt"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#files"
+        },
+        {
+          "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:tailwindcss|tailwind|auto|less|sass|scss|css)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:windows|crlf|unix|lf)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(hex[_-]case)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:ignore|lower|upper)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(quote[_-]style|quotes)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:auto\\-prefer\\-double|auto\\-prefer\\-single|always\\-double|always\\-single|prefer\\-double|prefer\\-single|preserve|double|single|auto)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(operator[_-]linebreak)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:before|after)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(block[_-]selector[_-]linebreak)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:consistent|always|wrap)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(keyframe[_-]selector[_-]notation)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:percentage|keyword|none)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(declaration[_-]order)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:alphabetical|none)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(tailwind)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:auto|off|on)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(tailwind[_-]order)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:project|auto|rust)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(tailwind[_-]version)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:auto|3|4)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(tailwind[_-]preserve[_-]duplicates|tailwind[_-]preserve[_-]whitespace|single[_-]line[_-]block[_-]threshold|keyframe[_-]selector[_-]notation|tailwind[_-]collapse[_-]logical|block[_-]selector[_-]linebreak|omit[_-]number[_-]leading[_-]zero|tailwind[_-]canonicalize|tailwind[_-]stylesheet|operator[_-]linebreak|prefer[_-]single[_-]line|declaration[_-]order|tailwind[_-]collapse|tailwind[_-]version|format[_-]comments|tailwind[_-]config|tailwind[_-]dedupe|align[_-]comments|tailwind[_-]apply|tailwind[_-]merge|tailwind[_-]order|final[_-]newline|line[_-]endings|indent[_-]type|quote[_-]style|hex[_-]case|tailwind|dialect|enabled|indent|quotes|repair|width)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    "language-env": {
+      "name": "meta.block.language.env.dotfmt",
+      "begin": "(?<![\\w-])(dotenv|env)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.type.dotfmt"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#files"
+        },
+        {
+          "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(trim[_-]trailing[_-]whitespace|format[_-]comments|final[_-]newline|line[_-]endings|blank[_-]lines|align[_-]max|enabled|indent|repair|align|width)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    "language-html": {
+      "name": "meta.block.language.html.dotfmt",
+      "begin": "(?<![\\w-])(svelte|astro|html|htm|vue)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.type.dotfmt"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#files"
+        },
+        {
+          "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:angular|svelte|astro|auto|html|vue|xml)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:windows|crlf|unix|lf)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(quote[_-]style|quotes)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:auto\\-prefer\\-double|auto\\-prefer\\-single|double|single|auto)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(closing[_-]tag[_-]line[_-]break[_-]for[_-]empty)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:always|never|fit)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(tailwind)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:auto|off|on)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(tailwind[_-]order)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:project|auto|rust)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(tailwind[_-]version)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:auto|3|4)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(closing[_-]tag[_-]line[_-]break[_-]for[_-]empty|tailwind[_-]preserve[_-]duplicates|tailwind[_-]preserve[_-]whitespace|closing[_-]bracket[_-]same[_-]line|tailwind[_-]collapse[_-]logical|prefer[_-]attrs[_-]single[_-]line|single[_-]attr[_-]same[_-]line|tailwind[_-]canonicalize|tailwind[_-]attributes|tailwind[_-]stylesheet|max[_-]attrs[_-]per[_-]line|tailwind[_-]collapse|tailwind[_-]version|format[_-]comments|tailwind[_-]config|tailwind[_-]dedupe|tailwind[_-]apply|tailwind[_-]merge|tailwind[_-]order|final[_-]newline|script[_-]indent|line[_-]endings|style[_-]indent|indent[_-]type|quote[_-]style|tailwind|dialect|enabled|indent|quotes|repair|width)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    "language-ignore": {
+      "name": "meta.block.language.ignore.dotfmt",
+      "begin": "(?<![\\w-])(gitignore|ignore)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.type.dotfmt"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#files"
+        },
+        {
+          "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:attributes|prettier|ignore|vscode|auto|git)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(trim[_-]trailing[_-]whitespace|trim[_-]leading[_-]whitespace|format[_-]comments|final[_-]newline|line[_-]endings|blank[_-]lines|align[_-]max|dialect|enabled|repair|align)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    "language-ini": {
+      "name": "meta.block.language.ini.dotfmt",
+      "begin": "(?<![\\w-])(ini)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.type.dotfmt"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#files"
+        },
+        {
+          "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:editorconfig|generic|systemd|auto|git|ssh)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(format[_-]comments|final[_-]newline|line[_-]endings|blank[_-]lines|indent[_-]type|align[_-]max|dialect|enabled|indent|repair|align)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    "language-javascript": {
+      "name": "meta.block.language.javascript.dotfmt",
+      "begin": "(?<![\\w-])(javascript|jsx|js)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.type.dotfmt"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#files"
+        },
+        {
+          "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:auto|jsx|tsx|js|ts)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:windows|crlf|unix|lf)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(quote[_-]style)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:auto\\-prefer\\-double|auto\\-prefer\\-single|double|single|auto)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(jsx[_-]quote[_-]style)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:double|single)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(quote[_-]properties)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:consistent|as_needed|as\\-needed|preserve)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(arrow[_-]parentheses|semicolons)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:as_needed|as\\-needed|always)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(trailing[_-]commas)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:none|all|es5)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(attribute[_-]position)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:multiline|auto)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(object[_-]wrap|expand)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:collapse|preserve|never|auto)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(import[_-]order)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:descending|ascending|desc|asc)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(tailwind)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:auto|off|on)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(tailwind[_-]order)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:project|auto|rust)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(tailwind[_-]version)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:auto|3|4)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(fixes)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:unsafe|none|safe|all|off)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(tailwind[_-]preserve[_-]duplicates|tailwind[_-]preserve[_-]whitespace|import[_-]partition[_-]by[_-]comment|import[_-]partition[_-]by[_-]newline|convert[_-]type[_-]only[_-]imports|tailwind[_-]collapse[_-]logical|remove[_-]unused[_-]parameters|remove[_-]unused[_-]exports|remove[_-]unused[_-]imports|tailwind[_-]canonicalize|remove[_-]impure[_-]locals|remove[_-]unused[_-]locals|import[_-]side[_-]effects|tailwind[_-]attributes|tailwind[_-]stylesheet|attribute[_-]position|tailwind[_-]functions|arrow[_-]parentheses|bracket[_-]same[_-]line|tailwind[_-]collapse|organize[_-]imports|quote[_-]properties|tailwind[_-]version|bracket[_-]spacing|import[_-]internal|import[_-]newlines|jsx[_-]quote[_-]style|tailwind[_-]config|tailwind[_-]dedupe|trailing[_-]commas|tailwind[_-]apply|tailwind[_-]merge|tailwind[_-]order|final[_-]newline|import[_-]groups|embedded[_-]css|import[_-]order|line[_-]endings|sort[_-]imports|indent[_-]type|object[_-]wrap|quote[_-]style|semicolons|type[_-]aware|tailwind|dialect|enabled|expand|indent|repair|verify|fixes|jsdoc|width)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    "language-json": {
+      "name": "meta.block.language.json.dotfmt",
+      "begin": "(?<![\\w-])(json)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.type.dotfmt"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#files"
+        },
+        {
+          "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:hujson|jsonc|jsonl|auto|json)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(quote[_-]style)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:double)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(final[_-]newline|quote[_-]style|dialect|enabled|indent|repair)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    "language-latex": {
+      "name": "meta.block.language.latex.dotfmt",
+      "begin": "(?<![\\w-])(latex|tex)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.type.dotfmt"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#files"
+        },
+        {
+          "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:context|latex|plain|auto)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(no[_-]indent[_-]envs|final[_-]newline|format[_-]tables|line[_-]endings|blank[_-]lines|indent[_-]type|wrap[_-]chars|verbatims|wrap[_-]min|dialect|enabled|indent|repair|verify|lists|width|wrap)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    "language-lua": {
+      "name": "meta.block.language.lua.dotfmt",
+      "begin": "(?<![\\w-])(lua)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.type.dotfmt"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#files"
+        },
+        {
+          "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:luajit|lua51|lua52|lua53|lua54|auto|luau|all)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(quote[_-]style)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:auto\\-prefer\\-double|auto\\-prefer\\-single|force\\-double|force\\-single|double|single|auto)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(call[_-]parentheses)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:no\\-single\\-string|no\\-single\\-table|always|input|none)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(collapse[_-]simple[_-]statement)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:conditional\\-only|function\\-only|always|never)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(space[_-]after[_-]function[_-]names)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:definitions|always|calls|never)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(block[_-]newline[_-]gaps)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:preserve|never)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(space[_-]after[_-]function[_-]names|collapse[_-]simple[_-]statement|block[_-]newline[_-]gaps|call[_-]parentheses|final[_-]newline|sort[_-]requires|line[_-]endings|indent[_-]type|quote[_-]style|dialect|enabled|indent|repair|verify|width)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    "language-markdown": {
+      "name": "meta.block.language.markdown.dotfmt",
+      "begin": "(?<![\\w-])(markdown|md)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.type.dotfmt"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#files"
+        },
+        {
+          "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:github\\-flavored\\-markdown|obsidian\\-markdown|commonmark|obsidian|github|auto|gfm)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(table[_-]style)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:aligned|compact|auto)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(list[_-]marker)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:\\-|\\*|\\+)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(trim[_-]trailing[_-]blank[_-]lines|heading[_-]blank[_-]lines|autosize[_-]table|final[_-]newline|blank[_-]lines|list[_-]marker|table[_-]style|dialect|enabled|repair|width)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    "language-plist": {
+      "name": "meta.block.language.plist.dotfmt",
+      "begin": "(?<![\\w-])(plist)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.type.dotfmt"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#files"
+        },
+        {
+          "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(prolog)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:normalize|preserve)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(self[_-]closing)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:preserve|always|never)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(final[_-]newline|line[_-]endings|self[_-]closing|blank[_-]lines|indent[_-]type|data[_-]width|sort[_-]keys|enabled|indent|prolog|repair|width)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    "language-toml": {
+      "name": "meta.block.language.toml.dotfmt",
+      "begin": "(?<![\\w-])(toml)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.type.dotfmt"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#files"
+        },
+        {
+          "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(align[_-]single[_-]comments|compact[_-]inline[_-]tables|array[_-]trailing[_-]comma|allowed[_-]blank[_-]lines|array[_-]auto[_-]collapse|inline[_-]table[_-]expand|array[_-]auto[_-]expand|compact[_-]entries|format[_-]comments|align[_-]comments|compact[_-]arrays|indent[_-]entries|align[_-]entries|final[_-]newline|indent[_-]tables|line[_-]endings|reorder[_-]keys|enabled|indent|repair|width)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    "language-typescript": {
+      "name": "meta.block.language.typescript.dotfmt",
+      "begin": "(?<![\\w-])(typescript|tsx|ts)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.type.dotfmt"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#files"
+        },
+        {
+          "begin": "(?<![\\w-])(dialect)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:auto|jsx|tsx|js|ts)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(indent[_-]type)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:spaces|tabs)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:windows|crlf|unix|lf)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(quote[_-]style)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:auto\\-prefer\\-double|auto\\-prefer\\-single|double|single|auto)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(jsx[_-]quote[_-]style)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:double|single)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(quote[_-]properties)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:consistent|as_needed|as\\-needed|preserve)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(arrow[_-]parentheses|semicolons)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:as_needed|as\\-needed|always)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(trailing[_-]commas)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:none|all|es5)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(attribute[_-]position)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:multiline|auto)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(object[_-]wrap|expand)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:collapse|preserve|never|auto)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(import[_-]order)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:descending|ascending|desc|asc)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(tailwind)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:auto|off|on)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(tailwind[_-]order)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:project|auto|rust)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(tailwind[_-]version)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:auto|3|4)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(fixes)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:unsafe|none|safe|all|off)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(tailwind[_-]preserve[_-]duplicates|tailwind[_-]preserve[_-]whitespace|import[_-]partition[_-]by[_-]comment|import[_-]partition[_-]by[_-]newline|convert[_-]type[_-]only[_-]imports|tailwind[_-]collapse[_-]logical|remove[_-]unused[_-]parameters|remove[_-]unused[_-]exports|remove[_-]unused[_-]imports|tailwind[_-]canonicalize|remove[_-]impure[_-]locals|remove[_-]unused[_-]locals|import[_-]side[_-]effects|tailwind[_-]attributes|tailwind[_-]stylesheet|attribute[_-]position|tailwind[_-]functions|arrow[_-]parentheses|bracket[_-]same[_-]line|tailwind[_-]collapse|organize[_-]imports|quote[_-]properties|tailwind[_-]version|bracket[_-]spacing|import[_-]internal|import[_-]newlines|jsx[_-]quote[_-]style|tailwind[_-]config|tailwind[_-]dedupe|trailing[_-]commas|tailwind[_-]apply|tailwind[_-]merge|tailwind[_-]order|final[_-]newline|import[_-]groups|embedded[_-]css|import[_-]order|line[_-]endings|sort[_-]imports|indent[_-]type|object[_-]wrap|quote[_-]style|semicolons|type[_-]aware|tailwind|dialect|enabled|expand|indent|repair|verify|fixes|jsdoc|width)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    },
+    "language-yaml": {
+      "name": "meta.block.language.yaml.dotfmt",
+      "begin": "(?<![\\w-])(yaml|yml)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.name.type.dotfmt"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.dotfmt"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.dotfmt"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#files"
+        },
+        {
+          "begin": "(?<![\\w-])(quote[_-]style)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:auto\\-prefer\\-double|auto\\-prefer\\-single|force\\-double|force\\-single|double|single|auto)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(line[_-]endings)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:windows|unix)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(dash[_-]spacing)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "match": "\\G(?:one\\-space|indent)(?=\\s*(?:[#}]|$))",
+              "name": "variable.other.enummember.dotfmt"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "begin": "(?<![\\w-])(prefer[_-]single[_-]line|indent[_-]sequences|bracket[_-]spacing|format[_-]comments|trailing[_-]comma|brace[_-]spacing|final[_-]newline|dash[_-]spacing|line[_-]endings|quote[_-]style|enabled|indent|repair|width)\\s*(=)[ \\t]*",
+          "beginCaptures": {
+            "1": {
+              "name": "support.type.property-name.dotfmt"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dotfmt"
+            }
+          },
+          "end": "(?=[#}])|$",
+          "patterns": [
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#unknown-setting"
+        },
+        {
+          "include": "#unknown-block"
+        }
+      ]
+    }
+  }
+}

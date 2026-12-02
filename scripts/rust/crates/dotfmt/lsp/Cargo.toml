@@ -23,6 +23,7 @@ lsp-types.workspace         = true
 serde.workspace             = true
 serde_json.workspace        = true
 similar.workspace           = true
+strsim.workspace            = true
 
 [dev-dependencies]
 tempfile.workspace = true

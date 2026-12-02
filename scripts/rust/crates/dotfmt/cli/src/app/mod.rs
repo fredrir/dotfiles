@@ -263,6 +263,13 @@ impl Outcome {
     }
 }
 
+pub fn validate_settings(
+    language: Language,
+    settings: &dotfmt_core::config::Settings,
+) -> Result<(), Diagnostic> {
+    engine::Engine::with_verbose(language, settings, None, false).map(drop)
+}
+
 fn requested(request: &Request, language: Language) -> bool {
     request.languages.is_empty() || request.languages.contains(&language)
 }

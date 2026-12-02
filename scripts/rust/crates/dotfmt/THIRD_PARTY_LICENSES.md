@@ -14,6 +14,7 @@ project and from the Cargo registry.
 | `lsp-server`, `line-index` | MIT OR Apache-2.0 | https://github.com/rust-lang/rust-analyzer |
 | `lsp-types` | MIT | https://github.com/gluon-lang/lsp-types |
 | `similar` | Apache-2.0 | https://github.com/mitsuhiko/similar |
+| `strsim` | MIT | https://github.com/rapidfuzz/strsim-rs |
 | `thiserror` | MIT OR Apache-2.0 | https://github.com/dtolnay/thiserror |
 | `serde`, `serde_json` | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
 | `jsonc-parser` | MIT | https://github.com/dprint/jsonc-parser |

@@ -4,6 +4,7 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use dotfmt::app::Session;
+use dotfmt_core::config::{ConfigOverlay, Resolver};
 use dotfmt_core::path::rebase;
 
 use crate::settings::SettingsStore;
@@ -106,6 +107,17 @@ impl Workspace {
                 root, global, overlay,
             )))
         }))
+    }
+
+    pub fn resolver(&self, path: &Path) -> Resolver {
+        Resolver::with_paths(self.root_for(path), self.global.clone())
+    }
+
+    pub fn overlay(&self, path: &Path) -> Option<Arc<ConfigOverlay>> {
+        let root = self.root_for(path);
+        self.settings
+            .as_ref()
+            .and_then(|settings| settings.overlay_for(&root))
     }
 
     pub fn invalidate(&self) {

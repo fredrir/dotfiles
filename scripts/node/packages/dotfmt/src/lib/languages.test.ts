@@ -37,3 +37,18 @@ describe("Tailwind CSS language mode", () => {
     );
   });
 });
+
+describe("dotfmt config language", () => {
+  test("is selected for files and untitled buffers", () => {
+    for (const scheme of ["file", "untitled"]) {
+      expect(SELECTOR).toContainEqual({ scheme, language: "dotfmt" });
+    }
+  });
+
+  test("is enabled with the conf formatter", () => {
+    expect(enabledFormatterLanguages(["conf"], ["dotfile", "dotfmt"])).toEqual([
+      "dotfile",
+      "dotfmt",
+    ]);
+  });
+});

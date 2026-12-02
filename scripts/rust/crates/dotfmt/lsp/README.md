@@ -36,6 +36,13 @@ A stdio language server for the dotfmt VS Code extension and any LSP client.
 - `dotfmt.sortTailwind` is sort-only: it rewrites class attributes, configured
   function arguments and CSS `@apply` spans and returns minimal edits, without
   formatting the rest of the document.
+- `dotfmt.dotfile` editing: completion, hover, document symbols, folding
+  ranges, live validation and quick fixes for `dotfmt.dotfile` and
+  `dotfmt.*.dotfile`, matched by filename or the `dotfmt` language id. The
+  providers register dynamically for those documents; a client without dynamic
+  registration gets them statically and receives `null` for other files.
+  Validation reports every error at once and agrees with the formatter: a
+  buffer the config parser accepts shows only per-language setting errors.
 - Commands: `dotfmt.fixAll`, `dotfmt.organizeImports`, `dotfmt.sortTailwind`,
   `dotfmt.explain`, `dotfmt/reloadConfig`; custom requests `dotfmt/explain`,
   `dotfmt/formatText` (paste, dialect-aware) and `dotfmt/languages` (enabled

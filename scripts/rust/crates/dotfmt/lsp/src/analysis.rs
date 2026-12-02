@@ -17,7 +17,7 @@ pub fn language_for(language_id: &str) -> Option<Language> {
         "chatagent" | "instructions" | "markdown" | "prompt" | "skill" => Some(Language::Markdown),
         "dockercompose" | "yaml" => Some(Language::Yaml),
         "dotenv" => Some(Language::Env),
-        "dotfile" | "properties" => Some(Language::Conf),
+        "dotfile" | "dotfmt" | "properties" => Some(Language::Conf),
         "ignore" => Some(Language::Ignore),
         "ini" => Some(Language::Ini),
         "json" | "jsonc" | "jsonl" => Some(Language::Json),

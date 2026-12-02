@@ -167,6 +167,8 @@
     "*.lua": "lua",
     "*.jsonlines": "jsonl",
     "*.dotfile": "properties",
+    "dotfmt.dotfile": "dotfmt",
+    "dotfmt.*.dotfile": "dotfmt",
     "*.ctx": "latex",
     "*.mkii": "latex",
     "*.mkiv": "latex",

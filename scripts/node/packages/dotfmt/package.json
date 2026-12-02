@@ -11,8 +11,8 @@
     "url": "https://github.com/fredrir/dotfiles"
   },
   "scripts": {
-    "build": "bun generate-settings.ts && bun build.ts",
-    "deploy": "bun generate-settings.ts && bun deploy.ts"
+    "build": "bun generate-settings.ts && bun generate-grammar.ts && bun build.ts",
+    "deploy": "bun generate-settings.ts && bun generate-grammar.ts && bun deploy.ts"
   },
   "dependencies": {
     "vscode-languageclient": "^11.0.0"
@@ -39,6 +39,7 @@
     "onLanguage:dockercompose",
     "onLanguage:dotenv",
     "onLanguage:dotfile",
+    "onLanguage:dotfmt",
     "onLanguage:html",
     "onLanguage:ignore",
     "onLanguage:ini",
@@ -95,6 +96,20 @@
           ".dotfile"
         ],
         "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "dotfmt",
+        "aliases": [
+          "dotfmt Config",
+          "dotfmt"
+        ],
+        "filenames": [
+          "dotfmt.dotfile"
+        ],
+        "filenamePatterns": [
+          "dotfmt.*.dotfile"
+        ],
+        "configuration": "./language-configuration.dotfmt.json"
       }
     ],
     "grammars": [
@@ -102,6 +117,14 @@
         "language": "dotfile",
         "scopeName": "source.dotfile",
         "path": "./syntaxes/dotfile.tmLanguage.json"
+      },
+      {
+        "language": "dotfmt",
+        "scopeName": "source.dotfmt",
+        "path": "./syntaxes/dotfmt.tmLanguage.json",
+        "tokenTypes": {
+          "string.unquoted.value.dotfmt": "other"
+        }
       }
     ],
     "commands": [

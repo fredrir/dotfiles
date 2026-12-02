@@ -8,8 +8,8 @@
   ],
   "scripts": {
     "lint": "oxlint && bun check",
-    "build": "bun run --cwd packages/dot-code build && bun run --cwd packages/dotfmt build && bun run --cwd packages/pptx-viewer build",
-    "deploy": "bun run --cwd packages/dot-code deploy && bun run --cwd packages/dotfmt deploy && bun run --cwd packages/pptx-viewer deploy",
+    "build": "bun install && bun run --cwd packages/dot-code build && bun run --cwd packages/dotfmt build && bun run --cwd packages/pptx-viewer build",
+    "deploy": "bun install && bun run --cwd packages/dot-code deploy && bun run --cwd packages/dotfmt deploy && bun run --cwd packages/pptx-viewer deploy",
     "format": "dotfmt ."
   },
   "devDependencies": {

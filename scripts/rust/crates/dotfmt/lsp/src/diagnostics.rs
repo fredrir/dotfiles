@@ -19,6 +19,7 @@ use lsp_types::{
 
 use crate::analysis;
 use crate::client::Client;
+use crate::config;
 use crate::documents::{Document, Documents};
 use crate::settings::{Settings, SettingsStore};
 use crate::tsc::Tsc;
@@ -171,8 +172,23 @@ impl Diagnostics {
         let _ = self.pending.send(Job::ClearTscRoot(root));
     }
 
-    pub fn publish_fatal(&self, uri: Uri, text: &str, version: i32, errors: &[Fatal]) {
-        let entries = fatal_entries(&uri, text, errors);
+    pub fn publish_fatal(
+        &self,
+        uri: Uri,
+        language_id: &str,
+        text: &str,
+        version: i32,
+        errors: &[Fatal],
+    ) {
+        let path = uri::identity(&uri);
+        let entries = fatal_or_config(
+            &self.workspace,
+            &uri,
+            path.as_deref(),
+            language_id,
+            text,
+            errors,
+        );
         let mut published = self
             .published
             .lock()
@@ -365,21 +381,85 @@ fn inspect(
     let session = workspace.session(&job.path);
     let mut session = session.lock().unwrap_or_else(|error| error.into_inner());
     let languages = analysis::forced(&job.path, &job.uri, &job.language_id);
-    match analysis::inspect_errors(&mut session, &job.path, &job.text, languages) {
-        Ok(found) => {
-            let diagnostics = if job.settings.syntax_diagnostics {
-                findings(&job.uri, &job.text, &found)
-            } else {
-                Vec::new()
-            };
-            Some(vec![(job.uri.clone(), diagnostics)])
-        }
-        Err(errors) => Some(if job.settings.syntax_diagnostics {
-            fatal_entries(&job.uri, &job.text, &errors)
-        } else {
-            vec![(job.uri.clone(), Vec::new())]
-        }),
+    let inspected = analysis::inspect_errors(&mut session, &job.path, &job.text, languages);
+    drop(session);
+    if !job.settings.syntax_diagnostics {
+        return Some(vec![(job.uri.clone(), Vec::new())]);
     }
+    Some(match inspected {
+        Ok(found) => {
+            let entries = vec![(job.uri.clone(), findings(&job.uri, &job.text, &found))];
+            if config::is_config(Some(&job.path), &job.language_id) {
+                with_config(workspace, &job.uri, &job.path, &job.text, entries)
+            } else {
+                entries
+            }
+        }
+        Err(errors) => fatal_or_config(
+            workspace,
+            &job.uri,
+            Some(&job.path),
+            &job.language_id,
+            &job.text,
+            &errors,
+        ),
+    })
+}
+
+fn fatal_or_config(
+    workspace: &Workspace,
+    uri: &Uri,
+    path: Option<&Path>,
+    language_id: &str,
+    text: &str,
+    errors: &[Fatal],
+) -> Vec<(Uri, Vec<Diagnostic>)> {
+    if !config::is_config(path, language_id) {
+        return fatal_entries(uri, text, errors);
+    }
+    let path = path.unwrap_or(Path::new(dotfmt_core::config::CONFIG_NAME));
+    let foreign: Vec<Fatal> = errors
+        .iter()
+        .filter(|error| {
+            error.kind != dotfmt_core::diagnostic::DiagnosticKind::Configuration
+                || error
+                    .path
+                    .as_deref()
+                    .is_none_or(|source| crate::workspace::normalize(source) != path)
+        })
+        .cloned()
+        .collect();
+    with_config(
+        workspace,
+        uri,
+        path,
+        text,
+        fatal_entries(uri, text, &foreign),
+    )
+}
+
+fn with_config(
+    workspace: &Workspace,
+    uri: &Uri,
+    path: &Path,
+    text: &str,
+    mut entries: Vec<(Uri, Vec<Diagnostic>)>,
+) -> Vec<(Uri, Vec<Diagnostic>)> {
+    let index = LineIndex::new(text);
+    let own: Vec<Diagnostic> = config::problems(text, path, workspace)
+        .iter()
+        .map(|problem| {
+            let span = &problem.span;
+            config::diagnostic(problem, range(&index, text, span.start, span.end))
+        })
+        .collect();
+    let owner = uri::key(uri);
+    match entries.iter_mut().find(|(uri, _)| uri::key(uri) == owner) {
+        Some((_, diagnostics)) if !own.is_empty() => *diagnostics = own,
+        Some(_) => {}
+        None => entries.push((uri.clone(), own)),
+    }
+    entries
 }
 
 pub fn findings(uri: &Uri, text: &str, findings: &[Finding]) -> Vec<Diagnostic> {

@@ -11,6 +11,7 @@ export const LANGUAGES: readonly string[] = [
   "dockercompose",
   "dotenv",
   "dotfile",
+  "dotfmt",
   "html",
   "ignore",
   "ini",
@@ -41,7 +42,7 @@ export const LANGUAGES: readonly string[] = [
 
 const LANGUAGE_IDS: Record<string, readonly string[]> = {
   bib: ["bibtex"],
-  conf: ["dotfile", "properties"],
+  conf: ["dotfile", "dotfmt", "properties"],
   env: ["dotenv"],
   ignore: ["ignore"],
   ini: ["ini"],

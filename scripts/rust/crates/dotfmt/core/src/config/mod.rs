@@ -19,6 +19,11 @@ pub use resolve::Resolver;
 
 pub const CONFIG_NAME: &str = "dotfmt.dotfile";
 
+pub fn check_source(source: &str, path: &Path) -> Result<(), Diagnostic> {
+    let root = path.parent().unwrap_or(Path::new("."));
+    parse::parse(source, path, root).map(drop)
+}
+
 pub type Settings = BTreeMap<String, Setting>;
 
 #[derive(Clone, Debug)]

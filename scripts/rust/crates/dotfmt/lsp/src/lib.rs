@@ -4,6 +4,7 @@
 mod actions;
 mod analysis;
 mod client;
+mod config;
 mod diagnostics;
 mod documents;
 mod edits;

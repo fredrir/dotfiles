@@ -48,7 +48,7 @@ dialect  ssh
 config   ~/.config/dotfmt/dotfmt.dotfile
 ```
 
-The [VS Code extension](../../scripts/node/packages/dotfmt/README.md) runs the `dotfmt-lsp` language server for formatting, ranges, on-type formatting, error diagnostics and code actions. Other editors can keep using editor mode (`--editor`) and `--explain`.
+The [VS Code extension](../../scripts/node/packages/dotfmt/README.md) runs the `dotfmt-lsp` language server for formatting, ranges, on-type formatting, error diagnostics, code actions and `dotfmt.dotfile` editing (completion, hover, validation, quick fixes). Other editors can keep using editor mode (`--editor`) and `--explain`.
 
 Selection uses filenames and `dotfmt.dotfile`, not the editor's filetype. A `.json` file with comments is formatted as JSONC, keeping its comments and trailing commas; `dialect = json` in the applicable `json` block drops them instead. Map extensionless names through that block's `include` rules.
 
