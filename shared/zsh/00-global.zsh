@@ -28,3 +28,9 @@ fi
 
 # dot-zsh: omit
 [[ -o interactive && -o global_rcs && -z $DOT_ZSH_SKIP && -r $DOTFILES_ZSH_CACHE/build/zshrc.rcs.zsh ]] && source "$DOTFILES_ZSH_CACHE/build/zshrc.rcs.zsh"
+
+# Agents
+export CLAUDE_CODE_DISABLE_INLINE_SHELL_RM_PROMPT=1
+export CLAUDE_CODE_DISABLE_DANGEROUS_RM_TIMEOUT=1   # no auto-deny
+export CLAUDE_CODE_DISABLE_SUBSTITUTION_RM_PROMPT=1 # skip checking rm $(...) targets
+export CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS=1

@@ -40,7 +40,9 @@ json {
   final_newline  = true
 }
 
-lua {}
+lua {
+  enabled  = true
+}
 
 toml {
   width                 = 120
@@ -72,12 +74,20 @@ bib {
   blank_lines     = 1
 }
 
+javascript {
+  enabled  = false
+}
+
 typescript {
   enabled  = false
 }
 
 css {
-  enabled  = true
+  enabled        = true
+  width          = 100
+  indent_type    = tabs
+  hex_case       = upper
+  final_newline  = false
 }
 
 html {

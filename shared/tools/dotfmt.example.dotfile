@@ -1,63 +1,70 @@
 {
-  # width = 80                   # Lua lines / Markdown tables / YAML flow collections / TOML arrays / inline tables
-  # indent = 2                   # Conf / Ini (Git and SSH) / JSON / LaTeX / Lua / Plist / TOML / YAML
+  # width = 80                   # positive integer; Lua/Bib/LaTeX/TOML/YAML 1..10000, Markdown 0..10000, TS/CSS/HTML 1..320
+  # indent = 2                   # positive integer; 1..16 where a language defines a limit, TS 0..24, CSS/HTML 1..24
   # final_newline = false        # true | false
   # quote_style = double         # double | single | auto | auto-prefer-double | auto-prefer-single; TOML preserves quoting
+  # repair = true                # true | false; repair near-miss syntax before formatting
+  # included_languages = []      # language names or aliases, e.g. [latex, markdown, javascript]; empty = all configured
+  # excluded_languages = []      # language names or aliases, e.g. [markdown]; wins over included_languages
 }
 
 conf {
   enabled        = true  # true | false
-  indent         = 2     # spaces per nesting level
+  indent         = 2     # whole number; spaces per nesting level (.dotfile blocks)
   align          = true  # true | false (.dotfile)
-  align_max      = 24    # key alignment width (.dotfile)
+  align_max      = 24    # whole number; key alignment width (.dotfile)
   blank_lines    = 1     # max consecutive blank lines
   final_newline  = false # true | false
+  repair         = true  # true | false
 
-  included_files {} # files to beyond what's supported; gitignore syntax
-  excluded_files {} # gitignore syntax
+  included_files {}
+  excluded_files {}
 }
 
 env {
-  enabled                  = true  # true | false
-  line_endings             = unix  # unix | windows
-  final_newline            = true  # true | false
-  blank_lines              = 1     # 0..10; max consecutive blank lines
-  align                    = false # true | false; opt-in, spaces around = can break consumers
-  align_max                = 24    # 0..1000; widest entry prefix to align
-  format_comments          = false # true | false; space after #
-  trim_trailing_whitespace = true  # true | false; outside quoted values
+  enabled                   = true  # true | false
+  line_endings              = unix  # unix | windows
+  final_newline             = true  # true | false
+  blank_lines               = 1     # 0..10; max consecutive blank lines
+  align                     = false # true | false; opt-in, spaces around = can break consumers
+  align_max                 = 24    # 0..1000; widest entry prefix to align
+  format_comments           = false # true | false; space after #
+  trim_trailing_whitespace  = true  # true | false; outside quoted values
+  repair                    = true  # true | false
 
   included_files {}
   excluded_files {}
 }
 
 ignore {
-  enabled                  = true  # true | false
-  dialect                  = auto  # auto | git (gitignore) | ignore (ripgrep) | prettier | vscode | attributes
-  line_endings             = unix  # unix | windows
-  final_newline            = true  # true | false
-  blank_lines              = 1     # 0..10; max consecutive blank lines
-  trim_trailing_whitespace = true  # true | false; dialect-safe
-  trim_leading_whitespace  = false # true | false; attributes only
-  format_comments          = false # true | false; space after #
-  align                    = true  # true | false; attributes only
-  align_max                = 24    # 0..1000; widest pattern to align
+  enabled                   = true  # true | false
+  dialect                   = auto  # auto | git (gitignore) | ignore (ripgrep) | prettier (prettierignore) | vscode (vscodeignore) | attributes (gitattributes, attr)
+  line_endings              = unix  # unix | windows
+  final_newline             = true  # true | false
+  blank_lines               = 1     # 0..10; max consecutive blank lines
+  trim_trailing_whitespace  = true  # true | false; dialect-safe
+  trim_leading_whitespace   = false # true | false; attributes only
+  format_comments           = false # true | false; space after #
+  align                     = true  # true | false; attributes only
+  align_max                 = 24    # 0..1000; widest pattern to align
+  repair                    = true  # true | false
 
   included_files {}
   excluded_files {}
 }
 
 ini {
-  enabled          = true  # true | false
-  dialect          = auto  # auto | generic | git | editorconfig | systemd | ssh
-  # indent         = 2    # Git default; SSH defaults to 4; generic/editorconfig/systemd stay at column 0
+  enabled          = true   # true | false
+  dialect          = auto   # auto | generic (ini, conf) | git (gitconfig, git-config) | editorconfig (editor-config) | systemd (unit) | ssh (sshconfig, ssh-config)
+  # indent         = 2      # whole number; Git defaults to 2, SSH to 4, generic/editorconfig/systemd stay at column 0
   indent_type      = spaces # spaces | tabs
-  line_endings     = unix  # unix | windows
-  final_newline    = true  # true | false
-  blank_lines      = 1     # 0..10; max consecutive blank lines
-  align            = true  # true | false; git/editorconfig/generic separators and ssh keywords
-  align_max        = 24    # 0..1000; widest key to align
-  format_comments  = false # true | false; space after # or ;
+  line_endings     = unix   # unix | windows
+  final_newline    = true   # true | false
+  blank_lines      = 1      # 0..10; max consecutive blank lines
+  align            = true   # true | false; git/editorconfig/generic separators and ssh keywords
+  align_max        = 24     # 0..1000; widest key to align
+  format_comments  = false  # true | false; space after # or ;
+  repair           = true   # true | false
 
   included_files {}
   excluded_files {}
@@ -67,13 +74,15 @@ plist {
   enabled        = true     # true | false
   indent         = 2        # 1..16; spaces per level
   indent_type    = spaces   # spaces | tabs
+  width          = 80       # 1..10000; accepted, unused in v1
   line_endings   = unix     # unix | windows
   final_newline  = true     # true | false
   blank_lines    = 1        # 0..10; max consecutive blank lines
   data_width     = 0        # 0 = preserve; 1..120 = wrap base64
   prolog         = preserve # preserve | normalize; XML declaration and DOCTYPE
   self_closing   = preserve # preserve | always | never
-  sort_keys      = false    # only false; reordering keys changes duplicate-key shadowing
+  sort_keys      = false    # false only; reordering keys changes duplicate-key shadowing
+  repair         = true     # true | false
 
   included_files {}
   excluded_files {}
@@ -81,15 +90,16 @@ plist {
 
 markdown {
   enabled                   = true  # true | false
-  dialect                   = auto  # auto | commonmark | gfm | obsidian
+  dialect                   = auto  # auto | commonmark | gfm (github, github-flavored-markdown) | obsidian (obsidian-markdown)
   width                     = 80    # 0..10000; table width, 0 = unlimited
   table_style               = auto  # auto | aligned | compact
   autosize_table            = false # true | false; size dividers to aligned columns
   blank_lines               = 1     # 1..3; max consecutive blank lines
-  heading_blank_lines       = 1     # 0..3; after headings
+  heading_blank_lines       = 1     # 0..3; max blank lines after headings
   list_marker               = -     # - | * | +
   trim_trailing_blank_lines = true  # true | false
   final_newline             = false # true | false
+  repair                    = true  # true | false
 
   included_files {}
   excluded_files {}
@@ -97,10 +107,11 @@ markdown {
 
 json {
   enabled        = true   # true | false
-  dialect        = auto   # auto | json | jsonc | hujson (jwcc) | jsonl (ndjson)
+  dialect        = auto   # auto | json | jsonc (json-with-comments) | hujson (jwcc) | jsonl (ndjson, jsonlines)
   indent         = 2      # -1 = tabs; 0 = compact; 1..7 = spaces; jsonl is always compact
-  quote_style    = double # double only
+  quote_style    = double # double only; JSON always emits double quotes
   final_newline  = true   # true | false
+  repair         = true   # true | false
 
   included_files {}
   excluded_files {}
@@ -109,11 +120,11 @@ json {
 lua {
   enabled                   = true               # true | false
   dialect                   = auto               # auto | all | lua51 | lua52 | lua53 | lua54 | luajit | luau
-  width                     = 120                # line width
+  width                     = 120                # 1..10000; preferred line width
   indent                    = 2                  # 1..16; spaces / tab width
   indent_type               = spaces             # spaces | tabs
   line_endings              = unix               # unix | windows
-  quote_style               = auto-prefer-double # auto-prefer-double | auto-prefer-single | double | single
+  quote_style               = auto-prefer-double # auto-prefer-double | auto | auto-prefer-single | double (force-double) | single (force-single)
   call_parentheses          = none               # always | no-single-string | no-single-table | none | input
   collapse_simple_statement = never              # never | function-only | conditional-only | always
   space_after_function_names = never             # never | definitions | calls | always
@@ -121,6 +132,7 @@ lua {
   sort_requires             = false              # true | false
   final_newline             = false              # true | false
   verify                    = false              # true | false; reparse formatted output
+  repair                    = true               # true | false
 
   included_files {}
   excluded_files {}
@@ -147,6 +159,7 @@ toml {
   indent_entries         = false # true | false
   reorder_keys           = false # true | false
   format_comments        = false # true | false; space after #
+  repair                 = true  # true | false
 
   included_files {}
   excluded_files {}
@@ -156,7 +169,7 @@ yaml {
   enabled             = true               # true | false
   width               = 80                 # 1..10000; wraps flow collections, never scalars
   indent              = 2                  # 1..16 spaces
-  quote_style         = auto-prefer-double # auto-prefer-double | auto-prefer-single | double | single
+  quote_style         = auto-prefer-double # auto-prefer-double | auto | auto-prefer-single | double (force-double) | single (force-single)
   line_endings        = unix               # unix | windows
   indent_sequences    = true               # true | false; indent sequences inside mappings
   trailing_comma      = false              # true | false; wrapped flow collections
@@ -166,132 +179,204 @@ yaml {
   prefer_single_line  = false              # true | false; join multi-line flow collections that fit
   format_comments     = false              # true | false; space after #
   final_newline       = true               # true | false
+  repair              = true               # true | false
 
   included_files {}
   excluded_files {}
 }
 
+bib {
+  enabled          = true   # true | false
+  width            = 80     # 1..10000; wrap width when wrap = true
+  indent           = 2      # 1..16; spaces / tab width
+  indent_type      = spaces # spaces | tabs
+  line_endings     = unix   # unix | windows; windows also rewrites multi-line values
+  final_newline    = false  # true | false
+  blank_lines      = 1      # 0..10; blank lines between blocks
+  align            = true   # true | false; align = within an entry
+  align_max        = 24     # 0..1000; widest field name to align, 0 = no cap
+  trailing_comma   = false  # true | false; comma after the last field
+  wrap             = false  # true | false; break long values at existing spaces
+  # wrap_min       = 70     # 1..10000; default width - 10
+  field_name_case  = lower  # preserve | lower (lowercase) | upper (uppercase)
+  entry_type_case  = lower  # preserve | lower (lowercase) | upper (uppercase)
+  repair           = true   # true | false
+
+  included_files {}
+  excluded_files {}
+}
+
+latex {
+  enabled         = true   # true | false
+  dialect         = auto   # auto | latex (pdftex, xelatex, lualatex, expl3, beamer, tikz) | plain (tex, optex) | context (ctx, mkiv, lmtx)
+  width           = 80     # 1..10000; preferred line width
+  indent          = 2      # 1..16 columns per level
+  indent_type     = spaces # spaces | tabs
+  line_endings    = unix   # unix | windows
+  wrap            = true   # true | false; wrap code and comments at existing break characters
+  # wrap_min       = 70     # 1..10000; default width - 10
+  wrap_chars      = " "    # characters after which to break; a space is always added
+  format_tables   = false  # true | false; align tabular rows
+  blank_lines     = 1      # 0..10; outside protected content
+  final_newline   = false  # true | false
+  verify          = false  # true | false; format twice and require an identical result
+  lists           = ""     # comma-separated extra list environments
+  verbatims       = ""     # comma-separated extra verbatim environments
+  no_indent_envs  = ""     # comma-separated environments that do not add indentation
+  repair          = true   # true | false
+
+  included_files {}
+  excluded_files {}
+}
 
 typescript {
-  enabled               = true
-  dialect               = auto
-  width                 = 80
-  indent                = 2
-  indent_type           = spaces
-  line_endings          = unix
-  final_newline         = true
-  quote_style           = double
-  jsx_quote_style       = double
-  quote_properties      = as-needed
-  semicolons            = always
-  trailing_commas       = all
-  arrow_parentheses     = always
-  bracket_spacing       = true
-  bracket_same_line     = false
-  attribute_position    = auto
-  expand                = auto
-  jsdoc                 = false
-  embedded_css          = true
-  sort_imports          = false
-  import_order          = asc
-  import_internal       = "~/, @/"
-  import_side_effects   = false
-  import_newlines       = true
-  import_partition_by_newline = false
-  import_partition_by_comment = false
-  import_groups         = default
-  type_aware            = true
-  verify                = true
-  tailwind                     = auto
-  tailwind_order               = auto
-  tailwind_version             = auto
-  tailwind_dedupe              = true
-  tailwind_merge               = false
-  tailwind_functions           = "clsx, cn, cva, tv"
-  tailwind_attributes          = "class, className"
-  tailwind_canonicalize        = false
-  tailwind_collapse            = false
-  tailwind_collapse_logical    = false
-  tailwind_apply               = true
-  tailwind_preserve_whitespace = false
-  tailwind_preserve_duplicates = false
-  # tailwind_stylesheet = src/app.css
-  # tailwind_config     = tailwind.config.js
+  enabled        = true   # true | false
+  dialect        = auto   # auto | ts (typescript) | tsx | js (javascript) | jsx
+  width          = 80     # 1..320
+  indent         = 2      # 0..24; spaces / tab width
+  indent_type    = spaces # spaces | tabs
+  line_endings   = unix   # unix (lf) | windows (crlf)
+  final_newline  = true   # true | false
+
+  quote_style         = double    # double | single | auto | auto-prefer-double | auto-prefer-single
+  jsx_quote_style     = double    # double | single
+  quote_properties    = as-needed # as-needed (as_needed) | preserve | consistent
+  semicolons          = always    # always | as-needed (as_needed)
+  trailing_commas     = all       # all | es5 | none
+  arrow_parentheses   = always    # always | as-needed (as_needed)
+  bracket_spacing     = true      # true | false
+  bracket_same_line   = false     # true | false
+  attribute_position  = auto      # auto | multiline
+  expand              = auto      # auto (preserve) | never (collapse); alias object_wrap
+  jsdoc               = false     # true | false
+  embedded_css        = true      # true | false
+
+  sort_imports              = false    # true | false
+  import_order              = asc      # asc (ascending) | desc (descending)
+  import_internal           = "~/, @/" # comma-separated internal path prefixes
+  import_side_effects       = false    # true | false
+  import_newlines           = true     # true | false
+  import_partition_by_newline = false  # true | false
+  import_partition_by_comment = false  # true | false
+  import_groups             = default  # default (none) | perfectionist | biome | builtin|external|internal|parent|sibling|index (combine with +)
+
+  type_aware                = true  # true | false; run project tsc for type errors
+  verify                    = true  # true | false; reparse formatted output
+  fixes                     = off   # off (none) | safe | unsafe (all)
+  remove_unused_imports     = false # true | false
+  remove_unused_exports     = false # true | false; unsafe, needs project analysis
+  remove_unused_locals      = false # true | false; unsafe
+  remove_impure_locals      = false # true | false; unsafe, side-effecting initializers
+  remove_unused_parameters  = false # true | false; diagnose-only, no safe fix
+  convert_type_only_imports = false # true | false
+  organize_imports          = false # true | false
+
+  tailwind                  = auto                # off (false) | on (true) | auto
+  tailwind_order            = auto                # auto | project | rust
+  tailwind_version          = auto                # auto | 3 | 4
+  tailwind_dedupe           = true                # true | false
+  tailwind_merge            = false               # true | false; opt-in property-set merge
+  tailwind_functions        = "clsx, cn, cva, tv" # comma-separated names or /regex/
+  tailwind_attributes       = "class, className"  # comma-separated names or /regex/
+  tailwind_canonicalize     = false               # true | false
+  tailwind_collapse         = false               # true | false
+  tailwind_collapse_logical = false               # true | false
+  tailwind_apply            = true                # true | false
+  tailwind_preserve_whitespace = false            # true | false
+  tailwind_preserve_duplicates = false            # true | false
+  # tailwind_stylesheet     = src/app.css         # path; v4 entry stylesheet
+  # tailwind_config         = tailwind.config.js  # path; v3 config, never executed
 
   included_files {}
   excluded_files {}
 }
 
 # JavaScript is opt-in: add this block to format .js/.jsx/.mjs/.cjs.
+# It accepts every typescript setting above.
 # javascript {
 #   enabled = true
 # }
 
 css {
-  enabled                     = true
-  dialect                     = auto # auto | css | tailwindcss | scss | sass | less
-  # dialect = tailwindcss # force Tailwind CSS syntax
-  width                       = 80
-  indent                      = 2
-  indent_type                 = spaces
-  line_endings                = unix
-  final_newline               = true
-  hex_case                    = lower
-  quotes                      = double
-  format_comments             = false
-  align_comments              = true
-  single_line_block_threshold = none
-  tailwind                     = auto
-  tailwind_order               = auto
-  tailwind_version             = auto
-  tailwind_dedupe              = true
-  tailwind_merge               = false
-  tailwind_canonicalize        = false
-  tailwind_collapse            = false
-  tailwind_collapse_logical    = false
-  tailwind_apply               = true
-  tailwind_preserve_whitespace = false
-  tailwind_preserve_duplicates = false
-  # tailwind_stylesheet = src/app.css
-  # tailwind_config = tailwind.config.js
+  enabled        = true   # true | false
+  dialect        = auto   # auto | css (pcss) | tailwindcss (tailwind) | scss | sass | less
+  width          = 80     # 1..320
+  indent         = 2      # 1..24; spaces / tab width
+  indent_type    = spaces # spaces | tabs
+  line_endings   = unix   # unix (lf) | windows (crlf)
+  final_newline  = true   # true | false
+
+  hex_case                  = lower      # ignore | lower | upper
+  quotes                    = double     # double (always-double) | single (always-single) | prefer-double (preserve, auto, auto-prefer-double) | prefer-single (auto-prefer-single); alias quote_style
+  format_comments           = false      # true | false
+  align_comments            = true       # true | false
+  single_line_block_threshold = none     # none | 1..10000
+  operator_linebreak        = after      # before | after
+  block_selector_linebreak  = consistent # always | consistent | wrap
+  omit_number_leading_zero  = false      # true | false
+  keyframe_selector_notation = none      # none | keyword | percentage
+  prefer_single_line        = false      # true | false
+  declaration_order         = none       # none | alphabetical
+
+  tailwind                  = auto     # off (false) | on (true) | auto
+  tailwind_order            = auto     # auto | project | rust
+  tailwind_version          = auto     # auto | 3 | 4
+  tailwind_dedupe           = true     # true | false
+  tailwind_merge            = false    # true | false; opt-in property-set merge
+  tailwind_canonicalize     = false    # true | false
+  tailwind_collapse         = false    # true | false
+  tailwind_collapse_logical = false    # true | false
+  tailwind_apply            = true     # true | false
+  tailwind_preserve_whitespace = false # true | false
+  tailwind_preserve_duplicates = false # true | false
+  # tailwind_stylesheet       = src/app.css         # path; v4 entry stylesheet
+  # tailwind_config           = tailwind.config.js  # path; v3 config, never executed
 
   included_files {}
   excluded_files {}
 }
 
 html {
-  enabled                   = true
-  dialect                   = auto
-  width                     = 80
-  indent                    = 2
-  indent_type               = spaces
-  line_endings              = unix
-  final_newline             = true
-  quotes                    = double
-  format_comments           = false
-  closing_bracket_same_line = false
-  max_attrs_per_line        = none
-  script_indent             = true
-  style_indent              = true
-  tailwind                     = auto
-  tailwind_order               = auto
-  tailwind_version             = auto
-  tailwind_dedupe              = true
-  tailwind_merge               = false
-  tailwind_attributes          = "class, className"
-  tailwind_canonicalize        = false
-  tailwind_collapse            = false
-  tailwind_collapse_logical    = false
-  tailwind_apply               = true
-  tailwind_preserve_whitespace = false
-  tailwind_preserve_duplicates = false
+  enabled        = true   # true | false
+  dialect        = auto   # auto | html (htm) | vue | svelte | astro | angular | xml (svg)
+  width          = 80     # 1..320
+  indent         = 2      # 1..24; spaces / tab width
+  indent_type    = spaces # spaces | tabs
+  line_endings   = unix   # unix (lf) | windows (crlf)
+  final_newline  = true   # true | false
+
+  quotes                    = double     # double | single | auto | auto-prefer-double | auto-prefer-single; alias quote_style
+  format_comments           = false      # true | false
+  closing_bracket_same_line = false      # true | false
+  closing_tag_line_break_for_empty = fit # always | fit | never
+  max_attrs_per_line        = none       # none | 1..1000
+  prefer_attrs_single_line  = false      # true | false
+  single_attr_same_line     = true       # true | false
+  script_indent             = true       # true | false
+  style_indent              = true       # true | false
+
+  tailwind                  = auto               # off (false) | on (true) | auto
+  tailwind_order            = auto               # auto | project | rust
+  tailwind_version          = auto               # auto | 3 | 4
+  tailwind_dedupe           = true               # true | false
+  tailwind_merge            = false              # true | false; opt-in property-set merge
+  tailwind_attributes       = "class, className" # comma-separated names or /regex/
+  tailwind_canonicalize     = false              # true | false
+  tailwind_collapse         = false              # true | false
+  tailwind_collapse_logical = false              # true | false
+  tailwind_apply            = true               # true | false
+  tailwind_preserve_whitespace = false           # true | false
+  tailwind_preserve_duplicates = false           # true | false
+  # tailwind_stylesheet       = src/app.css         # path; v4 entry stylesheet
+  # tailwind_config           = tailwind.config.js  # path; v3 config, never executed
+  repair                    = true               # true | false
 
   included_files {}
   excluded_files {}
 }
 
-# gitignore syntax
-# an empty block will reset inherited rules
+# Gitignore syntax. Also accepted nested inside a language block, or inside the global block.
+# An empty block resets inherited rules.
 included_files { # empty = all configured languages
   # src/**
 }
