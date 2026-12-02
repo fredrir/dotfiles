@@ -17,7 +17,6 @@ pub(super) struct Task {
     pub max_workers: usize,
     pub requires: Vec<String>,
     pub output: Option<PathBuf>,
-    pub environment: Vec<(OsString, OsString)>,
 }
 
 impl Task {
@@ -49,7 +48,6 @@ impl Task {
             max_workers,
             requires: Vec::new(),
             output: None,
-            environment: Vec::new(),
         }
     }
 
@@ -57,30 +55,14 @@ impl Task {
         let mut command = Command::new(self.program);
         let workers = self.workers.to_string();
         let nextest = self.nextest() && self.arguments.get(1).is_some_and(|arg| arg == "run");
-        let pytest =
-            self.program == "uv" && self.arguments.get(2).is_some_and(|arg| arg == "pytest");
-        if self.program == "node" {
-            command.arg(format!("--test-concurrency={workers}"));
-        } else if self.program == "luacheck" {
+        if self.program == "luacheck" {
             command.args(["--jobs", &workers]);
-        } else if self.program == "uv" {
-            command.env("PYTHONUNBUFFERED", "1");
         }
-        command
-            .current_dir(&self.directory)
-            .args(&self.arguments)
-            .envs(self.environment.iter().cloned());
+        command.current_dir(&self.directory).args(&self.arguments);
         if nextest {
             command.args(["--test-threads", &workers]);
-        } else if pytest {
-            command.args([
-                "--numprocesses",
-                if self.workers == 1 { "0" } else { &workers },
-                "--dist",
-                "worksteal",
-            ]);
         }
-        let inner = if nextest || pytest { "1" } else { &workers };
+        let inner = if nextest { "1" } else { &workers };
         command
             .env("CARGO_BUILD_JOBS", inner)
             .env("RUST_TEST_THREADS", inner)
@@ -125,10 +107,6 @@ pub(super) fn tasks(
 ) -> Result<Vec<Task>, String> {
     let workers = usize::MAX;
     let selected = |lang| options.languages.is_empty() || options.languages.contains(&lang);
-    let selected_package = |name: &str| {
-        catalog.selected(name)
-            && (options.packages.is_empty() || options.packages.iter().any(|target| target == name))
-    };
     let mut tasks = Vec::new();
     for is_test in [false, true] {
         if (is_test && !test) || (!is_test && !lint) {
@@ -173,76 +151,7 @@ pub(super) fn tasks(
                 tasks.push(task);
             }
         }
-        if selected(Language::Python) {
-            let packages = catalog
-                .python
-                .iter()
-                .filter(|name| {
-                    catalog.selected(name)
-                        && (options.packages.is_empty()
-                            || options
-                                .packages
-                                .iter()
-                                .any(|target| super::suites::matches(name, target, catalog)))
-                })
-                .collect::<Vec<_>>();
-            if !packages.is_empty() {
-                let mut task = Task::new(
-                    format!("python {action}"),
-                    root.join("scripts/python"),
-                    "uv",
-                    &["run", "--locked", if is_test { "pytest" } else { "ruff" }],
-                    if is_test {
-                        usize::from(options.python_workers)
-                    } else {
-                        1
-                    },
-                );
-                if !is_test {
-                    task.arguments.push("check".into());
-                }
-                if options.packages.is_empty()
-                    && (catalog.affected.is_none()
-                        || (!is_test && packages.len() == catalog.python.len()))
-                {
-                    task.arguments
-                        .push(if is_test { "tests" } else { "." }.into());
-                } else {
-                    for name in packages {
-                        task.arguments.push(format!("tests/{name}").into());
-                        if !is_test {
-                            let source = format!("src/tools/{name}");
-                            if task.directory.join(&source).is_dir() {
-                                task.arguments.push(source.into());
-                            }
-                        }
-                    }
-                }
-                tasks.push(task);
-            }
-        }
-        if is_test {
-            let plugin = root.join("shared/obsidian/plugins/agent-transcripts");
-            if selected(Language::Javascript)
-                && selected_package("agent-transcripts")
-                && plugin.is_dir()
-            {
-                let mut files = std::fs::read_dir(&plugin)
-                    .map_err(|error| error.to_string())?
-                    .collect::<Result<Vec<_>, _>>()
-                    .map_err(|error| error.to_string())?
-                    .into_iter()
-                    .filter(|entry| entry.file_name().to_string_lossy().ends_with(".test.js"))
-                    .map(|entry| entry.file_name())
-                    .collect::<Vec<_>>();
-                files.sort();
-                if !files.is_empty() {
-                    let mut task = Task::new("javascript test", plugin, "node", &["--test"], 1);
-                    task.arguments.extend(files);
-                    tasks.push(task);
-                }
-            }
-        } else {
+        if !is_test {
             add_linters(&mut tasks, root, catalog, options, workers);
         }
     }
@@ -262,7 +171,7 @@ pub(super) fn tasks(
         }
         tasks[0].arguments.extend(options.arguments.iter().cloned());
     }
-    prepare(root, catalog, options, directory, &mut tasks);
+    prepare(catalog, options, directory, &mut tasks);
     for task in &mut tasks {
         if task.program == "cargo" && task.arguments.first().is_some_and(|arg| arg == "clippy") {
             let split = task
@@ -283,7 +192,6 @@ pub(super) fn tasks(
 }
 
 fn prepare(
-    root: &Path,
     catalog: &Catalog,
     options: &Options,
     directory: &Path,
@@ -341,43 +249,6 @@ fn prepare(
             .map(OsString::from)
             .to_vec();
             task.arguments.push(metadata.into_os_string());
-        }
-        if task.name == "python test" {
-            let selected = |group: &str| {
-                task.arguments
-                    .iter()
-                    .any(|arg| arg == format!("tests/{group}").as_str())
-                    || (task.arguments.iter().any(|arg| arg == "tests")
-                        && catalog.python.iter().any(|name| name == group))
-            };
-            let packages = super::suites::DEPENDENCIES
-                .iter()
-                .filter(|(suite, _)| selected(suite))
-                .flat_map(|(_, packages)| packages.iter().copied())
-                .filter(|name| catalog.rust.iter().any(|package| package.name == *name))
-                .collect::<std::collections::BTreeSet<_>>();
-            if !packages.is_empty() {
-                let metadata = directory.join("python-binaries.jsonl");
-                let mut build = Task::new(
-                    "python build",
-                    root.join("scripts/rust"),
-                    "cargo",
-                    &["build", "--locked", "--bins", "--message-format=json"],
-                    usize::MAX,
-                );
-                for name in packages {
-                    build.arguments.extend(["--package".into(), name.into()]);
-                }
-                build.cargo = true;
-                build.prepare = true;
-                build.output = Some(metadata.clone());
-                task.requires.push(build.name.clone());
-                task.environment.push((
-                    "DOTFILE_DEV_BUILD_MANIFEST".into(),
-                    metadata.into_os_string(),
-                ));
-                additions.push(build);
-            }
         }
     }
     tasks.extend(additions);

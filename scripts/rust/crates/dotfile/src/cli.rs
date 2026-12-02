@@ -74,13 +74,6 @@ pub struct SyncCli {
 
     #[arg(
         long,
-        conflicts_with = "commands_only",
-        help = "Install the compiled commands only and stop; skips the Python toolchain"
-    )]
-    pub native_only: bool,
-
-    #[arg(
-        long,
         help = "Rebuild every command even when its sources are unchanged"
     )]
     pub rebuild: bool,
@@ -94,7 +87,7 @@ pub struct SyncCli {
 
 impl SyncCli {
     pub fn installs_only(&self) -> bool {
-        self.commands_only || self.native_only
+        self.commands_only
     }
 
     pub fn parse_tail(arguments: impl IntoIterator<Item = OsString>) -> Result<Self, clap::Error> {
@@ -149,22 +142,8 @@ pub enum Command {
     Link(LinkArgs),
     #[command(hide = true)]
     Completions {
-        #[arg(
-            long,
-            value_name = "DIRECTORY",
-            conflicts_with = "program",
-            required_unless_present = "program"
-        )]
-        dir: Option<std::path::PathBuf>,
-        #[arg(
-            long,
-            value_name = "NAME",
-            conflicts_with = "dir",
-            required_unless_present = "dir"
-        )]
-        program: Option<String>,
-        #[arg(long, default_value = "zsh", value_parser = ["zsh"])]
-        shell: String,
+        #[arg(long, value_name = "DIRECTORY")]
+        dir: std::path::PathBuf,
     },
     #[command(name = "__complete", hide = true)]
     Complete {
@@ -304,20 +283,12 @@ fn execute(
             }
             Ok(ExitCode::SUCCESS)
         }
-        Command::Completions {
-            dir,
-            program,
-            shell,
-        } => {
-            if let Some(dir) = dir {
-                let count = crate::surface::completions::write_all(context, &dir)?;
-                println!(
-                    "  {count} tools completed by {}",
-                    dir.join("tools-completion.zsh").display()
-                );
-            } else if let Some(program) = program {
-                crate::surface::completions::emit_program(context, &program, &shell)?;
-            }
+        Command::Completions { dir } => {
+            let count = crate::surface::completions::write_all(&dir)?;
+            println!(
+                "  {count} tools completed by {}",
+                dir.join("tools-completion.zsh").display()
+            );
             Ok(ExitCode::SUCCESS)
         }
         Command::Link(args) => {

@@ -67,7 +67,6 @@ __pycache__/
 **/.pytest_cache/
 **/.ruff_cache/
 
-scripts/python/.venv/
 scripts/rust/target/
 
 .idea/

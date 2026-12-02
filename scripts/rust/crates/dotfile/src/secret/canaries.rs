@@ -2,7 +2,6 @@ use super::vault;
 use crate::context::Context;
 use aho_corasick::AhoCorasick;
 use std::collections::BTreeSet;
-use std::io::{BufRead, Read, Write};
 use std::ops::Range;
 use zeroize::Zeroize;
 
@@ -152,52 +151,19 @@ impl Matcher {
         }
         Err("cannot safely project private-value match".into())
     }
-
-    fn redact(&self, text: &str) -> Result<String, String> {
-        super::patterns::redact_with_private(text, &self.ranges(text)?)
-    }
 }
 
 pub(super) fn ranges(text: &str, values: &[Canary]) -> Result<Vec<Range<usize>>, String> {
     Matcher::new(values)?.ranges(text)
 }
 
-pub fn stream(context: &Context) -> Result<(), String> {
-    let (values, notes) = load(context)?;
-    for note in notes {
-        eprintln!("dotfile: {note}");
-    }
-    let private = Matcher::new(&values)?;
-    let mut input = std::io::stdin().lock();
-    let mut output = std::io::stdout().lock();
-    loop {
-        let mut line = zeroize::Zeroizing::new(Vec::new());
-        let count = (&mut input)
-            .take(16 * 1024 * 1024 + 1)
-            .read_until(b'\n', &mut line)
-            .map_err(|e| e.to_string())?;
-        if count == 0 {
-            break;
-        }
-        if line.len() > 16 * 1024 * 1024 {
-            return Err("redaction input exceeds 16 MiB".into());
-        }
-        let text: zeroize::Zeroizing<String> = zeroize::Zeroizing::new(
-            serde_json::from_slice::<String>(&line)
-                .map_err(|_| "redaction input must be a JSON string")?,
-        );
-        let redacted = private.redact(&text)?;
-        serde_json::to_writer(&mut output, &redacted).map_err(|e| e.to_string())?;
-        writeln!(output)
-            .and_then(|()| output.flush())
-            .map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn redact(matcher: &Matcher, text: &str) -> Result<String, String> {
+        super::super::patterns::redact_with_private(text, &matcher.ranges(text)?)
+    }
 
     fn values(needles: &[&str]) -> Vec<Canary> {
         needles
@@ -223,7 +189,7 @@ mod tests {
             assert_eq!(found.len(), 1);
             assert_eq!(&input[found[0].clone()], text);
             assert_eq!(
-                matcher.redact(&input).unwrap(),
+                redact(&matcher, &input).unwrap(),
                 "İK before [redacted:private] after"
             );
         }
@@ -233,13 +199,13 @@ mod tests {
     fn partial_lowercase_expansion_redacts_entire_original_character() {
         let matcher = Matcher::new(&values(&["i", "\u{307}"])).unwrap();
         assert_eq!(matcher.ranges("İ").unwrap(), vec![0..2, 0..2]);
-        assert_eq!(matcher.redact("İ").unwrap(), "[redacted:private]");
+        assert_eq!(redact(&matcher, "İ").unwrap(), "[redacted:private]");
     }
 
     #[test]
     fn contextual_lowercase_matches_scanner_semantics() {
         let matcher = Matcher::new(&values(&["ΟΣ"])).unwrap();
-        assert_eq!(matcher.redact("İ ΟΣ K").unwrap(), "İ [redacted:private] K");
+        assert_eq!(redact(&matcher, "İ ΟΣ K").unwrap(), "İ [redacted:private] K");
         assert!(matcher.ranges("ΟΣΑ").unwrap().is_empty());
     }
 
@@ -251,7 +217,7 @@ mod tests {
             "ghp_abcdefghijklmnopqrstuv1234567890 suffix",
         ]))
         .unwrap();
-        assert_eq!(matcher.redact(text).unwrap(), "[redacted:private]");
+        assert_eq!(redact(&matcher, text).unwrap(), "[redacted:private]");
     }
 
     #[test]

@@ -31,7 +31,6 @@ fn every_real_sync_flag_survives() {
         "--to",
         "--verbose",
         "--commands-only",
-        "--native-only",
         "--rebuild",
         "--help",
         "--version",

@@ -11,35 +11,9 @@ use crate::process::CaptureLimits;
 
 pub(super) const BUILD_TIMEOUT: Duration = Duration::from_secs(20 * 60);
 
+#[derive(Default)]
 pub struct Options {
-    pub languages: Vec<Language>,
-    pub venv: bool,
     pub rebuild: bool,
-}
-
-impl Options {
-    pub fn everything() -> Self {
-        Self {
-            languages: Language::ALL.to_vec(),
-            venv: true,
-            rebuild: false,
-        }
-    }
-
-    pub fn native() -> Self {
-        Self {
-            languages: vec![Language::Rust, Language::Go],
-            venv: false,
-            rebuild: false,
-        }
-    }
-
-    pub fn commands() -> Self {
-        Self {
-            venv: false,
-            ..Self::everything()
-        }
-    }
 }
 
 #[derive(Debug, Default)]
@@ -73,9 +47,6 @@ pub fn ensure(
 
     let mut pending = Vec::new();
     for stage in &toolchain.stages {
-        if !options.languages.contains(&stage.language) {
-            continue;
-        }
         let digest = super::stage_digest(&stamps, stage)?;
         if !options.rebuild && current(&stamps, stage, &digest, &bin) {
             continue;
@@ -97,7 +68,7 @@ pub fn ensure(
             .prefix(".dotfile-build-")
             .tempdir_in(scratch(context)?)
             .map_err(|e| format!("create build directory: {e}"))?;
-        let built = build_all(context, options, &pending, staging.path(), events)?;
+        let built = build_all(context, &pending, staging.path(), events)?;
         install(context, &bin, &stamps, &pending, &built, events)?
     };
     report.pruned = prune(context)?;
@@ -117,7 +88,7 @@ fn completions_dir(context: &Context) -> PathBuf {
 
 fn completions(context: &Context) -> Result<usize, String> {
     let directory = completions_dir(context);
-    crate::surface::completions::write_all(context, &directory).map_err(|error| {
+    crate::surface::completions::write_all(&directory).map_err(|error| {
         format!(
             "cannot write shell completions to {}: {error}",
             directory.display()
@@ -168,7 +139,6 @@ type Artifacts = BTreeMap<Language, Built>;
 
 fn build_all(
     context: &Context,
-    options: &Options,
     pending: &[(&Stage, String)],
     staging: &Path,
     events: &dyn EventSink,
@@ -187,7 +157,7 @@ fn build_all(
             .iter()
             .map(|(stage, _)| {
                 let output = staging.join(stage.language.key());
-                scope.spawn(move || (stage.language, build(context, options, stage, &output)))
+                scope.spawn(move || (stage.language, build(context, stage, &output)))
             })
             .collect();
         handles
@@ -219,17 +189,11 @@ fn build_all(
     Ok(built)
 }
 
-fn build(
-    context: &Context,
-    options: &Options,
-    stage: &Stage,
-    output: &Path,
-) -> Result<Built, String> {
+fn build(context: &Context, stage: &Stage, output: &Path) -> Result<Built, String> {
     crate::cancel::check()?;
     let directory = match stage.language {
         Language::Rust => return build_rust(context, &stage.crates),
         Language::Go => build_go(context, output)?,
-        Language::Python => build_python(context, options, output)?,
     };
     Ok(stage
         .binaries
@@ -301,59 +265,6 @@ fn build_go(context: &Context, output: &Path) -> Result<PathBuf, String> {
         "go build",
     )?;
     Ok(output.to_path_buf())
-}
-
-fn build_python(context: &Context, options: &Options, output: &Path) -> Result<PathBuf, String> {
-    let project = context.root.join("scripts/python");
-    if options.venv {
-        run(
-            context
-                .command("uv")
-                .args(["sync", "--locked", "--compile-bytecode", "--quiet"])
-                .arg("--project")
-                .arg(&project),
-            "uv sync",
-        )?;
-    }
-    let constraints = export_constraints(context, &project)?;
-    fs::create_dir_all(output).map_err(|e| format!("create {}: {e}", output.display()))?;
-    run(
-        context
-            .command("uv")
-            .env("UV_TOOL_BIN_DIR", output)
-            .env("UV_TOOL_DIR", context.root.join(".uv"))
-            .args(["tool", "install", "--compile-bytecode", "--quiet"])
-            .arg("--constraints")
-            .arg(constraints.path())
-            .args(["--editable", "--reinstall"])
-            .arg(&project),
-        "uv tool install",
-    )?;
-    Ok(output.to_path_buf())
-}
-
-fn export_constraints(
-    context: &Context,
-    project: &Path,
-) -> Result<tempfile::NamedTempFile, String> {
-    let exported = crate::process::output(
-        context
-            .command("uv")
-            .args(["export", "--locked", "--no-dev", "--no-emit-project"])
-            .args(["--no-header", "--no-annotate", "--no-hashes", "--quiet"])
-            .arg("--project")
-            .arg(project),
-        CaptureLimits::default(),
-        BUILD_TIMEOUT,
-    )
-    .map_err(|e| format!("uv export: {e}"))?;
-    if !exported.status.success() {
-        return Err(failure("uv export", &exported.stderr));
-    }
-    let mut file = tempfile::NamedTempFile::new().map_err(|e| format!("uv export: {e}"))?;
-    std::io::Write::write_all(&mut file, &exported.stdout)
-        .map_err(|e| format!("uv export: {e}"))?;
-    Ok(file)
 }
 
 pub(super) fn run(command: &mut Command, label: &str) -> Result<(), String> {
@@ -430,7 +341,7 @@ fn install(
     Ok(report)
 }
 
-const RETIRED: [&str; 17] = [
+const RETIRED: [&str; 18] = [
     "doc-keybinds",
     "sysinfo-collect",
     "tardirs",
@@ -448,6 +359,7 @@ const RETIRED: [&str; 17] = [
     "mdfmt",
     "dogit",
     "zsh-build",
+    "transcript",
 ];
 
 fn prune(context: &Context) -> Result<usize, String> {
@@ -470,6 +382,12 @@ fn prune(context: &Context) -> Result<usize, String> {
                 Err(error) => return Err(format!("remove {}: {error}", path.display())),
             }
         }
+    }
+    let tools = context.root.join(".uv");
+    match fs::remove_dir_all(&tools) {
+        Ok(()) => removed += 1,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(format!("remove {}: {error}", tools.display())),
     }
     Ok(removed)
 }

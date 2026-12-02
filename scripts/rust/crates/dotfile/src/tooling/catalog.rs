@@ -7,17 +7,15 @@ use serde::Deserialize;
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub enum Language {
     Rust,
-    Python,
     Go,
 }
 
 impl Language {
-    pub const ALL: [Self; 3] = [Self::Rust, Self::Python, Self::Go];
+    pub const ALL: [Self; 2] = [Self::Rust, Self::Go];
 
     pub fn key(self) -> &'static str {
         match self {
             Self::Rust => "rust",
-            Self::Python => "python",
             Self::Go => "go",
         }
     }
@@ -25,7 +23,6 @@ impl Language {
     pub fn source(self) -> &'static str {
         match self {
             Self::Rust => "scripts/rust",
-            Self::Python => "scripts/python",
             Self::Go => "scripts/go",
         }
     }
@@ -33,7 +30,6 @@ impl Language {
     pub fn driver(self) -> &'static str {
         match self {
             Self::Rust => "cargo",
-            Self::Python => "uv",
             Self::Go => "go",
         }
     }
@@ -87,7 +83,6 @@ impl Toolchain {
                     binaries.dedup();
                     (binaries, crates)
                 }
-                Language::Python => (python_binaries(root)?, Vec::new()),
                 Language::Go => (go_binaries(root)?, Vec::new()),
             };
             if binaries.is_empty() {
@@ -117,10 +112,6 @@ impl Toolchain {
 fn inputs(root: &Path, language: Language) -> Vec<PathBuf> {
     match language {
         Language::Rust => vec![root.join("scripts/rust"), root.join("shared/tools")],
-        Language::Python => vec![
-            root.join("scripts/python/pyproject.toml"),
-            root.join("scripts/python/uv.lock"),
-        ],
         Language::Go => vec![
             root.join("scripts/go"),
             root.join("scripts/rust/crates/dotfile/src/tooling/go_patches.rs"),
@@ -217,26 +208,6 @@ fn rust_crates(root: &Path) -> Result<Vec<Crate>, String> {
         });
     }
     Ok(crates)
-}
-
-#[derive(Deserialize)]
-struct ProjectManifest {
-    project: Project,
-}
-
-#[derive(Deserialize)]
-struct Project {
-    #[serde(default)]
-    scripts: std::collections::BTreeMap<String, String>,
-}
-
-fn python_binaries(root: &Path) -> Result<Vec<String>, String> {
-    let manifest = root.join("scripts/python/pyproject.toml");
-    if !manifest.is_file() {
-        return Ok(Vec::new());
-    }
-    let manifest: ProjectManifest = read_toml(&manifest)?;
-    Ok(manifest.project.scripts.into_keys().collect())
 }
 
 fn go_binaries(root: &Path) -> Result<Vec<String>, String> {

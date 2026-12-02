@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use sha2::{Digest, Sha256};
 
-const SKIPPED: [&str; 4] = ["target", ".venv", "__pycache__", ".git"];
+const SKIPPED: [&str; 2] = ["target", ".git"];
 
 pub fn of(inputs: &[PathBuf]) -> Result<String, String> {
     let mut hash = Sha256::new();

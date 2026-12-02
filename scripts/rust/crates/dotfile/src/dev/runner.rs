@@ -26,33 +26,12 @@ impl Budget {
         }
     }
 
-    fn workers<'a>(&self, task: &Task, tasks: impl Iterator<Item = &'a Task>) -> usize {
-        if self.slots == 1 {
-            return task.max_workers.min(self.jobs);
-        }
-        if task.name == "rust test" && task.nextest() {
-            let reserved = tasks
-                .filter(|task| task.name == "python test")
-                .map(|task| task.max_workers.min(self.jobs / 2))
-                .next()
-                .unwrap_or(0);
-            return (self.jobs - reserved).max(1);
-        }
-        if task.name == "python test"
-            && tasks
-                .into_iter()
-                .any(|task| task.name == "rust test" && task.nextest())
-        {
-            return task.max_workers.min((self.jobs / 2).max(1));
-        }
+    fn workers(&self, task: &Task) -> usize {
         task.max_workers.min(self.jobs)
     }
 
     pub fn preview(&self, tasks: &mut [Task]) {
-        let allocations: Vec<_> = tasks
-            .iter()
-            .map(|task| self.workers(task, tasks.iter()))
-            .collect();
+        let allocations: Vec<_> = tasks.iter().map(|task| self.workers(task)).collect();
         let mut used = 0;
         let mut slots = 0;
         for (task, workers) in tasks.iter_mut().zip(allocations) {
@@ -193,17 +172,11 @@ pub(super) fn run(
                     (!preparing || task.prepare)
                         && (!task.cargo || !cargo_busy)
                         && task.requires.iter().all(|name| completed.contains(name))
-                        && budget.workers(
-                            task,
-                            pending.iter().chain(running.iter().map(|task| &task.task)),
-                        ) <= budget.jobs - used
+                        && budget.workers(task) <= budget.jobs - used
                 }) else {
                     break;
                 };
-                let workers = budget.workers(
-                    &pending[index],
-                    pending.iter().chain(running.iter().map(|task| &task.task)),
-                );
+                let workers = budget.workers(&pending[index]);
                 let mut task = pending.remove(index).unwrap();
                 task.workers = workers;
                 report.start(&task);

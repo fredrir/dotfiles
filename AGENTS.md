@@ -22,10 +22,9 @@
 ### Commands
 
   `-p, --pkg <TARGET>`             Select packages; repeat or comma-separate
-  `-l, --lang <LANGUAGE>`       Select languages; repeat or comma-separate [E.g python]
+  `-l, --lang <LANGUAGE>`       Select languages; repeat or comma-separate [E.g rust]
   `-n, --dry-run`                       Dry run
   `-v, --verbose`                       Verbose output
       `--changed[=<REF>`        Select affected packages and dependents; compare with HEAD or REF
-      `--python-workers <N>` Max Python workers [default: 4]
   `-j, --jobs <N>`                      Total worker budget; defaults to CPU count
       `--concurrency <N>`        Maximum simultaneous tasks [default: 2]

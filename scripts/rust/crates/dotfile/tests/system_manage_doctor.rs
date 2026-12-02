@@ -281,7 +281,7 @@ fn doctor_caches_package_inventory_and_reports_nothing_missing() {
 }
 
 #[test]
-fn doctor_reads_saved_benchmark_host_without_python() {
+fn doctor_reads_saved_benchmark_host() {
     let fixture = Fixture::new();
     fs::write(fixture.root.join("config/host"), "fixture-host\n").unwrap();
     hwtune::bench::store::Store::new(fixture.temporary.path().join("benchmarks"))

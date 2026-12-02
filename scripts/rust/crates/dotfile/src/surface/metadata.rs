@@ -1,11 +1,9 @@
 use std::collections::BTreeMap;
-use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
 
 use crate::context::Context;
 use clap::CommandFactory;
-use serde::Deserialize;
 
 pub use workstation::surface::{Command, Completion, Param};
 
@@ -72,81 +70,6 @@ fn customize(command: &mut Command) {
     for child in &mut command.children {
         customize(child);
     }
-}
-
-#[derive(Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DeclaredSurface {
-    pub version: u32,
-    pub commands: BTreeMap<String, Command>,
-}
-
-pub fn declared(context: &Context) -> Result<DeclaredSurface, String> {
-    let path = context.root_config.join("cli/command-surface.json");
-    let bytes = match fs::read(&path) {
-        Ok(bytes) => bytes,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(DeclaredSurface::default()),
-        Err(e) => return Err(format!("read {}: {e}", path.display())),
-    };
-    let surface: DeclaredSurface =
-        serde_json::from_slice(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
-    if surface.version != 2 {
-        return Err("unsupported command metadata version; expected 2".into());
-    }
-    fn identifier(value: &str) -> bool {
-        !value.is_empty()
-            && value
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || "_-".contains(c))
-    }
-    fn validate(command: &Command, expected: &[String]) -> Result<(), String> {
-        if command.path != expected || !command.path.iter().all(|part| identifier(part)) {
-            return Err(format!("invalid command path: {}", command.label()));
-        }
-        if !command.aliases.iter().all(|alias| identifier(alias))
-            || command
-                .delegate
-                .as_ref()
-                .is_some_and(|delegate| !identifier(delegate))
-        {
-            return Err(format!(
-                "invalid command alias or delegate: {}",
-                command.label()
-            ));
-        }
-        for parameter in &command.params {
-            if let Some(Completion::Call { source }) = &parameter.completion
-                && !identifier(source)
-            {
-                return Err(format!("invalid completion source: {source}"));
-            }
-            if let Some(Completion::Pair { groups, names }) = &parameter.completion
-                && (!identifier(groups) || !identifier(names))
-            {
-                return Err(format!(
-                    "invalid paired completion source: {}",
-                    parameter.name
-                ));
-            }
-        }
-        let mut children = std::collections::BTreeSet::new();
-        for child in &command.children {
-            if !children.insert(child.name()) {
-                return Err(format!("duplicate command: {}", child.label()));
-            }
-            let mut path = expected.to_vec();
-            path.push(child.name().into());
-            validate(child, &path)?;
-        }
-        Ok(())
-    }
-    for (name, command) in &surface.commands {
-        validate(command, std::slice::from_ref(name))?;
-        if name == "dotfile" {
-            return Err("declarative metadata cannot override dotfile".into());
-        }
-    }
-    Ok(surface)
 }
 
 fn resolver(context: &Context) -> workstation::native::Resolver {

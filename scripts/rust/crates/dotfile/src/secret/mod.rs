@@ -66,7 +66,6 @@ pub fn run(args: Args, context: &Context) -> Result<ExitCode, String> {
         } => {
             return scan::run(context, &paths, staged, &commits, !no_canaries, all, review);
         }
-        Command::Redact => canaries::stream(context)?,
         Command::Init => {
             crate::tooling::requirements::ensure(
                 context,

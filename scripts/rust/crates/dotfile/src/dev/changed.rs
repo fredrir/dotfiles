@@ -11,7 +11,6 @@ use super::catalog::Catalog;
 pub(super) fn select(root: &Path, catalog: &mut Catalog, reference: &str) -> Result<(), String> {
     let files = changed_files(root, reference)?;
     let mut names = BTreeSet::new();
-    let mut all_python = false;
     for file in files {
         if let Some(package) = catalog
             .rust
@@ -25,26 +24,10 @@ pub(super) fn select(root: &Path, catalog: &mut Catalog, reference: &str) -> Res
                 .is_some_and(|name| name == "rust-toolchain.toml")
         {
             names.extend(catalog.rust.iter().map(|package| package.name.clone()));
-            all_python = true;
-        } else if let Ok(relative) = file.strip_prefix("scripts/python/tests") {
-            let group = relative
-                .iter()
-                .next()
-                .and_then(|name| name.to_str())
-                .unwrap_or("");
-            if catalog.python.iter().any(|name| name == group) {
-                names.insert(group.to_owned());
-            } else {
-                all_python = true;
-            }
-        } else if file.starts_with("scripts/python") {
-            all_python = true;
         } else if file.starts_with("shared/zsh") {
             names.insert("zsh".to_string());
         } else if file.starts_with("shared/wezterm") {
             names.insert("wezterm".to_string());
-        } else if file.starts_with("shared/obsidian/plugins/agent-transcripts") {
-            names.extend(["agent-transcripts", "transcript"].map(String::from));
         } else {
             return Ok(());
         }
@@ -55,16 +38,6 @@ pub(super) fn select(root: &Path, catalog: &mut Catalog, reference: &str) -> Res
         .any(|package| names.contains(&package.name))
     {
         dependents(root, &mut names)?;
-        for (suite, dependencies) in super::suites::DEPENDENCIES {
-            if catalog.python.iter().any(|name| name == suite)
-                && dependencies.iter().any(|package| names.contains(*package))
-            {
-                names.insert((*suite).into());
-            }
-        }
-    }
-    if all_python {
-        names.extend(catalog.python.iter().cloned());
     }
     catalog.affected = Some(names);
     Ok(())

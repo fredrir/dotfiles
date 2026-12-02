@@ -34,20 +34,13 @@ pub fn pending(cli: &SyncCli) -> Result<Option<Refresh>, String> {
     let executable = std::env::current_exe().map_err(|error| error.to_string())?;
     let options = install::Options {
         rebuild: cli.rebuild,
-        ..if cli.native_only {
-            install::Options::native()
-        } else if cli.commands_only {
-            install::Options::commands()
-        } else {
-            install::Options::everything()
-        }
     };
     let requested = cli.installs_only() || cli.rebuild;
     if !requested && !is_installed(&context.home, &executable) {
         return Ok(None);
     }
     let upgrade = std::env::var_os("DOTFILE_REEXECED").is_none() && go_upgrades::due(&context);
-    if !requested && !upgrade && current(&context, &options)? {
+    if !requested && !upgrade && current(&context)? {
         return Ok(None);
     }
     Ok(Some(Refresh {
@@ -103,21 +96,18 @@ impl Refresh {
 
 pub(crate) fn native_current() -> Result<bool, String> {
     let context = Context::discover()?;
-    current(&context, &install::Options::native())
+    current(&context)
 }
 
-fn current(context: &Context, options: &install::Options) -> Result<bool, String> {
+fn current(context: &Context) -> Result<bool, String> {
     let toolchain = catalog::Toolchain::read(&context.root)?;
     let bin = install::binary_dir(context);
     let stamps = context.root_config.join("sync");
-    for language in &options.languages {
-        let Some(stage) = toolchain.stage(*language) else {
-            continue;
-        };
+    for stage in &toolchain.stages {
         if !stage.binaries.iter().all(|name| bin.join(name).is_file()) {
             return Ok(false);
         }
-        let saved = fs::read_to_string(stamps.join(language.key())).unwrap_or_default();
+        let saved = fs::read_to_string(stamps.join(stage.language.key())).unwrap_or_default();
         if saved.trim() != stage_digest(&stamps, stage)? {
             return Ok(false);
         }

@@ -3,7 +3,6 @@ mod changed;
 mod plan;
 mod report;
 mod runner;
-mod suites;
 
 use std::ffi::OsString;
 use std::process::ExitCode;
@@ -43,8 +42,6 @@ enum Action {
 enum Language {
     #[value(alias = "rs")]
     Rust,
-    #[value(alias = "py")]
-    Python,
     #[value(alias = "js")]
     Javascript,
     Lua,
@@ -61,7 +58,6 @@ impl Language {
     fn name(self) -> &'static str {
         match self {
             Self::Rust => "rust",
-            Self::Python => "python",
             Self::Javascript => "javascript",
             Self::Lua => "lua",
             Self::Shell => "shell",
@@ -101,8 +97,6 @@ struct Options {
     verbose: bool,
     #[arg(long, value_name = "REF", num_args = 0..=1, default_missing_value = "HEAD", require_equals = true, help = "Select affected packages and dependents; compare with HEAD or REF")]
     changed: Option<String>,
-    #[arg(long, default_value = "4", value_name = "N", value_parser = clap::value_parser!(u16).range(1..), help = "Maximum Python workers within the total budget")]
-    python_workers: u16,
     #[arg(short = 'j', long, value_name = "N", value_parser = clap::value_parser!(u16).range(1..), help = "Total worker budget; defaults to CPU count")]
     jobs: Option<u16>,
     #[arg(long, default_value = "2", value_name = "N", value_parser = clap::value_parser!(u16).range(1..), help = "Maximum simultaneous tasks")]
@@ -166,7 +160,6 @@ pub fn package_names() -> Result<std::collections::BTreeSet<String>, String> {
     let catalog = catalog::Catalog::read(&root, true)?;
     let mut names = std::collections::BTreeSet::new();
     names.extend(catalog.rust.iter().map(|package| package.name.clone()));
-    names.extend(catalog.python);
     names.extend(
         catalog
             .files

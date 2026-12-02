@@ -1,5 +1,3 @@
 allow {
-  scripts/python/tests/dotfile/test_secret_scan.py
-  shared/obsidian/plugins/** value
   shared/skills/durable-objects/references/workers.md value
 }

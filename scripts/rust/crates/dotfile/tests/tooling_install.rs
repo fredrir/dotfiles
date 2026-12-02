@@ -32,11 +32,6 @@ fn sandbox() -> TempDir {
             "[package]\nname = 'library'\n",
         ),
         ("scripts/rust/crates/library/src/lib.rs", ""),
-        (
-            "scripts/python/pyproject.toml",
-            "[project]\nname = 'tools'\n\n[project.scripts]\ntranscript = 'tools.cli:app'\n",
-        ),
-        ("scripts/python/uv.lock", ""),
         ("scripts/go/go.mod", "module dotfiles/tools\n"),
         ("scripts/go/cmd/copy-file-pretty/main.go", "package main\n"),
         (".bin/", ""),
@@ -90,15 +85,6 @@ fn stubs(root: &Path) -> PathBuf {
          while [ $# -gt 0 ]; do [ \"$1\" = -o ] && { out=$2; shift; }; shift; done\n\
          mkdir -p \"$out\"\nprintf 'go %s' \"$BUILD_TAG\" > \"$out/copy-file-pretty\"\n",
     );
-    executable(
-        &path.join("uv"),
-        "#!/bin/sh\nprintf 'uv %s\\n' \"$1\" >> \"$BUILD_LOG\"\n\
-         [ \"$1\" = export ] && exit 0\n\
-         [ \"$1\" = tool ] || exit 0\n\
-         mkdir -p \"$UV_TOOL_BIN_DIR\"\n\
-         printf 'python %s' \"$BUILD_TAG\" > \"$UV_TOOL_BIN_DIR/transcript\"\n\
-         chmod 0755 \"$UV_TOOL_BIN_DIR/transcript\"\n",
-    );
     path
 }
 
@@ -140,10 +126,6 @@ fn binaries_are_derived_from_the_manifests_that_build_them() {
         toolchain.stage(Language::Rust).unwrap().binaries,
         ["left", "right", "tool"],
         "explicit [[bin]] targets and an implicit src/main.rs, never a library"
-    );
-    assert_eq!(
-        toolchain.stage(Language::Python).unwrap().binaries,
-        ["transcript"]
     );
     assert_eq!(
         toolchain.stage(Language::Go).unwrap().binaries,
@@ -215,7 +197,7 @@ fn crates_that_opt_into_release_build_beside_the_commands_profile() {
     let mut context = context(root.path());
     with_build_env(&mut context, root.path(), "first");
 
-    ensure(&context, &install::Options::native()).unwrap();
+    ensure(&context, &install::Options::default()).unwrap();
 
     let cargo = log(root.path())
         .iter()
@@ -240,10 +222,10 @@ fn every_language_installs_its_binaries_and_stamps_them() {
     let mut context = context(root.path());
     with_build_env(&mut context, root.path(), "first");
 
-    let report = ensure(&context, &install::Options::everything()).unwrap();
+    let report = ensure(&context, &install::Options::default()).unwrap();
 
-    assert_eq!(report.installed.len(), 5);
-    for name in ["tool", "left", "right", "transcript", "copy-file-pretty"] {
+    assert_eq!(report.installed.len(), 4);
+    for name in ["tool", "left", "right", "copy-file-pretty"] {
         let installed = root.path().join(".bin").join(name);
         assert!(installed.is_file(), "{name} was not installed");
         assert_ne!(
@@ -252,7 +234,7 @@ fn every_language_installs_its_binaries_and_stamps_them() {
             "{name} was installed without its exec bit"
         );
     }
-    for language in ["rust", "python", "go"] {
+    for language in ["rust", "go"] {
         assert!(
             root.path().join("config/sync").join(language).is_file(),
             "{language} was not stamped"
@@ -265,10 +247,10 @@ fn an_unchanged_toolchain_is_not_rebuilt() {
     let root = sandbox();
     let mut context = context(root.path());
     with_build_env(&mut context, root.path(), "first");
-    ensure(&context, &install::Options::everything()).unwrap();
+    ensure(&context, &install::Options::default()).unwrap();
     fs::remove_file(root.path().join("build.log")).unwrap();
 
-    let report = ensure(&context, &install::Options::everything()).unwrap();
+    let report = ensure(&context, &install::Options::default()).unwrap();
 
     assert!(report.is_empty());
     assert!(log(root.path()).is_empty(), "no builder was invoked");
@@ -279,7 +261,7 @@ fn a_changed_source_rebuilds_only_its_own_language() {
     let root = sandbox();
     let mut context = context(root.path());
     with_build_env(&mut context, root.path(), "first");
-    ensure(&context, &install::Options::everything()).unwrap();
+    ensure(&context, &install::Options::default()).unwrap();
     fs::remove_file(root.path().join("build.log")).unwrap();
     fs::write(
         root.path().join("scripts/go/cmd/copy-file-pretty/main.go"),
@@ -288,7 +270,7 @@ fn a_changed_source_rebuilds_only_its_own_language() {
     .unwrap();
     with_build_env(&mut context, root.path(), "second");
 
-    let report = ensure(&context, &install::Options::everything()).unwrap();
+    let report = ensure(&context, &install::Options::default()).unwrap();
 
     assert_eq!(report.rebuilt, [Language::Go]);
     assert_eq!(log(root.path()), ["go"]);
@@ -304,26 +286,11 @@ fn a_changed_source_rebuilds_only_its_own_language() {
 }
 
 #[test]
-fn native_only_never_reaches_the_python_toolchain() {
-    let root = sandbox();
-    let mut context = context(root.path());
-    with_build_env(&mut context, root.path(), "first");
-
-    ensure(&context, &install::Options::native()).unwrap();
-
-    let mut builders = log(root.path());
-    builders.sort();
-    assert_eq!(builders, ["cargo", "go"], "languages build in parallel");
-    assert!(!root.path().join(".bin/transcript").exists());
-    assert!(!root.path().join("config/sync/python").exists());
-}
-
-#[test]
 fn a_failed_build_leaves_the_installed_tools_alone() {
     let root = sandbox();
     let mut context = context(root.path());
     with_build_env(&mut context, root.path(), "first");
-    ensure(&context, &install::Options::everything()).unwrap();
+    ensure(&context, &install::Options::default()).unwrap();
     fs::write(
         root.path().join("scripts/rust/crates/tool/src/main.rs"),
         "fn main() { /* changed */ }\n",
@@ -332,7 +299,7 @@ fn a_failed_build_leaves_the_installed_tools_alone() {
     context.process_env.insert("BUILD_FAILS".into(), "1".into());
     with_build_env(&mut context, root.path(), "second");
 
-    let error = ensure(&context, &install::Options::everything()).unwrap_err();
+    let error = ensure(&context, &install::Options::default()).unwrap_err();
 
     assert!(error.contains("cargo exploded"), "{error}");
     assert_eq!(
@@ -376,7 +343,7 @@ fn go_builds_against_a_patched_copy_of_a_patched_module() {
         "--- a/hello.go\n+++ b/hello.go\n@@ -1,3 +1,3 @@\n package lib\n \n-const Greeting = \"hi\"\n+const Greeting = \"hello\"\n",
     );
 
-    ensure(&context, &install::Options::native()).unwrap();
+    ensure(&context, &install::Options::default()).unwrap();
 
     assert!(
         log(root.path()).contains(&"const Greeting = \"hello\"".to_string()),
@@ -392,7 +359,7 @@ fn go_builds_against_a_patched_copy_of_a_patched_module() {
 
 fn installed_then_changed(context: &mut Context, root: &Path) -> String {
     with_build_env(context, root, "first");
-    ensure(context, &install::Options::native()).unwrap();
+    ensure(context, &install::Options::default()).unwrap();
     let go_stamp = fs::read_to_string(root.join("config/sync/go")).unwrap();
     fs::write(
         root.join("scripts/rust/crates/tool/src/main.rs"),
@@ -447,7 +414,7 @@ fn a_patch_that_no_longer_applies_keeps_the_installed_go_commands() {
     );
     let events = VecSink::default();
 
-    install::ensure(&context, &install::Options::native(), &events).unwrap();
+    install::ensure(&context, &install::Options::default(), &events).unwrap();
 
     assert!(
         warnings(&events)
@@ -467,7 +434,7 @@ fn an_offline_go_build_keeps_the_installed_go_commands() {
     context.process_env.insert("GO_OFFLINE".into(), "1".into());
     let events = VecSink::default();
 
-    install::ensure(&context, &install::Options::native(), &events).unwrap();
+    install::ensure(&context, &install::Options::default(), &events).unwrap();
 
     assert!(
         warnings(&events)
@@ -488,7 +455,7 @@ fn a_missing_go_toolchain_costs_only_the_go_commands() {
     with_build_env(&mut context, root.path(), "first");
     fs::remove_file(root.path().join("stubs/go")).unwrap();
 
-    let report = ensure(&context, &install::Options::everything()).unwrap();
+    let report = ensure(&context, &install::Options::default()).unwrap();
 
     assert!(!report.rebuilt.contains(&Language::Go));
     assert!(root.path().join(".bin/tool").is_file());
@@ -502,7 +469,7 @@ fn a_missing_cargo_is_fatal() {
     with_build_env(&mut context, root.path(), "first");
     fs::remove_file(root.path().join("stubs/cargo")).unwrap();
 
-    let error = ensure(&context, &install::Options::everything()).unwrap_err();
+    let error = ensure(&context, &install::Options::default()).unwrap_err();
 
     assert!(error.contains("cargo is required"), "{error}");
 }
@@ -515,10 +482,14 @@ fn retired_commands_are_removed_and_completions_written() {
     let retired = root.path().join(".bin/tardirs");
     let completion = root.path().join(".cache/zsh/tardirs-completion.zsh");
     let entry_point = root.path().join(".bin/power-menu");
+    let transcript = root.path().join(".bin/transcript");
+    let tools = root.path().join(".uv");
     fs::create_dir_all(completion.parent().unwrap()).unwrap();
+    fs::create_dir_all(tools.join("tools/tools")).unwrap();
     fs::write(&retired, "old").unwrap();
     fs::write(&completion, "old").unwrap();
     fs::write(&entry_point, "old").unwrap();
+    fs::write(&transcript, "old").unwrap();
 
     for name in ["jqfmt", "confmt", "luafmt", "mdfmt"] {
         fs::write(root.path().join(".bin").join(name), "old formatter").unwrap();
@@ -529,12 +500,14 @@ fn retired_commands_are_removed_and_completions_written() {
         .unwrap();
     }
 
-    let report = ensure(&context, &install::Options::everything()).unwrap();
+    let report = ensure(&context, &install::Options::default()).unwrap();
 
-    assert_eq!(report.pruned, 11);
+    assert_eq!(report.pruned, 13);
     assert!(!retired.exists());
     assert!(!completion.exists());
     assert!(!entry_point.exists());
+    assert!(!transcript.exists());
+    assert!(!tools.exists());
     for name in ["jqfmt", "confmt", "luafmt", "mdfmt"] {
         assert!(!root.path().join(".bin").join(name).exists());
         assert!(

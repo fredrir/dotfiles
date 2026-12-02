@@ -26,7 +26,6 @@ impl Package {
 
 pub(super) struct Catalog {
     pub rust: Vec<Package>,
-    pub python: Vec<String>,
     pub files: Vec<PathBuf>,
     pub affected: Option<std::collections::BTreeSet<String>>,
 }
@@ -71,22 +70,6 @@ impl Catalog {
                 })
             })
             .collect::<Result<Vec<_>, String>>()?;
-        let mut python = Vec::new();
-        for entry in
-            fs::read_dir(root.join("scripts/python/tests")).map_err(|error| error.to_string())?
-        {
-            let entry = entry.map_err(|error| error.to_string())?;
-            let name = entry.file_name().to_string_lossy().into_owned();
-            if entry
-                .file_type()
-                .map_err(|error| error.to_string())?
-                .is_dir()
-                && !name.starts_with(['.', '_'])
-            {
-                python.push(name);
-            }
-        }
-        python.sort();
         let files = if lint {
             tracked_files(root)?
         } else {
@@ -94,7 +77,6 @@ impl Catalog {
         };
         Ok(Self {
             rust,
-            python,
             files,
             affected: None,
         })
@@ -109,9 +91,6 @@ impl Catalog {
     pub fn selected_file(&self, file: &Path) -> bool {
         if self.affected.is_none() {
             return true;
-        }
-        if file.starts_with("scripts/python") {
-            return self.python.iter().any(|name| self.selected(name));
         }
         self.rust
             .iter()
@@ -131,16 +110,6 @@ impl Catalog {
     pub fn known(&self, root: &Path, target: &str, languages: &[Language]) -> bool {
         let accepts = |lang| languages.is_empty() || languages.contains(&lang);
         (accepts(Language::Rust) && self.rust.iter().any(|package| package.matches(target)))
-            || (accepts(Language::Python)
-                && self
-                    .python
-                    .iter()
-                    .any(|name| super::suites::matches(name, target, self)))
-            || (accepts(Language::Javascript)
-                && target == "agent-transcripts"
-                && root
-                    .join("shared/obsidian/plugins/agent-transcripts")
-                    .is_dir())
             || (accepts(Language::Lua)
                 && target == "wezterm"
                 && root.join("shared/wezterm").is_dir())
@@ -217,7 +186,6 @@ pub(super) fn language(path: &Path) -> Option<Language> {
     }
     Some(match path.extension()?.to_str()? {
         "rs" => Language::Rust,
-        "py" | "pyi" => Language::Python,
         "js" | "jsx" | "ts" | "tsx" | "mjs" | "cjs" => Language::Javascript,
         "lua" => Language::Lua,
         "sh" | "bash" | "zsh" => Language::Shell,
@@ -239,13 +207,7 @@ pub(super) fn is_zsh(path: &Path) -> bool {
 pub(super) fn package(path: &Path) -> &str {
     let mut components = path.iter().filter_map(|part| part.to_str());
     match components.next() {
-        Some("shared") => match components.next() {
-            Some("obsidian") if path.starts_with("shared/obsidian/plugins/agent-transcripts") => {
-                "agent-transcripts"
-            }
-            Some(name) => name,
-            None => "root",
-        },
+        Some("shared") => components.next().unwrap_or("root"),
         Some("macos") => components.next().unwrap_or("root"),
         Some("linux") => components.nth(1).unwrap_or("root"),
         Some("config") => "config",

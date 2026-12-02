@@ -4,14 +4,13 @@ use dotfile_cli::{
     context::Context,
     surface::{completions, metadata},
 };
-use serde_json::json;
 use std::fs;
 
 fn sandbox() -> (tempfile::TempDir, Context) {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("repo");
     let home = temp.path().join("home");
-    fs::create_dir_all(root.join("config/cli")).unwrap();
+    fs::create_dir_all(root.join("config")).unwrap();
     fs::create_dir_all(&home).unwrap();
     let context = Context::new(
         root.clone(),
@@ -24,25 +23,16 @@ fn sandbox() -> (tempfile::TempDir, Context) {
 }
 
 #[test]
-fn declarative_metadata_generates_scripts_without_python_sources() {
+fn completion_script_covers_dotfile_and_skips_unchanged_writes() {
     let (_temp, context) = sandbox();
     let destination = context.home.join("completions");
-    let surface = json!({"version":2,"commands":{"example":{"path":["example"],"help":"example","hidden":false,"params":[],"children":[{"path":["example","show"],"help":"show","hidden":false,"params":[{"kind":"argument","name":"target","opts":[],"metavar":"TARGET","help":"target","multiple":false,"required":false,"hidden":false,"completion":{"kind":"call","source":"items"}}],"children":[]}]}}});
-    let metadata_path = context.root.join("config/cli/command-surface.json");
-    fs::write(&metadata_path, serde_json::to_vec(&surface).unwrap()).unwrap();
-    completions::write_all(&context, &destination).unwrap();
+    assert_eq!(completions::write_all(&destination).unwrap(), 1);
     let script = destination.join("tools-completion.zsh");
     let generated = fs::read_to_string(&script).unwrap();
-    assert!(generated.contains("compdef _example example"));
-    assert!(generated.contains("example __complete items"));
     assert!(generated.contains("compdef _dotfile dotfile"));
-    assert!(!context.root.join("scripts/python").exists());
     let before = fs::metadata(&script).unwrap().modified().unwrap();
-    completions::write_all(&context, &destination).unwrap();
+    completions::write_all(&destination).unwrap();
     assert_eq!(fs::metadata(&script).unwrap().modified().unwrap(), before);
-    fs::write(metadata_path, r#"{"version":99,"commands":{}}"#).unwrap();
-    assert!(completions::write_all(&context, &destination).is_err());
-    assert_eq!(fs::read_to_string(script).unwrap(), generated);
 }
 
 #[test]

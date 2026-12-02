@@ -1,5 +1,4 @@
 use std::fs;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
@@ -341,38 +340,6 @@ fn scanner_rejects_oversized_encrypted_blob_without_reading_its_contents() {
     let output = repo.run(&["scan", "--staged", "--no-canaries"]);
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("not-encrypted"));
-}
-
-#[test]
-fn redaction_protocol_streams_without_exporting_private_values() {
-    let repo = Repository::new();
-    let secret = "violet-private-fixture-value";
-    fs::write(
-        repo.root.join("config/canaries"),
-        format!("fixture={secret}\n"),
-    )
-    .unwrap();
-    let mut child = repo
-        .command()
-        .arg("__redact")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    let text = format!("this includes {secret}");
-    let mut input = child.stdin.take().unwrap();
-    serde_json::to_writer(&mut input, &text).unwrap();
-    writeln!(input).unwrap();
-    serde_json::to_writer(&mut input, "second input").unwrap();
-    writeln!(input).unwrap();
-    drop(input);
-    let output = child.wait_with_output().unwrap();
-    assert!(output.status.success());
-    let stdout = String::from_utf8(output.stdout).unwrap();
-    assert!(!stdout.contains(secret));
-    assert!(stdout.contains("[redacted:private]"));
-    assert_eq!(stdout.lines().count(), 2);
 }
 
 #[test]

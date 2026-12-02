@@ -1,9 +1,0 @@
-[Unit]
-Description=Hourly fallback sync of AI agent sessions
-
-[Timer]
-OnBootSec=5min
-OnUnitActiveSec=1h
-
-[Install]
-WantedBy=timers.target

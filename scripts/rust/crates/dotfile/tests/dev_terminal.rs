@@ -85,7 +85,6 @@ fn task_output_is_visible_before_the_task_can_finish_and_is_not_replayed() {
             "scripts/rust/crates/demo/Cargo.toml",
             "[package]\nname = 'demo'\n",
         ),
-        ("scripts/python/tests/", ""),
         ("bin/", ""),
     ]);
     executable(
@@ -131,7 +130,6 @@ fn compact_progress_uses_the_theme_and_preserves_terminal_modes() {
             "scripts/rust/crates/demo/Cargo.toml",
             "[package]\nname = 'demo'\n",
         ),
-        ("scripts/python/tests/", ""),
         ("bin/", ""),
     ]);
     executable(

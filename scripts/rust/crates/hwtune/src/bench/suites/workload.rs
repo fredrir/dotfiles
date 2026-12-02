@@ -55,15 +55,6 @@ pub fn candidates(root: &Path) -> Vec<(String, Vec<String>)> {
             "200".into(),
         ],
     );
-    push(
-        "workload.tar_repo",
-        "tar",
-        vec![
-            "-cf".into(),
-            "/dev/null".into(),
-            "scripts/python/src".into(),
-        ],
-    );
     found
 }
 pub fn timings(path: &Path, command: &[String], directory: &Path) -> Result<Vec<f64>, String> {

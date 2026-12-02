@@ -4,7 +4,6 @@ typeset -ga PYTHON_VENV_AUTO_ROOTS=(
   "$HOME/projects"
   "$HOME/sndbx"
   "$HOME/llunde/pyparser"
-  "$DOTFILES/scripts/python"
 )
 
 _find_python_project_venv() {

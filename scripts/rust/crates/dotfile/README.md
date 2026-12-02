@@ -40,11 +40,8 @@
 | Secret stamps | `config/sync/secrets`: ciphertext SHA-256 + destination metadata; match skips `sops -d` |
 | Bootstrap | `setup.sh` builds `dotfile`; `dotfile sync` installs everything else |
 | Interrupted mutations | Recovered under the next mutation lock; ambiguous or edited paths are preserved |
-| Python tools | Standalone Hyprland/transcript; declarative command metadata in `config/command-surface.json` |
-| Rust runtime | No Python imports, launchers, or exporters |
 | Documentation writes | Render/validate all outputs, then durable transaction; unchanged files retain timestamps |
 | Documentation defaults | CLI, keybinds, packages; README and benchmarks require `--only` |
-| Transcript redaction | Native JSON-lines helper; plaintext values stay inside dotfile |
 | Sysinfo colors | Native versioned palette JSON |
 | Commit/push review | `i` inspect, `a` accept exact contents, `q` / Enter abort |
 | Accepted findings | Local `.git/dotfile/scan-approvals.json`; path, SHA-256, pattern labels only |
@@ -53,7 +50,6 @@
 ```sh
 cargo build --profile commands --locked --manifest-path scripts/rust/Cargo.toml -p dotfile-cli
 dotfile dev check -l rust -p dotfile-cli
-dotfile dev test -l python -p dotfile,hyprland,transcript
 ```
 
 | Contract | Coverage |
@@ -65,13 +61,12 @@ dotfile dev test -l python -p dotfile,hyprland,transcript
 | Interactive review, exact staged contents, approvals, commit/push hooks | `tests/secret_scan_review.rs` |
 | System ownership/modes, add/remove, doctor | `tests/system_manage_doctor.rs` |
 | Preserved daemon-owned lines | `tests/unit/system/preserve_tests.rs`, `tests/system_install_process.rs` |
-| Native/declarative metadata, permissions, locks | `tests/surface_native.rs` |
-| Documentation checks, JSON/diff, atomicity, no-Python operation | `tests/docs_cli.rs` |
+| Native metadata, permissions, locks | `tests/surface_native.rs` |
+| Documentation checks, JSON/diff, atomicity | `tests/docs_cli.rs` |
 | Keybind parsers, platform deduplication, source links | `tests/docs_keybinds.rs` |
 | JSONC spans, merge decisions, ignore patterns | `tests/unit/sync/merge_tests.rs`, `tests/native_sync_core.rs` |
 | Comment-preserving JSONC edits and adoption | `tests/unit/sync/adoption_tests.rs` |
 | Sync UI and remote protocol | `tests/native_sync_core.rs`, `tests/sync_push.rs`, `tests/sync_*` |
-| Python adapters, hooks, bootstrap | `scripts/python/tests/` |
 
 ```sh
 dotfile docs
@@ -104,7 +99,6 @@ installed by `src/tooling/` as sync's first phase.
 | Language | Built from | Binaries derived from | Driver |
 | --- | --- | --- | --- |
 | Rust | `scripts/rust` | workspace `[[bin]]` targets, else `src/main.rs` | `cargo` |
-| Python | `scripts/python` | `[project.scripts]` | `uv` |
 | Go | `scripts/go` | `cmd/<name>` | `go` |
 
 | Behaviour | Value |
@@ -117,7 +111,7 @@ installed by `src/tooling/` as sync's first phase.
 | Rust profiles | one Cargo invocation each, in parallel |
 | Install | one `fs::transaction`; binaries and stamps commit together |
 | Unchanged binary | left in place, keeps its mtime |
-| Missing `cargo` or `uv` | fatal |
+| Missing `cargo` | fatal |
 | Missing `go` | warns, skips the Go commands |
 
 | Invocation | Effect |
@@ -125,7 +119,6 @@ installed by `src/tooling/` as sync's first phase.
 | `./setup.sh` | build `dotfile`, then `dotfile sync` |
 | `dotfile sync` | install stale commands, then reconcile |
 | `dotfile sync --commands-only` | install commands, stop |
-| `dotfile sync --native-only` | compiled commands only, no Python, stop |
 | `dotfile sync --rebuild` | rebuild regardless of stamps |
 | `dotfile sync --macos` | profile spelled as a flag; same as `dotfile sync macos` |
 

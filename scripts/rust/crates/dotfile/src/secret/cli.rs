@@ -73,8 +73,6 @@ pub enum Command {
         #[arg(short = 'n', long)]
         dry_run: bool,
     },
-    #[command(name = "__redact", hide = true)]
-    Redact,
     #[command(name = "key-command", hide = true)]
     KeyCommand,
 }
@@ -114,7 +112,6 @@ impl Command {
                 | Self::Doctor { .. }
                 | Self::Status
                 | Self::Vars { .. }
-                | Self::Redact
                 | Self::Apply { dry_run: true, .. }
                 | Self::Clean { dry_run: true }
         )

@@ -2,8 +2,6 @@
   "rust-analyzer.linkedProjects": [
     "scripts/rust/Cargo.toml"
   ],
-  "ruff.configuration": "${workspaceFolder}/scripts/python/pyproject.toml",
-  "ruff.configurationPreference": "filesystemFirst",
   "Lua.runtime.version": "LuaJIT",
   "Lua.runtime.path": [
     "?.lua",
@@ -29,8 +27,6 @@
   "Lua.workspace.checkThirdParty": false,
   "Lua.workspace.ignoreDir": [
     ".git",
-    ".uv",
-    "scripts/python/.venv",
     "scripts/rust/target"
   ],
   "Lua.diagnostics.unusedLocalExclude": [

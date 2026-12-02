@@ -62,13 +62,11 @@
 | `--to <HOST>`             | Selects the peer and implies `--push`.                                                              |
 | `-v`, `--verbose`         | Shows detailed sync actions or live development commands, output, and timings.                      |
 | `--commands-only`         | Installs the workstation commands and stops.                                                        |
-| `--native-only`           | Installs the compiled commands only and stops.                                                      |
 | `--rebuild`               | Rebuilds every command even when its sources are unchanged.                                         |
 | `--docs`                  | Regenerate documentation in docs/ (normally handled by pre-commit)                                  |
 | `-p`, `--pkg <TARGET>`    | Selects development targets or names an added config, secret, or system package.                    |
 | `-l`, `--lang <LANGUAGE>` | Selects languages; repeat or comma-separate.                                                        |
 | `--changed <REF>`         | Selects affected packages and dependents from working changes or --changed=REF.                     |
-| `--python-workers <N>`    | Caps Python workers within the total worker budget; defaults to four.                               |
 | `-j`, `--jobs <N>`        | Limits the total worker budget; defaults to CPU count.                                              |
 | `--concurrency <N>`       | Limits simultaneous development tasks; defaults to two.                                             |
 | `--only <ONLY>`           | Selects documentation outputs; repeat or comma-separate.                                            |

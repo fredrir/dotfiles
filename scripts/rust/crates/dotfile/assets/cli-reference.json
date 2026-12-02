@@ -167,14 +167,6 @@
       "source": "scripts/rust/crates/sysinfo/"
     },
     {
-      "name": "transcript",
-      "title": "transcript",
-      "programs": [
-        "transcript"
-      ],
-      "source": "scripts/python/src/tools/transcript/"
-    },
-    {
       "name": "zcomp",
       "title": "zcomp",
       "programs": [
@@ -287,14 +279,6 @@
     "rm-emptydirs": "Deletes empty directories below the given targets.",
     "size": "Reports sizes and line counts for files and directories.",
     "sysinfo": "Summarizes the current machine's environment and hardware.",
-    "transcript": "Archives AI agent sessions as Obsidian notes.",
-    "transcript capture": "Wraps clipboard text as a transcript note in the vault.",
-    "transcript import": "Imports a Claude Code or Codex session as a transcript note.",
-    "transcript list": "Lists recent Claude Code and Codex sessions.",
-    "transcript add": "Tracks a project for transcript sync.",
-    "transcript rm": "Stops tracking a project while preserving its existing notes.",
-    "transcript migrate": "Moves existing transcript groups to their configured destinations.",
-    "transcript sync": "Syncs allowlisted Claude Code and Codex sessions into the vault.",
     "dotfile docs": "Generates and checks CLI reference, keybindings, package documentation, and README previews.",
     "hwtune": "Benchmarks hardware, applies tuning, and checks stability.",
     "hwtune bios": "Imports, compares, and verifies BIOS setting exports.",
@@ -348,7 +332,6 @@
       "--lang": "Selects languages; repeat or comma-separate.",
       "--jobs": "Limits the total worker budget; defaults to CPU count.",
       "--concurrency": "Limits simultaneous development tasks; defaults to two.",
-      "--python-workers": "Caps Python workers within the total worker budget; defaults to four.",
       "--changed": "Selects affected packages and dependents from working changes or --changed=REF.",
       "--shared": "Places an added file in the shared package group.",
       "--linux": "Places an added file in the `linux/common` package group.",
@@ -365,7 +348,6 @@
       "--resolve": "Chooses `skip`, `repo`, or `live` for locally edited merged configs.",
       "--push": "Pushes commits, then rebases and syncs the peer, keeping its uncommitted changes.",
       "--commands-only": "Installs the workstation commands and stops.",
-      "--native-only": "Installs the compiled commands only and stops.",
       "--rebuild": "Rebuilds every command even when its sources are unchanged.",
       "--to": "Selects the peer and implies `--push`.",
       "--verbose": "Shows detailed sync actions or live development commands, output, and timings.",
@@ -525,19 +507,6 @@
       "--number": "Sets how many processes to show; defaults to 5.",
       "--target": "Shows the processes of another host over SSH.",
       "--split": "Shows one row per process instead of one per app."
-    },
-    "transcript": {
-      "--provider": "Overrides clipboard provider detection for `capture`.",
-      "--raw": "Skips secret redaction during capture, import, or sync.",
-      "--quiet": "Prints nothing after a successful capture or sync.",
-      "--fallback": "Selects a snapshot file when the clipboard is empty.",
-      "--latest": "Imports the newest available session.",
-      "--limit": "Sets how many sessions appear in the import picker or session list.",
-      "--tools": "Includes tool calls in imported or synchronized notes.",
-      "--name": "Sets the tracked project name instead of deriving it from the directory.",
-      "--group": "Assigns a tracked project to a transcript group.",
-      "--verbose": "Lists every file in the migration preview.",
-      "--dry-run": "Reports sync changes without writing them."
     },
     "hwtune": {
       "--host": "Selects the host for tuning context and benchmark storage.",

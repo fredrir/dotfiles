@@ -30,8 +30,7 @@ const STANDARD: &[&str] = &["--help", "--completions", "--version"];
 
 pub(super) fn outputs(context: &Context) -> Result<(Vec<Output>, Vec<String>), String> {
     let catalog: Catalog = serde_json::from_str(CATALOG).map_err(|e| e.to_string())?;
-    let mut trees = metadata::declared(context)?.commands;
-    trees.extend(metadata::external_many(
+    let mut trees = metadata::external_many(
         context,
         &catalog
             .native
@@ -39,7 +38,7 @@ pub(super) fn outputs(context: &Context) -> Result<(Vec<Output>, Vec<String>), S
             .filter(|name| name.as_str() != "dotfile")
             .cloned()
             .collect::<Vec<_>>(),
-    )?);
+    )?;
     trees.insert("dotfile".into(), metadata::native());
     let mut outputs = Vec::new();
     let mut missing = BTreeSet::new();

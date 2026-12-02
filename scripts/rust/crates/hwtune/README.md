@@ -30,7 +30,7 @@ hwtune curve bench
 hwtune gpu sweep --caps 250,275,300,325,350
 hwtune stress mem --tool y-cruncher --minutes 30
 dotfile docs --only benchmarks
-dotfile dev check --pkg hwtune --lang rust,python
+dotfile dev check --pkg hwtune --lang rust
 ```
 
 ## Layout and APIs

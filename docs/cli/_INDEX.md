@@ -23,6 +23,5 @@
 | rm-emptydirs | [rm-emptydirs.md](./rm-emptydirs.md) | [scripts/rust/crates/utility/rm-emptydirs/]  |
 | size         | [size.md](./size.md)                 | [scripts/rust/crates/utility/size/]          |
 | sysinfo      | [sysinfo.md](./sysinfo.md)           | [scripts/rust/crates/sysinfo/]               |
-| transcript   | [transcript.md](./transcript.md)     | [scripts/python/src/tools/transcript/]       |
 | zcomp        | [zcomp.md](./zcomp.md)               | [scripts/rust/crates/zsh/completions/]       |
 <!-- cli:index:end -->

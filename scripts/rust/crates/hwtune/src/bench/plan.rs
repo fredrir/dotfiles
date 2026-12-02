@@ -156,7 +156,6 @@ pub fn build(tier: &str, families: &[String], workdir: &Path) -> Plan {
         ("workload.nvim_startup", "nvim"),
         ("workload.git_status", "git"),
         ("workload.git_log", "git"),
-        ("workload.tar_repo", "tar"),
     ] {
         add(
             name,

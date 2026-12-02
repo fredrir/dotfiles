@@ -9,7 +9,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-crossbeam-channel.workspace = true
+crossbeam-channel.workspace  = true
 dot-code-workspace.workspace = true
 globset                      = "0.4.22"
 jsonc-parser                 = { workspace = true, features = ["serde"] }

@@ -32,12 +32,6 @@ impl Sandbox {
                 "scripts/rust/crates/dotfile/Cargo.toml",
                 "[package]\nname = 'dotfile-cli'\n",
             ),
-            ("scripts/python/tests/theme/test_theme.py", ""),
-            ("scripts/python/src/tools/theme/__init__.py", ""),
-            (
-                "shared/obsidian/plugins/agent-transcripts/plugin.test.js",
-                "",
-            ),
             ("setup.sh", "#!/bin/sh\n"),
             ("bin/", ""),
         ]);
@@ -103,17 +97,12 @@ impl Sandbox {
 }
 
 #[test]
-fn default_test_covers_every_language_without_python_routing() {
+fn default_test_covers_every_test_runner() {
     let sandbox = Sandbox::new();
     let ran = sandbox.preview(&["test"]);
     assert!(ran.success(), "{}", ran.stderr);
-    assert_eq!(ran.stdout.lines().count(), 4);
-    for expected in [
-        "rust build:",
-        "rust test:",
-        "python test:",
-        "javascript test:",
-    ] {
+    assert_eq!(ran.stdout.lines().count(), 2);
+    for expected in ["rust build:", "rust test:"] {
         assert!(ran.stdout.contains(expected), "{}", ran.stdout);
     }
     assert!(!sandbox.root.path().join("log").exists());
@@ -141,16 +130,17 @@ fn package_names_aliases_and_nested_crates_resolve_once() {
 #[test]
 fn language_and_package_filters_apply_to_both_check_phases() {
     let sandbox = Sandbox::new();
-    let ran = sandbox.preview(&["check", "--lang", "python", "--pkg", "theme"]);
+    let ran = sandbox.preview(&["check", "--lang", "rust", "--pkg", "gget"]);
     assert!(ran.success(), "{}", ran.stderr);
-    assert_eq!(ran.stdout.lines().count(), 2);
+    assert_eq!(ran.stdout.lines().count(), 3);
     assert!(
         ran.stdout
-            .contains("'ruff' 'check' 'tests/theme' 'src/tools/theme'")
+            .contains("'clippy' '--locked' '--package' 'gget' '--all-targets'")
     );
-    assert!(ran.stdout.contains("'pytest' 'tests/theme'"));
-    assert!(!ran.stdout.contains("cargo"));
-    let invalid = sandbox.preview(&["test", "--lang", "python", "--pkg", "ui-file-explorer"]);
+    assert!(ran.stdout.contains("'nextest' 'run'"));
+    assert!(!ran.stdout.contains("'ui-file-explorer'"));
+    assert!(!ran.stdout.contains("taplo"));
+    let invalid = sandbox.preview(&["test", "--lang", "shell", "--pkg", "ui-file-explorer"]);
     assert!(!invalid.success());
     assert!(invalid.stderr.contains("unknown package"));
 }
@@ -212,7 +202,7 @@ fn forwarding_preserves_arguments_without_shell_evaluation() {
             .contains("name with spaces;$(touch bad)\n--\n--nocapture\nthreads=3")
     );
     assert!(!sandbox.root.path().join("scripts/rust/bad").exists());
-    let ambiguous = sandbox.bin().args(["test", "--", "--nocapture"]).run();
+    let ambiguous = sandbox.bin().args(["lint", "--", "--fix"]).run();
     assert!(!ambiguous.success());
     assert!(ambiguous.stderr.contains("one runner"));
 }
@@ -246,50 +236,40 @@ fn check_serializes_cargo_and_continues_after_lint_failure() {
 #[test]
 fn every_action_supports_verbose_commands_and_output() {
     let sandbox = Sandbox::new();
-    sandbox.tool("node", "printf 'node output\\n'");
-    sandbox.tool("biome", "printf 'biome output\\n'");
+    sandbox.tool("cargo", "printf 'cargo %s\\n' \"$1\"");
     for action in ["test", "lint", "check"] {
         for flag in ["-v", "--verbose"] {
             let ran = sandbox
                 .bin()
-                .args([action, flag, "--lang", "javascript"])
+                .args([action, flag, "--lang", "rust", "--pkg", "gget"])
                 .run();
             assert!(ran.success(), "{}", ran.stderr);
             assert!(ran.stderr.contains("RAYON_NUM_THREADS="));
             if action != "lint" {
-                assert_eq!(ran.stdout.matches("node output").count(), 1);
-                assert!(ran.stderr.contains("javascript test"));
+                assert_eq!(ran.stdout.matches("cargo nextest").count(), 1);
+                assert!(ran.stderr.contains("rust test"));
             }
             if action != "test" {
-                assert!(ran.stdout.contains("biome output"));
+                assert!(ran.stdout.contains("cargo clippy"));
             }
         }
     }
 }
 
 #[test]
-fn preparation_uses_the_full_budget_then_python_and_rust_overlap_with_bounded_workers() {
-    for (jobs, python, rust, processes) in [("6", "2", "4", "2"), ("2", "4", "1", "0")] {
+fn preparation_and_rust_tests_use_the_full_budget() {
+    for jobs in ["6", "2"] {
         let sandbox = Sandbox::new();
-        sandbox.tool("cargo", "if [ \"$2\" = list ]; then printf '%s' \"$CARGO_BUILD_JOBS\" > \"$DOTFILE_ROOT/build-workers\"; exit 0; fi\n[ \"$RAYON_NUM_THREADS\" = 1 ] || exit 81\nprevious=''; for arg do if [ \"$previous\" = --test-threads ]; then printf '%s' \"$arg\" > \"$DOTFILE_ROOT/rust-workers\"; fi; previous=$arg; done\ntouch \"$DOTFILE_ROOT/rust-ready\"\ni=0; while [ ! -f \"$DOTFILE_ROOT/python-ready\" ] && [ \"$i\" -lt 200 ]; do sleep 0.01; i=$((i + 1)); done\n[ -f \"$DOTFILE_ROOT/python-ready\" ]");
-        sandbox.tool("uv", "[ -f \"$DOTFILE_ROOT/build-workers\" ] || exit 82\n[ \"$RAYON_NUM_THREADS\" = 1 ] || exit 83\nprevious=''; for arg do if [ \"$previous\" = --numprocesses ]; then printf '%s' \"$arg\" > \"$DOTFILE_ROOT/python-workers\"; fi; previous=$arg; done\ntouch \"$DOTFILE_ROOT/python-ready\"\ni=0; while [ ! -f \"$DOTFILE_ROOT/rust-ready\" ] && [ \"$i\" -lt 200 ]; do sleep 0.01; i=$((i + 1)); done\n[ -f \"$DOTFILE_ROOT/rust-ready\" ]");
+        sandbox.tool("cargo", "if [ \"$2\" = list ]; then printf '%s' \"$CARGO_BUILD_JOBS\" > \"$DOTFILE_ROOT/build-workers\"; exit 0; fi\n[ \"$RAYON_NUM_THREADS\" = 1 ] || exit 81\nprevious=''; for arg do if [ \"$previous\" = --test-threads ]; then printf '%s' \"$arg\" > \"$DOTFILE_ROOT/rust-workers\"; fi; previous=$arg; done");
         let ran = sandbox
             .bin()
-            .args([
-                "test",
-                "--lang",
-                "rust,python",
-                "--jobs",
-                jobs,
-                "--python-workers",
-                python,
-            ])
+            .args(["test", "--lang", "rust", "--jobs", jobs])
             .run();
         assert!(ran.success(), "{}", ran.stderr);
-        for (name, expected) in [("build", jobs), ("python", processes), ("rust", rust)] {
+        for name in ["build", "rust"] {
             assert_eq!(
                 fs::read_to_string(sandbox.root.path().join(format!("{name}-workers"))).unwrap(),
-                expected
+                jobs
             );
         }
     }
@@ -330,7 +310,6 @@ fn real_nextest_accepts_prebuilt_metadata_and_doctests_keep_the_package_selectio
     }
     let root = tree_pairs(&[
         ("config/targets.dotfile", ""),
-        ("scripts/python/tests/", ""),
         (
             "scripts/rust/Cargo.toml",
             "[workspace]\nmembers = ['crates/demo']\nresolver = '2'\n",
@@ -362,9 +341,14 @@ fn real_nextest_accepts_prebuilt_metadata_and_doctests_keep_the_package_selectio
 #[test]
 fn failed_build_skips_dependents_and_keeps_independent_suites_running() {
     let sandbox = Sandbox::new();
-    sandbox.tool("cargo", "printf 'build failed\\n' >&2; exit 7");
-    sandbox.tool("uv", "exit 0");
-    let ran = sandbox.bin().args(["test", "--lang", "rust,python"]).run();
+    sandbox.tool(
+        "cargo",
+        "[ \"$2\" != list ] || { printf 'build failed\\n' >&2; exit 7; }",
+    );
+    let ran = sandbox
+        .bin()
+        .args(["check", "--lang", "rust", "--pkg", "gget"])
+        .run();
     assert_eq!(ran.code(), Some(7));
     assert!(
         ran.stderr.contains("1 passed, 1 failed, 1 skipped"),
@@ -372,110 +356,6 @@ fn failed_build_skips_dependents_and_keeps_independent_suites_running() {
         ran.stderr
     );
     assert!(ran.stderr.contains("rust build: exit 7"));
-}
-
-#[test]
-fn python_receives_fresh_build_artifacts_before_running() {
-    let sandbox = Sandbox::new();
-    fs::create_dir_all(sandbox.root.path().join("scripts/python/tests/hyprland")).unwrap();
-    sandbox.tool(
-        "cargo",
-        "[ \"$1\" = build ] || exit 9\nprintf 'prepared binary manifest\\n'",
-    );
-    sandbox.tool("uv", "[ -f \"$DOTFILE_DEV_BUILD_MANIFEST\" ] || exit 8\n[ \"$(cat \"$DOTFILE_DEV_BUILD_MANIFEST\")\" = 'prepared binary manifest' ]");
-    let ran = sandbox
-        .bin()
-        .args(["test", "--lang", "python", "--pkg", "hyprland"])
-        .run();
-    assert!(ran.success(), "{}", ran.stderr);
-    assert!(ran.stderr.contains("2 passed"));
-}
-
-#[test]
-fn rust_package_selection_includes_owned_python_suites_and_one_build() {
-    let sandbox = Sandbox::new();
-    for suite in ["dotfile", "hyprland", "transcript", "hwtune"] {
-        fs::create_dir_all(sandbox.root.path().join("scripts/python/tests").join(suite)).unwrap();
-    }
-    let selected = sandbox.preview(&["test", "--pkg", "dotfile-cli", "--lang", "python"]);
-    assert!(selected.success(), "{}", selected.stderr);
-    for suite in ["dotfile", "hyprland", "transcript"] {
-        assert!(
-            selected.stdout.contains(&format!("'tests/{suite}'")),
-            "{}",
-            selected.stdout
-        );
-    }
-    assert!(!selected.stdout.contains("'tests/hwtune'"));
-    assert!(!selected.stdout.contains("'tests/theme'"));
-    assert_eq!(selected.stdout.matches("python build:").count(), 1);
-    assert_eq!(
-        selected.stdout.matches("'--package' 'dotfile-cli'").count(),
-        1
-    );
-}
-
-#[test]
-fn hwtune_terminal_suite_prepares_its_native_binaries() {
-    let sandbox = Sandbox::new();
-    fs::create_dir_all(sandbox.root.path().join("scripts/python/tests/hwtune")).unwrap();
-    fs::write(
-        sandbox.root.path().join("scripts/rust/Cargo.toml"),
-        "[workspace]\nmembers = ['crates/hwtune', 'crates/bench-workloads']\n",
-    )
-    .unwrap();
-    for package in ["hwtune", "bench-workloads"] {
-        let directory = sandbox
-            .root
-            .path()
-            .join("scripts/rust/crates")
-            .join(package);
-        fs::create_dir_all(&directory).unwrap();
-        fs::write(
-            directory.join("Cargo.toml"),
-            format!("[package]\nname = '{package}'\n"),
-        )
-        .unwrap();
-    }
-    let selected = sandbox.preview(&["test", "--pkg", "hwtune", "--lang", "python"]);
-    assert!(selected.success(), "{}", selected.stderr);
-    assert!(selected.stdout.contains("'tests/hwtune'"));
-    assert!(selected.stdout.contains("'--package' 'hwtune'"));
-    assert!(selected.stdout.contains("'--package' 'bench-workloads'"));
-    assert!(!selected.stdout.contains("'workstation-sysinfo'"));
-    assert_eq!(selected.stdout.matches("python build:").count(), 1);
-}
-
-#[test]
-fn changed_rust_dependencies_select_the_same_python_suites() {
-    let sandbox = Sandbox::new();
-    for suite in ["dotfile", "transcript"] {
-        fs::create_dir_all(sandbox.root.path().join("scripts/python/tests").join(suite)).unwrap();
-    }
-    sandbox.tool(
-        "cargo",
-        "printf '%s' '{\"packages\":[{\"name\":\"dotfile-cli\",\"dependencies\":[]}]}'",
-    );
-    sandbox.commit();
-    fs::write(
-        sandbox
-            .root
-            .path()
-            .join("scripts/rust/crates/dotfile/new.rs"),
-        "fixture",
-    )
-    .unwrap();
-    let selected = sandbox.preview(&["test", "--changed", "--lang", "python"]);
-    assert!(selected.success(), "{}", selected.stderr);
-    for suite in ["dotfile", "transcript"] {
-        assert!(
-            selected.stdout.contains(&format!("'tests/{suite}'")),
-            "{}",
-            selected.stdout
-        );
-    }
-    assert!(!selected.stdout.contains("'tests/theme'"));
-    assert_eq!(selected.stdout.matches("python build:").count(), 1);
 }
 
 #[test]
@@ -506,53 +386,36 @@ fn changed_selection_follows_transitive_dependents_and_intersects_explicit_packa
     assert!(!focused.stdout.contains("'--package' 'ui-file-explorer'"));
 }
 
-#[test]
-fn changed_python_helpers_lint_the_shared_files_and_manifest() {
-    let sandbox = Sandbox::new();
-    let python = sandbox.root.path().join("scripts/python");
-    fs::write(python.join("pyproject.toml"), "[project]\nname = 'demo'\n").unwrap();
-    fs::write(python.join("tests/conftest.py"), "").unwrap();
-    sandbox.commit();
-    fs::write(python.join("tests/conftest.py"), "changed").unwrap();
-    let ran = sandbox.preview(&["lint", "--changed", "--lang", "python,toml"]);
-    assert!(ran.success(), "{}", ran.stderr);
-    assert!(ran.stdout.contains("'ruff' 'check' '.'"), "{}", ran.stdout);
-    assert!(
-        ran.stdout.contains("'scripts/python/pyproject.toml'"),
-        "{}",
-        ran.stdout
-    );
-    assert!(!ran.stdout.contains("rust lint"));
-}
+const METADATA: &str = "printf '%s' '{\"packages\":[{\"name\":\"ui-file-explorer\",\"dependencies\":[]},{\"name\":\"gget\",\"dependencies\":[]},{\"name\":\"dotfile-cli\",\"dependencies\":[]}]}'";
 
 #[test]
 fn changed_selection_handles_clean_trees_deletions_untracked_files_and_invalid_refs() {
     let sandbox = Sandbox::new();
+    sandbox.tool("cargo", METADATA);
+    let source = sandbox
+        .root
+        .path()
+        .join("scripts/rust/crates/git/gget/main.rs");
+    fs::write(&source, "").unwrap();
     sandbox.commit();
     let clean = sandbox.preview(&["test", "--changed"]);
     assert!(clean.success(), "{}", clean.stderr);
     assert!(clean.stdout.is_empty());
-    fs::remove_file(
-        sandbox
-            .root
-            .path()
-            .join("scripts/python/tests/theme/test_theme.py"),
-    )
-    .unwrap();
+    fs::remove_file(&source).unwrap();
     let deleted = sandbox.preview(&["test", "--changed"]);
     assert!(deleted.success(), "{}", deleted.stderr);
-    assert!(deleted.stdout.contains("'tests/theme'"));
-    assert!(!deleted.stdout.contains("rust test"));
+    assert!(deleted.stdout.contains("'--package' 'gget'"));
+    assert!(!deleted.stdout.contains("'--package' 'ui-file-explorer'"));
     fs::write(
         sandbox
             .root
             .path()
-            .join("shared/obsidian/plugins/agent-transcripts/new.test.js"),
+            .join("scripts/rust/crates/ui/file-explorer/new.rs"),
         "",
     )
     .unwrap();
     let added = sandbox.preview(&["test", "--changed"]);
-    assert!(added.stdout.contains("javascript test"));
+    assert!(added.stdout.contains("'--package' 'ui-file-explorer'"));
     let invalid = sandbox.preview(&["test", "--changed=missing-reference"]);
     assert!(!invalid.success());
     assert!(invalid.stdout.is_empty());
@@ -561,25 +424,25 @@ fn changed_selection_handles_clean_trees_deletions_untracked_files_and_invalid_r
 #[test]
 fn changed_reference_includes_branch_commits_and_shared_inputs_expand_selection() {
     let sandbox = Sandbox::new();
+    sandbox.tool("cargo", METADATA);
     sandbox.commit();
     fs::write(
         sandbox
             .root
             .path()
-            .join("scripts/python/tests/theme/test_theme.py"),
+            .join("scripts/rust/crates/git/gget/new.rs"),
         "changed",
     )
     .unwrap();
     sandbox.commit();
     let ran = sandbox.preview(&["test", "--changed=HEAD~1"]);
     assert!(ran.success(), "{}", ran.stderr);
-    assert!(ran.stdout.contains("'tests/theme'"));
+    assert!(ran.stdout.contains("'--package' 'gget'"), "{}", ran.stdout);
+    assert!(!ran.stdout.contains("'--workspace'"));
     fs::write(sandbox.root.path().join("setup.sh"), "changed").unwrap();
     let shared = sandbox.preview(&["test", "--changed"]);
     assert!(shared.success(), "{}", shared.stderr);
-    assert!(shared.stdout.contains("rust test"));
-    assert!(shared.stdout.contains("python test"));
-    assert!(shared.stdout.contains("javascript test"));
+    assert!(shared.stdout.contains("'--workspace'"), "{}", shared.stdout);
 }
 
 #[test]
@@ -587,8 +450,6 @@ fn interrupt_kills_descendants_and_cancels_pending_tasks() {
     let sandbox = Sandbox::new();
     let stubborn = "trap '' INT TERM\nsleep 30 &\nprintf '%s\\n' \"$!\" > \"$DEV_LOG\"\nwait";
     sandbox.tool("cargo", stubborn);
-    sandbox.tool("uv", stubborn);
-    sandbox.tool("node", stubborn);
     let mut child = sandbox.bin().args(["test", "--concurrency", "1"]).spawn();
     let log: PathBuf = sandbox.root.path().join("log");
     let deadline = Instant::now() + Duration::from_secs(5);

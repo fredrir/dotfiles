@@ -1,6 +1,0 @@
-[Unit]
-Description=Sync AI agent sessions into the Obsidian vault
-
-[Service]
-Type=oneshot
-ExecStart=%h/dotfiles/.bin/transcript sync --quiet

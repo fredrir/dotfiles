@@ -7,7 +7,6 @@ shared/git/.gitconfig = ~/.gitconfig
 shared/nvim = ~/.config/nvim
 shared/op-bridge/op = ~/.local/bin/op
 shared/obsidian = ~/Documents/main/.obsidian
-shared/obsidian/plugins/agent-transcripts = ~/Documents/main/.obsidian/plugins/agent-transcripts
 shared/ssh = ~/.ssh
 shared/wezterm = ~/.config/wezterm
 shared/zsh/00-global.zsh = ~/.zshenv
@@ -45,7 +44,6 @@ linux/common/flameshot = ~/.config/flameshot
 linux/common/fontconfig = ~/.config/fontconfig
 linux/common/gtk = ~/.config
 linux/common/quicklaunch = ~/.config/quicklaunch
-linux/common/systemd = ~/.config/systemd
 linux/common/xremap = ~/.config/xremap
 
 # linux/arch
