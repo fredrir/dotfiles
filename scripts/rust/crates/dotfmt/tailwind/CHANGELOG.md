@@ -15,6 +15,9 @@
 
 ### Fixed
 
+- `@import`/`@reference` resolve the way Tailwind does, through `oxc_resolver`: `package.json` `exports` (subpaths, patterns, `style`/`default` conditions), the `style` field, and `node_modules` lookup from the importing stylesheet's real path. `@import "@scope/ui/globals.css"` mapped by `exports`, `@import "tw-animate-css"` and `@import "@fontsource-variable/work-sans"` no longer leave the design system incomplete.
+- Workspace packages resolve through their own manifest without an install, and `"workspaces": ["*"]` and literal workspace directories are indexed.
+- A directory import without a stylesheet entry is reported as `unresolved` instead of `not a file`.
 - `@plugin`/`@config` stylesheets and v3 projects no longer hoist unknown classes; the design system is `ProjectPartial` and the list keeps its input order.
 - `tailwind_order = rust` keeps the discovered class prefix in both v3 and v4 forms.
 - Version precedence: a strong v4 CSS marker now beats a `^3` `package.json` range, so `^3` + `@import "tailwindcss"` resolves to v4.

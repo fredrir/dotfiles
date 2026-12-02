@@ -80,6 +80,28 @@ native engine: explicit `tailwind_stylesheet`/`tailwind_config`, then CSS
 imports, package metadata, conventional paths and a cached gitignore-aware
 scan.
 
+## Import resolution
+
+`@import` and `@reference` resolve through `oxc_resolver` with the settings
+Tailwind gives its own CSS resolver: `.css` extension, `style` main field and
+`style` export condition.
+
+| Specifier | Resolution |
+| --- | --- |
+| `./theme.css`, `/abs/theme.css` | Relative to the importing stylesheet, or absolute |
+| `theme.css` | Relative first, then as a package |
+| `pkg`, `@scope/pkg` | `exports["."]` under the `style` or `default` condition, then the `style` field, then `index.css` |
+| `pkg/sub.css` | `exports` subpaths and patterns; the file path when the package has no `exports` |
+| `https://`, `//cdn`, `data:` | Remote; skipped without a warning |
+
+| Lookup | Value |
+| --- | --- |
+| Order | `node_modules` upward from the importing stylesheet's real path, then from the package root, then from the workspace root |
+| Linked workspace package | Followed to its real path, so its own dependencies resolve from there |
+| Uninstalled workspace package | Matched by `name` and resolved through its own manifest; a subpath outside its `exports` stays unresolved |
+| Workspace entries | `workspaces` and `pnpm-workspace.yaml` entries of the form `dir/*`, `*` or a literal directory |
+| `@plugin`, `@config` | Node `import`, then `require` conditions; only decides the `(missing)` suffix of the warning |
+
 ## Class prefix
 
 | Form | Example | Support |

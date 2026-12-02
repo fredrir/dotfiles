@@ -7,6 +7,7 @@ project and from the Cargo registry.
 | Component | License | Project |
 | --- | --- | --- |
 | `oxc_formatter`, `oxc_formatter_core`, `oxc_parser`, `oxc_semantic`, `oxc_ast`, `oxc_span`, `oxc_syntax`, `oxc_allocator`, `oxc_diagnostics` | MIT | https://github.com/oxc-project/oxc |
+| `oxc_resolver` | MIT | https://github.com/oxc-project/oxc-resolver |
 | `malva`, `raffia`, `tiny_pretty` | MIT | https://github.com/g-plane/malva |
 | `markup_fmt` | MIT | https://github.com/g-plane/markup_fmt |
 | `rustywind_core` | Apache-2.0 | https://github.com/avencera/rustywind |

@@ -9,7 +9,7 @@ use dotfmt_core::path::Spelling;
 
 use crate::config::Config;
 use crate::project::parse::{self, ParsedStylesheet};
-use crate::project::{DesignIncomplete, MissingPath, VersionConflict};
+use crate::project::{DesignIncomplete, MissingPath, VersionConflict, resolve};
 
 pub const TAILWIND_CONFIG_NAMES: &[&str] = &[
     "tailwind.config.js",
@@ -50,7 +50,6 @@ const MAX_IMPORT_FILES: usize = 256;
 const MAX_SCAN_FILES: usize = 20_000;
 const MAX_SCAN_BYTES: u64 = 16 * 1024 * 1024;
 const SCAN_TTL: Duration = Duration::from_millis(750);
-const WORKSPACE_TTL: Duration = Duration::from_secs(5);
 
 #[derive(Clone, Debug, Default)]
 pub struct EntryDiscovery {
@@ -420,7 +419,7 @@ fn discover_stylesheet(
                     if !is_css_specifier(&reference.specifier) {
                         continue;
                     }
-                    let Some(path) = resolve_specifier_in(
+                    let Some(path) = resolve::stylesheet(
                         &origin,
                         &reference.specifier,
                         package_root,
@@ -429,8 +428,7 @@ fn discover_stylesheet(
                     .local() else {
                         continue;
                     };
-                    let path = canonicalize(&path);
-                    if !path.is_file() || !seen.insert(path.clone()) {
+                    if !seen.insert(path.clone()) {
                         continue;
                     }
                     if read_parsed(&path).as_ref().is_some_and(is_entry_stylesheet) {
@@ -565,106 +563,6 @@ fn discover_stylesheet(
     (Some(winner.path.clone()), truncated)
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum SpecifierOutcome {
-    Local(PathBuf),
-    Remote,
-    Missing,
-}
-
-impl SpecifierOutcome {
-    pub fn local(self) -> Option<PathBuf> {
-        match self {
-            Self::Local(path) => Some(path),
-            Self::Remote | Self::Missing => None,
-        }
-    }
-}
-
-pub fn resolve_specifier(origin: &Path, specifier: &str, root: &Path) -> SpecifierOutcome {
-    resolve_specifier_in(origin, specifier, root, root)
-}
-
-pub(crate) fn resolve_project_specifier(
-    origin: &Path,
-    specifier: &str,
-    package_root: &Path,
-    workspace_root: &Path,
-) -> SpecifierOutcome {
-    resolve_specifier_in(origin, specifier, package_root, workspace_root)
-}
-
-fn is_remote_specifier(specifier: &str) -> bool {
-    if specifier.starts_with("//") {
-        return true;
-    }
-    let Some((scheme, _)) = specifier.split_once(':') else {
-        return false;
-    };
-    let mut characters = scheme.chars();
-    characters
-        .next()
-        .is_some_and(|first| first.is_ascii_alphabetic())
-        && characters.all(|character| {
-            character.is_ascii_alphanumeric() || matches!(character, '+' | '-' | '.')
-        })
-}
-
-fn resolve_specifier_in(
-    origin: &Path,
-    specifier: &str,
-    package_root: &Path,
-    workspace_root: &Path,
-) -> SpecifierOutcome {
-    let specifier = specifier
-        .split(['?', '#'])
-        .next()
-        .unwrap_or(specifier)
-        .trim();
-    if specifier.is_empty() {
-        return SpecifierOutcome::Missing;
-    }
-    if is_remote_specifier(specifier) {
-        return SpecifierOutcome::Remote;
-    }
-    let path = Path::new(specifier);
-    let mut candidates = Vec::new();
-    if path.is_absolute() {
-        candidates.push(path.to_path_buf());
-    } else if specifier.starts_with('.') {
-        candidates.push(origin.parent().unwrap_or(origin).join(path));
-    } else {
-        for directory in [package_root, workspace_root] {
-            candidates.push(directory.join("node_modules").join(path));
-            candidates.push(directory.join(path));
-        }
-        for (name, directory) in workspace_index(workspace_root) {
-            if let Some(rest) = specifier.strip_prefix(&name) {
-                let rest = rest.strip_prefix('/').unwrap_or(rest);
-                if rest.is_empty() {
-                    candidates.push(directory.clone());
-                } else {
-                    candidates.push(directory.join(rest));
-                }
-            }
-        }
-    }
-    candidates
-        .into_iter()
-        .find_map(|candidate| existing_path(&candidate))
-        .map_or(SpecifierOutcome::Missing, SpecifierOutcome::Local)
-}
-
-fn existing_path(path: &Path) -> Option<PathBuf> {
-    if path.is_file() {
-        return Some(canonicalize(path));
-    }
-    if path.is_dir() && path.join("package.json").is_file() {
-        return Some(canonicalize(path));
-    }
-    None
-}
-
 fn configured_path(
     package_root: &Path,
     workspace_root: &Path,
@@ -725,8 +623,8 @@ fn package_styles(root: &Path) -> Vec<PathBuf> {
         .into_iter()
         .filter(|entry| entry.to_ascii_lowercase().ends_with(".css"))
         .map(|entry| root.join(entry.trim_start_matches("./")))
-        .filter_map(|path| existing_path(&path))
         .filter(|path| path.is_file())
+        .map(|path| canonicalize(&path))
         .collect()
 }
 
@@ -906,125 +804,11 @@ pub fn clear_scan_cache() {
         .lock()
         .unwrap_or_else(|error| error.into_inner())
         .clear();
-    workspace_index_cache()
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .clear();
 }
 
 pub fn invalidate() {
     clear_scan_cache();
-}
-
-type WorkspaceIndex = Vec<(String, PathBuf)>;
-type WorkspaceIndexCache = HashMap<PathBuf, (Instant, WorkspaceIndex)>;
-
-fn workspace_index_cache() -> &'static Mutex<WorkspaceIndexCache> {
-    static CACHE: OnceLock<Mutex<WorkspaceIndexCache>> = OnceLock::new();
-    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
-fn workspace_index(workspace_root: &Path) -> WorkspaceIndex {
-    {
-        let cache = workspace_index_cache()
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        if let Some((inserted, index)) = cache.get(workspace_root)
-            && inserted.elapsed() < WORKSPACE_TTL
-        {
-            return index.clone();
-        }
-    }
-    let index = scan_workspace_packages(workspace_root);
-    workspace_index_cache()
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .insert(
-            workspace_root.to_path_buf(),
-            (Instant::now(), index.clone()),
-        );
-    index
-}
-
-fn scan_workspace_packages(workspace_root: &Path) -> WorkspaceIndex {
-    let mut packages = Vec::new();
-    let mut seen = HashSet::new();
-    for directory in workspace_package_directories(workspace_root) {
-        if !seen.insert(directory.clone()) {
-            continue;
-        }
-        let Some(package) = read_package_json(&directory) else {
-            continue;
-        };
-        if let Some(name) = package.get("name").and_then(serde_json::Value::as_str) {
-            packages.push((name.to_owned(), canonicalize(&directory)));
-        }
-    }
-    packages.sort_by(|left, right| left.0.cmp(&right.0).then_with(|| left.1.cmp(&right.1)));
-    packages
-}
-
-fn workspace_package_directories(root: &Path) -> Vec<PathBuf> {
-    let mut directories = vec![root.to_path_buf()];
-    let mut patterns = Vec::new();
-    if let Some(text) = read_to_string(&root.join("pnpm-workspace.yaml"))
-        .or_else(|| read_to_string(&root.join("pnpm-workspace.yml")))
-    {
-        for line in text.lines() {
-            let line = line.trim();
-            let Some(value) = line.strip_prefix("- ") else {
-                continue;
-            };
-            let value = value.trim().trim_matches(['\'', '"']);
-            if !value.is_empty() && !value.starts_with('!') {
-                patterns.push(value.to_owned());
-            }
-        }
-    }
-    if let Some(package) = read_package_json(root) {
-        match package.get("workspaces") {
-            Some(serde_json::Value::Array(values)) => {
-                patterns.extend(
-                    values
-                        .iter()
-                        .filter_map(serde_json::Value::as_str)
-                        .map(str::to_owned),
-                );
-            }
-            Some(serde_json::Value::Object(value)) => {
-                if let Some(serde_json::Value::Array(values)) = value.get("packages") {
-                    patterns.extend(
-                        values
-                            .iter()
-                            .filter_map(serde_json::Value::as_str)
-                            .map(str::to_owned),
-                    );
-                }
-            }
-            _ => {}
-        }
-    }
-    if patterns.is_empty() {
-        patterns.extend(["packages/*".to_owned(), "apps/*".to_owned()]);
-    }
-    for pattern in patterns {
-        let Some((parent, name)) = pattern.rsplit_once('/') else {
-            continue;
-        };
-        if name != "*" || parent.contains('*') {
-            continue;
-        }
-        let Ok(entries) = fs::read_dir(root.join(parent)) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_dir() && path.join("package.json").is_file() {
-                directories.push(path);
-            }
-        }
-    }
-    directories
+    resolve::invalidate();
 }
 
 fn tailwind_version(package_root: &Path) -> Option<String> {
@@ -1090,7 +874,7 @@ fn ancestor_chain(package_root: &Path, workspace_root: &Path) -> Vec<PathBuf> {
     chain
 }
 
-fn read_package_json(directory: &Path) -> Option<serde_json::Value> {
+pub(super) fn read_package_json(directory: &Path) -> Option<serde_json::Value> {
     let text = fs::read_to_string(directory.join("package.json")).ok()?;
     serde_json::from_str(&text).ok()
 }
@@ -1221,16 +1005,16 @@ fn collect_css_dependencies(
     };
     let mut truncated = false;
     for reference in parsed.imports.iter().chain(parsed.references.iter()) {
-        if !is_css_specifier(&reference.specifier) || is_tailwind_specifier(&reference.specifier) {
+        if is_tailwind_specifier(&reference.specifier) {
             continue;
         }
         let Some(path) =
-            resolve_specifier_in(&origin, &reference.specifier, package_root, workspace_root)
+            resolve::stylesheet(&origin, &reference.specifier, package_root, workspace_root)
                 .local()
         else {
             continue;
         };
-        if path.is_file() && is_css(&path) {
+        if is_css(&path) {
             truncated |= collect_css_dependencies(
                 &path,
                 seen,
@@ -1249,7 +1033,7 @@ fn read_parsed(path: &Path) -> Option<ParsedStylesheet> {
     Some(parse::parse_with_metadata(&text, None))
 }
 
-fn read_to_string(path: &Path) -> Option<String> {
+pub(super) fn read_to_string(path: &Path) -> Option<String> {
     fs::read_to_string(path).ok()
 }
 
@@ -1293,7 +1077,7 @@ pub(crate) fn absolute(path: &Path) -> PathBuf {
     }
 }
 
-fn canonicalize(path: &Path) -> PathBuf {
+pub(super) fn canonicalize(path: &Path) -> PathBuf {
     fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
 }
 

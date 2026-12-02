@@ -15,6 +15,19 @@ fn package(root: &Path, version: &str) {
     .expect("package.json");
 }
 
+fn write(path: &Path, text: &str) {
+    fs::create_dir_all(path.parent().expect("parent")).expect("directory");
+    fs::write(path, text).expect("file");
+}
+
+fn has_theme_variable(theme: &project::ProjectTheme, name: &str) -> bool {
+    theme
+        .model
+        .theme
+        .iter()
+        .any(|variable| variable.name == name)
+}
+
 fn v4_project(root: &Path) -> PathBuf {
     package(root, "^4.0.0");
     let entry = root.join("globals.css");
@@ -501,16 +514,217 @@ fn a_non_css_import_target_warns_and_makes_the_design_incomplete() {
         !theme.design_incomplete.is_empty(),
         "both imports were dropped"
     );
-    for needle in ["theme.txt", "preset"] {
+    for (needle, reason) in [("theme.txt", "not a stylesheet"), ("preset", "unresolved")] {
         assert!(
             theme
                 .warnings
                 .iter()
-                .any(|warning| warning.contains(needle) && warning.contains("not a")),
+                .any(|warning| warning.contains(needle) && warning.contains(reason)),
             "{needle}: {:?}",
             theme.warnings
         );
     }
+}
+
+#[test]
+fn installed_packages_resolve_through_exports_and_style_entries() {
+    let directory = tempfile::tempdir().expect("project");
+    let root = directory.path();
+    package(root, "^4.0.0");
+    write(
+        &root.join("globals.css"),
+        r#"@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource/sans";
+@import "@fontsource/sans/italic.css";
+@import "legacy-style";
+"#,
+    );
+    let modules = root.join("node_modules");
+    write(
+        &modules.join("tw-animate-css/package.json"),
+        r#"{"name":"tw-animate-css","exports":{".":{"style":"./dist/tw-animate.css"}}}"#,
+    );
+    write(
+        &modules.join("tw-animate-css/dist/tw-animate.css"),
+        "@theme { --color-style-condition: red; }\n",
+    );
+    write(
+        &modules.join("@fontsource/sans/package.json"),
+        r#"{"name":"@fontsource/sans","exports":{".":{"sass":"./index.scss","default":"./index.css"},"./*.css":{"default":"./*.css"}}}"#,
+    );
+    write(
+        &modules.join("@fontsource/sans/index.css"),
+        "@theme { --color-default-condition: red; }\n",
+    );
+    write(
+        &modules.join("@fontsource/sans/italic.css"),
+        "@theme { --color-subpath-pattern: red; }\n",
+    );
+    write(
+        &modules.join("legacy-style/package.json"),
+        r#"{"name":"legacy-style","style":"dist/legacy.css"}"#,
+    );
+    write(
+        &modules.join("legacy-style/dist/legacy.css"),
+        "@theme { --color-style-field: red; }\n",
+    );
+
+    let theme = discover(root, None, &Config::default())
+        .expect("discovery")
+        .expect("theme");
+    assert!(theme.design_incomplete.is_empty(), "{:?}", theme.warnings);
+    for name in [
+        "--color-style-condition",
+        "--color-default-condition",
+        "--color-subpath-pattern",
+        "--color-style-field",
+    ] {
+        assert!(
+            has_theme_variable(&theme, name),
+            "{name}: {:?}",
+            theme.warnings
+        );
+    }
+    for file in [
+        "tw-animate-css/dist/tw-animate.css",
+        "@fontsource/sans/index.css",
+        "@fontsource/sans/italic.css",
+        "legacy-style/dist/legacy.css",
+    ] {
+        assert!(
+            theme.dependencies.iter().any(|path| path.ends_with(file)),
+            "{file}: {:?}",
+            theme.dependencies
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_linked_workspace_package_resolves_its_own_dependencies() {
+    let directory = tempfile::tempdir().expect("project");
+    let root = directory.path();
+    write(
+        &root.join("package.json"),
+        r#"{"name":"root","workspaces":["*"]}"#,
+    );
+    let ui = root.join("ui");
+    write(
+        &ui.join("package.json"),
+        r#"{"name":"@acme/ui","exports":{"./globals.css":"./src/styles/globals.css"}}"#,
+    );
+    write(
+        &ui.join("src/styles/globals.css"),
+        "@import \"tailwindcss\";\n@import \"ui-only\";\n@theme { --color-ui: red; }\n",
+    );
+    write(
+        &ui.join("node_modules/ui-only/package.json"),
+        r#"{"name":"ui-only","exports":{".":{"style":"./ui-only.css"}}}"#,
+    );
+    write(
+        &ui.join("node_modules/ui-only/ui-only.css"),
+        "@theme { --color-ui-only: red; }\n",
+    );
+    let app = root.join("app");
+    write(
+        &app.join("package.json"),
+        r#"{"name":"@acme/app","dependencies":{"@acme/ui":"workspace:*","tailwindcss":"^4.0.0"}}"#,
+    );
+    let entry = app.join("index.css");
+    write(
+        &entry,
+        "@import \"@acme/ui/globals.css\";\n@source \"./src\";\n",
+    );
+    fs::create_dir_all(app.join("node_modules/@acme")).expect("scope");
+    std::os::unix::fs::symlink(&ui, app.join("node_modules/@acme/ui")).expect("link");
+
+    let theme = discover(&app, Some(&entry), &Config::default())
+        .expect("discovery")
+        .expect("theme");
+    assert_eq!(theme.stylesheet.as_deref(), Some(entry.as_path()));
+    assert!(theme.design_incomplete.is_empty(), "{:?}", theme.warnings);
+    for name in ["--color-ui", "--color-ui-only"] {
+        assert!(
+            has_theme_variable(&theme, name),
+            "{name}: {:?}",
+            theme.warnings
+        );
+    }
+}
+
+#[test]
+fn uninstalled_workspace_packages_resolve_through_their_manifests() {
+    let directory = tempfile::tempdir().expect("project");
+    let root = directory.path();
+    write(
+        &root.join("package.json"),
+        r#"{"name":"root","workspaces":["*"]}"#,
+    );
+    write(
+        &root.join("ui/package.json"),
+        r#"{"name":"@acme/ui","exports":{"./globals.css":"./src/styles/globals.css"}}"#,
+    );
+    write(
+        &root.join("ui/src/styles/globals.css"),
+        "@import \"tailwindcss\";\n@theme { --color-ui: red; }\n",
+    );
+    write(
+        &root.join("tokens/package.json"),
+        r#"{"name":"@acme/tokens","style":"tokens.css"}"#,
+    );
+    write(
+        &root.join("tokens/tokens.css"),
+        "@theme { --color-tokens: red; }\n",
+    );
+    write(
+        &root.join("tokens/extra.css"),
+        "@theme { --color-tokens-extra: red; }\n",
+    );
+    let app = root.join("app");
+    write(
+        &app.join("package.json"),
+        r#"{"name":"@acme/app","dependencies":{"tailwindcss":"^4.0.0"}}"#,
+    );
+    let entry = app.join("index.css");
+    write(
+        &entry,
+        r#"@import "@acme/ui/globals.css";
+@import "@acme/tokens";
+@import "@acme/tokens/extra.css";
+@source "./src";
+"#,
+    );
+
+    let theme = discover(&app, Some(&entry), &Config::default())
+        .expect("discovery")
+        .expect("theme");
+    assert!(theme.design_incomplete.is_empty(), "{:?}", theme.warnings);
+    for name in ["--color-ui", "--color-tokens", "--color-tokens-extra"] {
+        assert!(
+            has_theme_variable(&theme, name),
+            "{name}: {:?}",
+            theme.warnings
+        );
+    }
+
+    let unexported = app.join("unexported.css");
+    write(
+        &unexported,
+        "@import \"tailwindcss\";\n@import \"@acme/ui/src/styles/globals.css\";\n",
+    );
+    let theme = discover(&app, Some(&unexported), &Config::default())
+        .expect("discovery")
+        .expect("theme");
+    assert!(
+        theme
+            .warnings
+            .iter()
+            .any(|warning| warning.contains("unresolved")
+                && warning.contains("@acme/ui/src/styles/globals.css")),
+        "a subpath outside the exports map stays private: {:?}",
+        theme.warnings
+    );
 }
 
 #[test]

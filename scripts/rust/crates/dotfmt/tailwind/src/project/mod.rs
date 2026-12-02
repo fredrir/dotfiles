@@ -10,6 +10,7 @@ use crate::config::{Config, OrderSource, Version};
 use crate::engine::{EngineOptions, NativeEngine};
 
 pub mod parse;
+mod resolve;
 pub mod stylesheet;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -663,13 +664,13 @@ fn merge_stylesheet_file(
     }
     for plugin in &parsed.plugins {
         let missing = matches!(
-            stylesheet::resolve_project_specifier(
+            resolve::script(
                 &path,
                 &plugin.specifier,
                 &discovery.package_root,
                 &discovery.workspace_root,
             ),
-            stylesheet::SpecifierOutcome::Missing
+            resolve::SpecifierOutcome::Missing
         );
         warnings.push(format!(
             "JavaScript @plugin \"{}\" in {}{} is not executed",
@@ -680,13 +681,13 @@ fn merge_stylesheet_file(
     }
     for config in &parsed.configs {
         let missing = matches!(
-            stylesheet::resolve_project_specifier(
+            resolve::script(
                 &path,
                 &config.specifier,
                 &discovery.package_root,
                 &discovery.workspace_root,
             ),
-            stylesheet::SpecifierOutcome::Missing
+            resolve::SpecifierOutcome::Missing
         );
         warnings.push(format!(
             "JavaScript @config \"{}\" in {}{} is not executed",
@@ -712,15 +713,15 @@ fn merge_directive_target(
     warnings: &mut Vec<String>,
     incomplete: &mut DesignIncomplete,
 ) {
-    let resolved = match stylesheet::resolve_project_specifier(
+    let resolved = match resolve::stylesheet(
         origin,
         specifier,
         &discovery.package_root,
         &discovery.workspace_root,
     ) {
-        stylesheet::SpecifierOutcome::Local(path) => path,
-        stylesheet::SpecifierOutcome::Remote => return,
-        stylesheet::SpecifierOutcome::Missing => {
+        resolve::SpecifierOutcome::Local(path) => path,
+        resolve::SpecifierOutcome::Remote => return,
+        resolve::SpecifierOutcome::Missing => {
             *incomplete |= DesignIncomplete::STYLESHEET_GRAPH;
             warnings.push(format!(
                 "unresolved {directive} \"{specifier}\" in {}",
@@ -729,15 +730,6 @@ fn merge_directive_target(
             return;
         }
     };
-    if !resolved.is_file() {
-        *incomplete |= DesignIncomplete::STYLESHEET_GRAPH;
-        warnings.push(format!(
-            "{directive} \"{specifier}\" in {} resolves to {}, which is not a file",
-            origin.display(),
-            resolved.display()
-        ));
-        return;
-    }
     if !is_css(&resolved) {
         *incomplete |= DesignIncomplete::STYLESHEET_GRAPH;
         warnings.push(format!(
