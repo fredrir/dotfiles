@@ -8,6 +8,7 @@ use crate::language::Language;
 use patterns::{PatternLayer, Patterns};
 use resolve::absolute;
 
+mod editorconfig;
 mod overlay;
 mod parse;
 mod patterns;
@@ -225,6 +226,32 @@ impl Effective {
             filters.0.extend(local.includes);
             filters.1.extend(local.excludes);
         }
+    }
+
+    fn apply_editorconfig(&mut self, values: &[editorconfig::Value], global: Option<&Path>) {
+        let mut applied = Vec::new();
+        for (&language, config) in &mut self.languages {
+            for (key, setting) in editorconfig::settings(values, language) {
+                if config
+                    .settings
+                    .get(key)
+                    .is_some_and(|current| Some(current.source.as_path()) != global)
+                {
+                    continue;
+                }
+                if !applied.contains(&setting.source) {
+                    applied.push(setting.source.clone());
+                }
+                config.settings.insert(key.to_owned(), setting);
+            }
+        }
+        applied.sort_by_key(|source| source.components().count());
+        let position = self
+            .sources
+            .iter()
+            .take_while(|source| Some(source.as_path()) == global)
+            .count();
+        self.sources.splice(position..position, applied);
     }
 
     pub fn apply_overlay(&mut self, overlay: ConfigOverlay) {

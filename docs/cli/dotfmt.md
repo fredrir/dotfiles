@@ -90,6 +90,7 @@ A repair never invents a value, so `{"a":}` stays an error.
 | `--owns`                  | Read NUL-separated filenames and emit those selected by the effective configuration.                                                                                                       |
 | `-f`, `--force`           | Ignore included_languages and excluded_languages.                                                                                                                                          |
 | `--no-ignore`             | Include files matched by .gitignore, git excludes or .prettierignore.                                                                                                                      |
+| `--no-editorconfig`       | Ignore .editorconfig files.                                                                                                                                                                |
 | `-v`, `--verbose`         | Show detailed formatting results and each repair.                                                                                                                                          |
 | `-q`, `--quiet`           | Report only failures.                                                                                                                                                                      |
 | `-h`, `--help`            | Shows help for the selected command and exits.                                                                                                                                             |
@@ -103,10 +104,24 @@ A repair never invents a value, so `{"a":}` stays an error.
 | --- | --- |
 | 1 | Engine defaults |
 | 2 | `${XDG_CONFIG_HOME:-$HOME/.config}/dotfmt/dotfmt.dotfile` |
-| 3 | Ancestor `dotfmt.dotfile` files, outermost to nearest |
-| 4 | CLI dialect override |
+| 3 | `.editorconfig` files, found per the EditorConfig spec up to `root = true` |
+| 4 | Ancestor `dotfmt.dotfile` files, outermost to nearest |
+| 5 | CLI dialect override |
 
 Each layer applies globals, then language settings. Only specified values replace inherited values. A nearer global value replaces an outer language value. Empty language blocks enable inherited defaults; `enabled = false` disables a language. If no language block is declared anywhere, the shipped default set is enabled: every config/data/markup language including TypeScript, CSS and HTML, but not JavaScript. Any explicit language block keeps the legacy subset semantics. `--lang` selects configured languages; it does not enable disabled or absent blocks.
+
+`.editorconfig` values replace the global config, but any ancestor `dotfmt.dotfile` wins where both set a value. `--no-editorconfig` skips them.
+
+| EditorConfig | dotfmt |
+| --- | --- |
+| `indent_size`, `tab_width` | `indent` |
+| `indent_style` | `indent_type`; `indent = -1` for JSON tabs |
+| `max_line_length` | `width` |
+| `end_of_line` | `line_endings`; `cr` is skipped |
+| `insert_final_newline` | `final_newline` |
+| `trim_trailing_whitespace` | `trim_trailing_whitespace` for env and ignore |
+
+Languages without a matching setting skip the value; `charset` and `unset` values are skipped.
 
 ```text
 {

@@ -3,6 +3,7 @@ use std::hash::Hash;
 use std::path::Component;
 use std::sync::{Mutex, OnceLock};
 
+use super::editorconfig::{EditorConfigs, Value};
 use super::*;
 
 type Resolution = Result<Arc<Effective>, Diagnostic>;
@@ -13,10 +14,12 @@ pub struct Resolver {
     global: Option<PathBuf>,
     overlay: Option<ConfigOverlay>,
     ignore_language_lists: bool,
+    editorconfigs: Option<EditorConfigs>,
     base: OnceLock<Resolution>,
     directories: Mutex<HashMap<PathBuf, Cached>>,
     overlaid: Mutex<HashMap<PathBuf, Cached>>,
     finalized: Mutex<HashMap<usize, Cached>>,
+    edited: Mutex<HashMap<(usize, Vec<Value>), Cached>>,
 }
 
 impl Default for Resolver {
@@ -53,10 +56,12 @@ impl Resolver {
             global: global_config,
             overlay: overlay.filter(|overlay| !overlay.is_empty()),
             ignore_language_lists: false,
+            editorconfigs: Some(EditorConfigs::default()),
             base: OnceLock::new(),
             directories: Mutex::new(HashMap::new()),
             overlaid: Mutex::new(HashMap::new()),
             finalized: Mutex::new(HashMap::new()),
+            edited: Mutex::new(HashMap::new()),
         }
     }
 
@@ -65,9 +70,29 @@ impl Resolver {
         self
     }
 
+    pub fn editorconfig(mut self, enabled: bool) -> Self {
+        self.editorconfigs = enabled.then(EditorConfigs::default);
+        self
+    }
+
     pub fn for_file(&self, path: &Path) -> Resolution {
         let path = self.absolute_path(path)?;
-        self.for_directory(path.parent().unwrap_or(&self.cwd))
+        let directory = self.for_directory(path.parent().unwrap_or(&self.cwd))?;
+        let Some(editorconfigs) = &self.editorconfigs else {
+            return Ok(directory);
+        };
+        let values = editorconfigs.values(&path)?;
+        if values.is_empty() {
+            return Ok(directory);
+        }
+        let key = (Arc::as_ptr(&directory) as usize, values);
+        let cell = cache_entry(&self.edited, key.clone())?;
+        cell.get_or_init(|| {
+            let mut effective = (*directory).clone();
+            effective.apply_editorconfig(&key.1, self.global.as_deref());
+            Ok(Arc::new(effective))
+        })
+        .clone()
     }
 
     pub fn for_directory(&self, path: &Path) -> Resolution {

@@ -92,6 +92,9 @@ pub struct Cli {
     #[arg(long, conflicts_with_all = ["add", "sync", "migrate"])]
     pub no_ignore: bool,
 
+    #[arg(long, conflicts_with_all = ["add", "sync", "migrate"])]
+    pub no_editorconfig: bool,
+
     #[arg(short, long, conflicts_with = "quiet")]
     pub verbose: bool,
 

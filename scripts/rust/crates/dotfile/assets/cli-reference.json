@@ -401,6 +401,7 @@
       "--owns": "Read NUL-separated filenames and emit those selected by the effective configuration.",
       "--force": "Ignore included_languages and excluded_languages.",
       "--no-ignore": "Include files matched by .gitignore, git excludes or .prettierignore.",
+      "--no-editorconfig": "Ignore .editorconfig files.",
       "--verbose": "Show detailed formatting results and each repair.",
       "--quiet": "Report only failures."
     },

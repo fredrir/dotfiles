@@ -154,7 +154,12 @@ pub fn run(mut cli: Cli) -> Result<ExitCode, String> {
         } if cli.editor && !cli.verbose && !cli.check => Some(buffer.input.clone()),
         _ => None,
     };
-    let mut session = Session::new(Resolver::new().ignore_language_lists(cli.force), options);
+    let mut session = Session::new(
+        Resolver::new()
+            .ignore_language_lists(cli.force)
+            .editorconfig(!cli.no_editorconfig),
+        options,
+    );
     let outcome = session.run(Request {
         operation,
         languages: languages.clone(),
@@ -298,7 +303,9 @@ fn explain(
         _ => None,
     });
     let explanation = Session::new(
-        Resolver::new().ignore_language_lists(cli.force),
+        Resolver::new()
+            .ignore_language_lists(cli.force)
+            .editorconfig(!cli.no_editorconfig),
         Options {
             no_ignore: cli.no_ignore,
             ..Options::default()
