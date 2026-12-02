@@ -36,9 +36,6 @@ fn config() -> Config {
     config_with(tailwind())
 }
 
-/// A sorter that can really merge. A table sorter has no property or rank
-/// model, so `tailwind_merge` is a deliberate no-op there; merging needs the
-/// built-in design system.
 fn native_config_with(tailwind: TailwindConfig) -> Config {
     Config {
         tailwind: tailwind.clone(),
@@ -92,8 +89,6 @@ fn jsx_class_attributes_and_expression_strings_are_sorted() {
 
 #[test]
 fn curated_tailwind_functions_are_sorted_by_default() {
-    // Iterate the real default list so this test cannot drift from
-    // `default_functions()` again.
     for function in TailwindConfig::default_functions() {
         let input = format!("const value = {function}(\"p-4 flex m-4\");");
         let output = run(&input);
@@ -101,8 +96,6 @@ fn curated_tailwind_functions_are_sorted_by_default() {
     }
 }
 
-/// Regex patterns in `tailwind_functions` / `tailwind_attributes` reach oxc only
-/// as pre-expanded literals, so these tests also guard the identifier harvest.
 #[test]
 fn regex_function_patterns_are_expanded_against_the_source() {
     let mut tailwind = tailwind();
@@ -115,7 +108,6 @@ fn regex_function_patterns_are_expanded_against_the_source() {
         &config,
     );
     assert!(output.contains("twCard(\"flex p-4\")"), "{output}");
-    // Anchored: `xtwCard` is not the name the pattern accepts.
     assert!(output.contains("xtwCard(\"p-4 flex\")"), "{output}");
 }
 
@@ -150,7 +142,6 @@ fn case_insensitive_regex_attributes_are_expanded() {
 
 #[test]
 fn a_literal_name_and_a_regex_coexist() {
-    // `cn` is a valid regex body, but without slashes it stays a literal name.
     let mut tailwind = tailwind();
     tailwind.functions = vec!["cn".to_owned(), "/^tw[A-Z]\\w*$/".to_owned()];
     let config = config_with(tailwind);
@@ -162,7 +153,6 @@ fn a_literal_name_and_a_regex_coexist() {
     );
     assert!(output.contains("cn(\"m-4 flex p-4\")"), "{output}");
     assert!(output.contains("twCard(\"m-4 flex p-4\")"), "{output}");
-    // The literal must not widen: `cnExtra` is not a configured name.
     let output = run_with(
         "component.tsx",
         "const a = cnExtra(\"p-4 flex m-4\");\n",
@@ -182,7 +172,6 @@ fn a_pattern_that_matches_nothing_changes_nothing() {
         "const a = twCard(\"p-4 flex\");\nconst B = () => <div className=\"p-4 flex\" />;\n";
     let output = run_with("component.tsx", input, &config);
     assert!(output.contains("twCard(\"p-4 flex\")"), "{output}");
-    // Default attributes never depend on the configured pattern list.
     assert!(output.contains(r#"className="flex p-4""#), "{output}");
 }
 
@@ -209,10 +198,6 @@ fn tailwind_off_skips_pattern_expansion() {
 fn verify_accepts_a_regex_matched_function() {
     let mut tailwind = tailwind();
     tailwind.functions = vec!["/^tw[A-Z]\\w*$/".to_owned()];
-    // Merge drops the losing side of `p-2 p-4`, which is exactly what `verify`
-    // reports as removed code unless it recognises `twCard` as a class-list
-    // function. A plain reorder is invisible to the detector, so the merge is
-    // what gives this test teeth; `verify` must use the expanded name list.
     tailwind.merge = true;
     let mut config = native_config_with(tailwind);
     config.verify = true;
@@ -224,8 +209,6 @@ fn verify_accepts_a_regex_matched_function() {
     );
     assert!(output.contains("twCard(\"p-4\")"), "{output}");
 
-    // A name the pattern rejects is not a class list on either side, so nothing
-    // is rewritten and nothing is reported.
     let output = run_with(
         "component.tsx",
         "const value = xtwCard(\"p-2 p-4\");\n",

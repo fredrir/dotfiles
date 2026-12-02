@@ -1,13 +1,3 @@
-//! Expanded native-engine conformance for the Tailwind v4 sorter.
-//!
-//! Expected values were generated at development time with
-//! `prettier-plugin-tailwindcss 0.8.1` and Tailwind CSS 4.3.4/4.3.5 using
-//! `createSorter().sortClassAttributes` (custom section: the checked-in
-//! `tests/fixtures/parity-theme.css`). Runtime tests never invoke Node,
-//! never read the filesystem fixture through a process, and do not require a
-//! Node installation.
-//!
-//! Run: `cargo test -p dotfmt-tailwind --test native_engine`
 
 #![forbid(unsafe_code)]
 
@@ -33,7 +23,6 @@ fn utility(name: &str, declarations: &[(&str, &str)], body: &str) -> UtilityDefi
     }
 }
 
-/// Mirror of `tests/fixtures/parity-theme.css`; keep the two in sync.
 fn parity_theme() -> ThemeModel {
     ThemeModel {
         version: Some(4),
@@ -247,9 +236,6 @@ fn custom_theme_utilities_and_variants() {
     );
 }
 
-/// Official Tailwind compares widened modifier property arrays before the
-/// unmodified signature, so `/50` and `/25` shadow variants sort ahead of
-/// their base utilities. `text-shadow-sm` etc. cover each shadow family.
 #[test]
 fn shadow_and_container_modifier_ordering_matches_official() {
     let engine = NativeEngine::default_v4();
@@ -315,11 +301,6 @@ fn prefixed_theme() -> ThemeModel {
     }
 }
 
-/// Official Tailwind v4 prefix syntax: the prefix is the first token segment,
-/// before variants. Unprefixed classes stay unknown even when their stripped
-/// form is a valid utility. Expected orders come from official 4.3.5
-/// `getClassOrder` through the dev-only plugin; see
-/// `tests/fixtures/tailwind/prefix-oracle-v4.json`.
 #[test]
 fn prefix_project_matches_official_tailwind() {
     let engine = NativeEngine::from_theme(&prefixed_theme(), EngineOptions::default())
@@ -408,10 +389,6 @@ fn engine_options_prefix_and_important_are_accepted() {
     assert!(!engine.is_builtin());
 }
 
-/// Every documented official-4.3.5 gap in
-/// `tests/fixtures/tailwind/parity_v4_3_5.json` must stay fixed. The fixture
-/// names the fixed set `fixed_gaps`; `known_gaps` is accepted as a fallback
-/// for older copies of the generated file.
 #[test]
 fn documented_official_gaps_are_fixed() {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))

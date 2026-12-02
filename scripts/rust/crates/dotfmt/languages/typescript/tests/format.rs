@@ -360,8 +360,6 @@ fn tailwind_merge_config() -> Config {
     };
     Config {
         tailwind: tailwind.clone(),
-        // A table sorter has no property or rank model, so `tailwind_merge` is a
-        // deliberate no-op there; merge needs the built-in design system.
         tailwind_sorter: Some(dotfmt_tailwind::Sorter::native(
             std::sync::Arc::new(dotfmt_tailwind::engine::NativeEngine::default_v4()),
             tailwind,
@@ -392,8 +390,6 @@ fn tailwind_merge_formats_class_lists_and_settles() {
         (
             "merge-variants.tsx",
             "export const D=()=> <div className=\"md:p-2 p-2 p-4 hover:p-2\"/>\n",
-            // Native v4 order puts the unvariant utilities first, then the
-            // variants in rank order (`hover:` before `md:`).
             "export const D = () => <div className=\"p-4 hover:p-2 md:p-2\" />;\n",
         ),
         (

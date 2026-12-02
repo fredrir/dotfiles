@@ -1,10 +1,3 @@
-//! AST predicates for Tailwind v4 typed arbitrary value classification.
-//!
-//! Each CssDataType predicate receives a `CssGenericComponentValueList` and
-//! returns whether the parsed arbitrary value satisfies that type. The caller
-//! walks utility branches in preset order, mirroring Tailwind's
-//! `infer-data-type.ts` priority model without collapsing the value to one
-//! global type first.
 
 use biome_rowan::{AstNode, AstNodeList};
 use biome_tailwind_syntax::{
@@ -572,8 +565,6 @@ fn is_image(list: &CssGenericComponentValueList) -> bool {
     count > 0
 }
 
-/// A comma-separated list of font families, none of which starts with a
-/// digit. `var()` entries are allowed but don't count as a family.
 fn is_family_name(list: &CssGenericComponentValueList) -> bool {
     let Some(segments) = split_by_comma(list) else {
         return false;
@@ -716,8 +707,6 @@ mod tests {
         arbitrary.value()
     }
 
-    // region: numeric
-
     #[test]
     fn length_matches_dimensions_and_math_functions() {
         assert!(value_matches_type(
@@ -787,9 +776,6 @@ mod tests {
         ));
     }
 
-    // endregion: numeric
-
-    // region: color / image
 
     #[test]
     fn color_matches_hash_functions_and_named_colors() {
@@ -855,9 +841,6 @@ mod tests {
         ));
     }
 
-    // endregion: color / image
-
-    // region: keyword-ish
 
     #[test]
     fn line_width_matches_single_or_multi_width_values() {
@@ -907,9 +890,6 @@ mod tests {
         ));
     }
 
-    // endregion: keyword-ish
-
-    // region: multi-value
 
     #[test]
     fn position_matches_keywords_lengths_percentages_and_vars() {
@@ -999,5 +979,4 @@ mod tests {
         ));
     }
 
-    // endregion: multi-value
 }

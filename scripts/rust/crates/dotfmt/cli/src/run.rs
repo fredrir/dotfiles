@@ -34,9 +34,6 @@ pub fn run(mut cli: Cli) -> Result<ExitCode, String> {
     if cli.add || cli.sync {
         return crate::placement::run(&cli);
     }
-    // `-l tailwindcss` is an explicit dialect request even when the target has
-    // a `.css` extension. Other language aliases keep their historical
-    // extension-based behavior (for example `-l tsx a.ts` stays `ts`).
     if cli.dialect.is_none() && dialect_hint == Some("tailwindcss") {
         cli.dialect = Some("tailwindcss".to_owned());
     }

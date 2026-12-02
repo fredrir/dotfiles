@@ -1,18 +1,3 @@
-//! Tailwind v4 variants: which ones a candidate carries, and the order
-//! Tailwind ranks them in.
-//!
-//! [variant_keys_from_candidate] resolves each variant of a candidate
-//! (`hover:`, `sm:`, `group-has-[…]:`) into a [VariantKey], or rejects the
-//! candidate when Tailwind doesn't recognize one of them.
-//!
-//! # Where the order comes from
-//!
-//! [VARIANTS] is generated from Tailwind's own design system, so each
-//! variant's `order` is Tailwind's. Breakpoints and containers instead
-//! compare by resolved length — ascending for `min-*`/`sm`/`md`,
-//! descending for `max-*` ([compare_lengths]) — and by length ONLY:
-//! variants that resolve the same length share one rank, the way
-//! Tailwind's `getVariantOrder` collapses compare-equal variants.
 
 use std::cmp::Ordering;
 
@@ -26,24 +11,6 @@ use super::design_system::{TailwindDesignSystem, ThemeLookup};
 use super::preset::{BREAKPOINT_VALUES, CONTAINER_VALUES, VARIANTS};
 use super::preset_types::{ThemeNamespace, VariantCompare, VariantEntry, VariantKind};
 
-/// A parsed variant. Registered roots borrow their name straight from
-/// the [VARIANTS] registry (`&'static str`); named values borrow their
-/// source token as a [TokenText] (a cheap ref-counted slice). Arbitrary
-/// selectors hold a [Text], which likewise borrows single-token text
-/// and copies only when the selector spans several tokens
-/// (`data-[foo=bar]`'s bracketed CSS value list).
-///
-/// Only group/peer compounds and container queries accept a modifier;
-/// everywhere else it makes the candidate invalid, so no key is built at
-/// all ([attach_modifier]). [Self::Compound] carries its modifier because
-/// group/peer scopes order by it; [Self::Functional] does not, because
-/// container modifiers never participate in ordering — `@sm/main:` ties
-/// `@sm:` on length.
-///
-/// Equality is defined as `cmp(..) == Equal`, NOT structurally: Tailwind
-/// gives variants that compare equal one shared rank (`@sm/main:` and
-/// `@sm:` resolve the same container width), so deduplicating keys
-/// collapses exactly the keys the comparator ties.
 #[derive(Clone, Debug)]
 pub(crate) enum VariantKey {
     Static(&'static str),
@@ -54,13 +21,8 @@ pub(crate) enum VariantKey {
     Compound {
         root: &'static str,
         variant: Box<Self>,
-        /// The `/scope` name, as an allocation-free view of the modifier's
-        /// value node (its inner value for bracketed forms, so
-        /// `group-hover/[.5]:` compares as `.5`, before `/menu`).
         modifier: Option<SyntaxNodeText>,
     },
-    /// A variant declared with `@custom-variant` in the user's stylesheet.
-    /// Tailwind registers these after its own variants, in declaration order.
     Custom {
         index: u16,
     },
@@ -77,12 +39,8 @@ impl Eq for VariantKey {}
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum VariantValue {
-    /// A bare value, such as `grid` in `supports-grid:` or `backdrop-filter`
-    /// in `supports-backdrop-filter:`.
     Named(Text),
     Arbitrary(Text),
-    /// A breakpoint or container size the user's stylesheet defines, resolved
-    /// to its length (`3xl` → `120rem` for `--breakpoint-3xl: 120rem`).
     Length(Text),
 }
 
@@ -115,8 +73,6 @@ fn variant_key_from_variant(
         AnyTwVariant::TwVariantExpression(expression) => {
             let mut segments = variant_segments(expression.segments())?;
             if let Some(glued) = expression.glued_value() {
-                // `@[400px]:` glues an arbitrary size to the root with no
-                // `-`; treat it like a dashed arbitrary segment.
                 segments.push(VariantSegment::Arbitrary(
                     glued.value_token().ok()?.token_text_trimmed().into(),
                 ));
@@ -131,11 +87,6 @@ fn variant_key_from_variant(
     }
 }
 
-/// Attach a variant's `/modifier` to its key, or reject the candidate.
-/// Tailwind only accepts a modifier as the scope name of a group/peer
-/// compound (`group-hover/menu:`) or of a container query (`@sm/main:`,
-/// `@max-[959px]/name:`); on any other variant it invalidates the whole
-/// candidate (`hover/foo:flex` generates nothing).
 fn attach_modifier(key: VariantKey, modifier: &AnyTwModifier) -> Option<VariantKey> {
     let value = modifier_value(modifier)?;
     match key {
@@ -146,8 +97,6 @@ fn attach_modifier(key: VariantKey, modifier: &AnyTwModifier) -> Option<VariantK
                 modifier: Some(value),
             })
         }
-        // A container modifier names the container without affecting the
-        // ordering, so the key does not keep it.
         VariantKey::Functional { root, value } if root.starts_with('@') => {
             Some(VariantKey::Functional { root, value })
         }
@@ -155,10 +104,6 @@ fn attach_modifier(key: VariantKey, modifier: &AnyTwModifier) -> Option<VariantK
     }
 }
 
-/// The comparable text of a modifier, as a tree view with no copy:
-/// bracketed values compare by their inner value list the way Tailwind
-/// compares the decoded modifier value, every other value by its own node
-/// text.
 fn modifier_value(modifier: &AnyTwModifier) -> Option<SyntaxNodeText> {
     let AnyTwModifier::TwModifier(modifier) = modifier else {
         return None;
@@ -201,15 +146,11 @@ fn variant_key_from_segments(
                 return Some(key);
             }
             let Some((root, entry, value_segments)) = variant_root_from_segments(segments) else {
-                // `@sm` glues the container root to its size with no `-` for
-                // the segment splitter to see (unlike `@max-lg` / `@min-[…]`,
-                // whose root is a registered dashed prefix).
                 return glued_container_variant(name, design);
             };
             match entry.kind {
                 VariantKind::Static if value_segments.is_empty() => {
                     if entry.compare == VariantCompare::BreakpointAsc {
-                        // A breakpoint the stylesheet redefines or removes.
                         return match design.theme_lookup(ThemeNamespace::Breakpoint, root) {
                             ThemeLookup::Defined(length) => Some(min_width_variant(length)),
                             ThemeLookup::Removed => None,
@@ -221,9 +162,6 @@ fn variant_key_from_segments(
                 VariantKind::Functional => {
                     let value = variant_value_from_segments(value_segments)?;
                     let value = resolve_size_value(entry.compare, value, design)?;
-                    // A breakpoint or container size that cannot resolve
-                    // to a length (`min-abc:`, `@max-[var(--w)]:`) is not
-                    // a valid variant, so the candidate generates nothing.
                     if !length_value_resolves(entry.compare, &value) {
                         return None;
                     }
@@ -244,10 +182,6 @@ fn variant_key_from_segments(
     }
 }
 
-/// The variant the user's stylesheet declares for a name made of named
-/// segments: a `@custom-variant`, or a breakpoint such as `3xl` from
-/// `--breakpoint-3xl`. Built-in variants keep their place, so redefining
-/// `dark` with `@custom-variant` doesn't move it.
 fn custom_variant(
     segments: &[VariantSegment],
     design: &TailwindDesignSystem,
@@ -277,8 +211,6 @@ fn custom_variant(
     }
 }
 
-/// A breakpoint variant with a resolved length. Tailwind gives `sm:` the same
-/// rank as `min-[40rem]:`, so a custom breakpoint sorts as a `min-*` variant.
 fn min_width_variant(length: &str) -> VariantKey {
     VariantKey::Functional {
         root: "min",
@@ -286,8 +218,6 @@ fn min_width_variant(length: &str) -> VariantKey {
     }
 }
 
-/// Resolves a named breakpoint or container size against the user's
-/// stylesheet. Returns `None` when the stylesheet removed the size.
 fn resolve_size_value(
     compare: VariantCompare,
     value: VariantValue,
@@ -310,19 +240,8 @@ fn resolve_size_value(
     }
 }
 
-/// Upper bound on registered variant name length, so root names can be
-/// reassembled on the stack. The longest today is `any-pointer-coarse`
-/// at 18 bytes; a test asserts the registry stays within the bound.
 const LONGEST_VARIANT_NAME: usize = 24;
 
-/// Match the longest run of leading named segments against a registered
-/// variant root and return its entry plus the remaining value segments.
-///
-/// The grammar splits a variant on every `-` without consulting the
-/// registry, so which dashed prefix is the root (`group-has-[…]:` is
-/// root `group-has`, `group-hover:` is all root) is only decidable
-/// here. The name is reassembled without allocating in a stack buffer,
-/// the way [`candidate`](super::candidate) joins static utility names.
 fn variant_root_from_segments(
     segments: &[VariantSegment],
 ) -> Option<(&'static str, &'static VariantEntry, &[VariantSegment])> {
@@ -338,7 +257,6 @@ fn variant_root_from_segments(
         let start = if index == 0 { 0 } else { len + 1 };
         let end = start + segment.len();
         if end > LONGEST_VARIANT_NAME {
-            // No registered name is this long, and prefixes only grow.
             break;
         }
         if index != 0 {
@@ -347,7 +265,6 @@ fn variant_root_from_segments(
         buf[start..end].copy_from_slice(segment.as_bytes());
         len = end;
 
-        // Joining `str`s with an ASCII byte always forms valid UTF-8.
         let probe = str::from_utf8(&buf[..len]).ok()?;
         if let Some((&name, entry)) = VARIANTS.get_entry(probe) {
             best = Some((name, entry, index + 1));
@@ -358,11 +275,6 @@ fn variant_root_from_segments(
     Some((name, entry, &segments[rest_index..]))
 }
 
-/// Resolve a glued container-query variant (`@sm`, `@3xl`) to the `@`
-/// container root plus its size value. The `@` root borrows from the
-/// registry and the size is a no-copy [TokenText] slice past the `@`. A
-/// remainder that is not a known container size (`@container`) is not a
-/// valid variant, matching Tailwind.
 fn glued_container_variant(name: &TokenText, design: &TailwindDesignSystem) -> Option<VariantKey> {
     let value = name.text().strip_prefix('@')?;
     match design.theme_lookup(ThemeNamespace::Container, value) {
@@ -387,11 +299,6 @@ fn glued_container_variant(name: &TokenText, design: &TailwindDesignSystem) -> O
     })
 }
 
-/// Whether a breakpoint or container size value resolves to a length the
-/// way Tailwind's own variant compare resolves it: a named size must be a
-/// theme value (`min-sm` resolves, `min-abc` does not) and an arbitrary
-/// size must not depend on a CSS variable. An unresolvable size makes the
-/// whole candidate invalid.
 fn length_value_resolves(compare: VariantCompare, value: &VariantValue) -> bool {
     let map = match compare {
         VariantCompare::Default => return true,
@@ -409,9 +316,6 @@ fn variant_value_from_segments(segments: &[VariantSegment]) -> Option<VariantVal
         [VariantSegment::Named(value)] => Some(VariantValue::Named(value.clone().into())),
         [VariantSegment::Arbitrary(value)] => Some(VariantValue::Arbitrary(value.clone())),
         // HACK: The grammar splits a dashed bare value on every `-`, so
-        // `supports-backdrop-filter:` arrives as `backdrop` and `filter`.
-        // We rebuild the string to work around it. A better fix would
-        // go in the parser.
         [_, _, ..] => {
             let mut value = String::new();
             for segment in segments {
@@ -430,13 +334,6 @@ fn variant_value_from_segments(segments: &[VariantSegment]) -> Option<VariantVal
 }
 
 impl Ord for VariantKey {
-    /// Ranks variants the way Tailwind's own `Variants.compare` does.
-    /// Arbitrary selectors sort after every registered variant and
-    /// among themselves by decoded selector text; registered variants
-    /// sort by Tailwind's `order`, then per shape (see
-    /// [compare_same_order_variant_keys]). This is a total order, and
-    /// `Equal` between structurally different keys is meaningful:
-    /// Tailwind gives such variants one shared rank.
     fn cmp(&self, other: &Self) -> Ordering {
         match (self, other) {
             (Self::Arbitrary(left), Self::Arbitrary(right)) => {
@@ -460,9 +357,6 @@ impl PartialOrd for VariantKey {
     }
 }
 
-/// The characters of a bracketed value the way Tailwind decodes them
-/// before comparing: `_` is a space (`[&_p]` compares as `& p`, before
-/// `[&>p]`) and `\_` a literal underscore.
 fn decoded_chars<I: Iterator<Item = char>>(chars: I) -> impl Iterator<Item = char> {
     let mut chars = chars.peekable();
     std::iter::from_fn(move || {
@@ -491,14 +385,6 @@ fn compare_registered_variant_keys(left: &VariantKey, right: &VariantKey) -> Ord
         .then_with(|| compare_same_order_variant_keys(left, left_entry, right, right_entry))
 }
 
-/// Order two registered variants that share Tailwind's `order`, the way
-/// `Variants.compare` does past its order check: compound variants
-/// compare by their nested variant and then bare-before-modifier
-/// (`group-hover:` < `group-hover/a:` < `group-hover/b:`); breakpoint and
-/// container groups compare by resolved length ONLY, so equal lengths tie
-/// into one shared rank (`@sm/main:` ties `@sm:`, `min-[40rem]:` ties
-/// `sm:`) with no root or value fallback; everything else compares by
-/// root text, then functional value.
 fn compare_same_order_variant_keys(
     left: &VariantKey,
     left_entry: &VariantEntry,
@@ -532,9 +418,6 @@ fn compare_same_order_variant_keys(
         .then_with(|| compare_functional_values(left, right))
 }
 
-/// A bare variant sorts before its modified forms, which order by
-/// modifier text; container modifiers never get here because container
-/// roots compare by length alone.
 fn compare_modifiers(left: Option<&SyntaxNodeText>, right: Option<&SyntaxNodeText>) -> Ordering {
     match (left, right) {
         (None, None) => Ordering::Equal,
@@ -544,11 +427,6 @@ fn compare_modifiers(left: Option<&SyntaxNodeText>, right: Option<&SyntaxNodeTex
     }
 }
 
-/// Tailwind's breakpoint/container comparator: resolve each variant to
-/// its length (`sm` → `40rem`, `min-[600px]` → `600px`) and compare with
-/// [compare_length_values]. An unresolvable side sorts first ascending
-/// and last descending; unresolvable named or `var(`-dependent sizes
-/// never get here because [length_value_resolves] rejects the candidate.
 fn compare_lengths(left: &VariantKey, right: &VariantKey, compare: VariantCompare) -> Ordering {
     let ascending = matches!(
         compare,
@@ -591,15 +469,6 @@ fn resolved_length(key: &VariantKey, container: bool) -> Option<&str> {
     }
 }
 
-/// Tailwind's length comparator (`compareBreakpoints`): the unit strings
-/// compare first — the text minus digit and dot runs, or the prefix up to
-/// a `(` — so `px` values group before `rem` values regardless of
-/// magnitude, which is why arbitrary pixel sizes sort before every named
-/// (rem) breakpoint. Equal units compare by leading integer, reversed for
-/// descending groups (the unit comparison is not reversed, matching
-/// Tailwind). A side with no leading integer falls back to plain text.
-/// Equal integers tie even when the text differs (`24rem` vs `24.5rem`),
-/// which shares a rank.
 fn compare_length_values(left: &str, right: &str, ascending: bool) -> Ordering {
     if left == right {
         return Ordering::Equal;
@@ -615,9 +484,6 @@ fn compare_length_values(left: &str, right: &str, ascending: bool) -> Ordering {
     }
 }
 
-/// The "unit" of a length value: everything up to a `(` for functional
-/// values (`calc(…)` → `calc`), otherwise the text with digit and dot
-/// characters removed (`40rem` → `rem`).
 fn unit_chars(value: &str) -> impl Iterator<Item = char> + '_ {
     let (prefix, strip_digits) = match value.find('(') {
         Some(index) => (&value[..index], false),
@@ -628,8 +494,6 @@ fn unit_chars(value: &str) -> impl Iterator<Item = char> + '_ {
         .filter(move |c| !strip_digits || !matches!(c, '0'..='9' | '.'))
 }
 
-/// `parseInt` on a length value: an optional sign and leading digit run,
-/// `None` when the text does not start with one.
 fn leading_integer(value: &str) -> Option<i64> {
     let value = value.trim_start();
     let (negative, digits) = match value.as_bytes().first() {
@@ -714,9 +578,7 @@ mod tests {
         assert_eq!(leading_integer("+5"), Some(5));
         assert_eq!(leading_integer("-12px"), Some(-12));
         assert_eq!(leading_integer(" 600px"), Some(600));
-        // `parseInt` stops at the dot, so `24.5rem` compares as 24.
         assert_eq!(leading_integer("24.5rem"), Some(24));
-        // ...and a leading dot has no integer part at all.
         assert_eq!(leading_integer(".5rem"), None);
         assert_eq!(leading_integer("px"), None);
         assert_eq!(leading_integer(""), None);
@@ -732,19 +594,15 @@ mod tests {
         assert_eq!(unit_of("1.5rem"), "rem");
         assert_eq!(unit_of("15xyz"), "xyz");
         assert_eq!(unit_of("100%"), "%");
-        // A functional value keeps its digits and cuts at the paren.
         assert_eq!(unit_of("calc(100px+1px)"), "calc");
     }
 
     #[test]
     fn length_values_compare_by_unit_text_then_magnitude() {
-        // `px` < `rem` textually, so pixel sizes group before rem sizes
-        // regardless of magnitude...
         assert_eq!(
             compare_length_values("600px", "40rem", true),
             Ordering::Less
         );
-        // ...and descending only reverses the magnitude, never the unit.
         assert_eq!(
             compare_length_values("900px", "24rem", false),
             Ordering::Less
@@ -753,13 +611,10 @@ mod tests {
             compare_length_values("900px", "100px", false),
             Ordering::Less
         );
-        // Equal leading integers tie even when the text differs; the tie
-        // shares a rank.
         assert_eq!(
             compare_length_values("24rem", "24.5rem", true),
             Ordering::Equal
         );
-        // A side with no leading integer falls back to plain text.
         assert_eq!(
             compare_length_values(".5rem", "24rem", true),
             Ordering::Less
@@ -775,8 +630,6 @@ mod tests {
         assert_eq!(decoded("&_p"), "& p");
         assert_eq!(decoded(r"&\_p"), "&_p");
         assert_eq!(decoded(r"a\__b"), "a_ b");
-        // A space compares below `.` and `>`, giving Tailwind's
-        // `[&_p]` < `[&.a]` < `[&>p]` selector order.
         assert!(decoded("&_p") < decoded("&.a"));
         assert!(decoded("&.a") < decoded("&>p"));
     }

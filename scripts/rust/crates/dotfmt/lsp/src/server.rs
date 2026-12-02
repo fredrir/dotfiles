@@ -387,8 +387,6 @@ impl Server {
         dotfmt_typescript::Config::from_settings(effective.settings(language)).ok()
     }
 
-    /// The shared Tailwind options for this document's language. CSS, HTML and
-    /// TypeScript each expose the same `tailwind` block.
     fn tailwind_config(&self, path: &Path, language: Language) -> Option<dotfmt_tailwind::Config> {
         if !matches!(
             language,
@@ -598,7 +596,7 @@ impl Server {
             for root in &roots {
                 items.push(json!({
                     "section": "dotfmt",
-                    "scopeUri": uri::from_path(root),
+                    "scopeUri": uri::from_path(&self.workspace.spelled(root)),
                 }));
                 pending.insert(root.clone());
             }
@@ -658,7 +656,7 @@ impl Server {
         let server = Arc::clone(self);
         thread::spawn(move || {
             let known = server.settings.has_folder(&root);
-            let requested = root.clone();
+            let requested = server.workspace.spelled(&root);
             let result = client.request(
                 "workspace/configuration",
                 json!({
@@ -1864,7 +1862,7 @@ impl Server {
                             continue;
                         };
                         let root = crate::workspace::normalize(&path);
-                        roots.push(root.clone());
+                        roots.push(path);
                         if !self.settings.has_folder(&root) {
                             self.settings.set_folder(root.clone(), Settings::default());
                         }
@@ -2475,9 +2473,6 @@ mod tests {
         ]
     }
 
-    /// Tests must not inherit the developer's `~/.config/dotfmt/dotfmt.dotfile`.
-    /// Its global options can disable languages or set `final_newline = false`.
-    /// An explicit `globalConfig` option from a test still wins.
     fn isolate_global_config(mut options: Value, root: &Path) -> Value {
         let explicit = options.get("globalConfig").is_some()
             || options
@@ -3018,7 +3013,6 @@ mod tests {
             }))
             .unwrap();
         assert_eq!(value["dialect"], json!("tailwindcss"), "{value:?}");
-        // An untitled buffer resolves its project from the process directory.
         assert!(value["tailwind"]["orderSource"].is_string(), "{value:?}");
     }
 

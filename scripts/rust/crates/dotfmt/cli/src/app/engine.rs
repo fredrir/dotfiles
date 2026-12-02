@@ -21,12 +21,6 @@ pub struct Engine {
     kind: Kind,
     repair: bool,
     verbose: bool,
-    /// Project-level Tailwind notices already printed by this run.
-    ///
-    /// The formatter visits every file of a project, so a discovery-level fact
-    /// such as "this is a Tailwind v3 project" must not repeat per file. Every
-    /// clone shares the set and the key is the message itself, which names the
-    /// project rather than the file.
     notices: Arc<Mutex<HashSet<String>>>,
 }
 
@@ -573,10 +567,6 @@ impl Engine {
             return Ok(());
         }
 
-        // `tailwind_order = rust` runs discovery as well: it is what supplies
-        // the project's class prefix and `important` flag, and it carries the
-        // `--verbose` warnings. `project_order_for` builds the built-in design
-        // without the project's theme for that mode.
         match dotfmt_tailwind::project::project_order_for(
             root,
             Some(path),
@@ -614,8 +604,6 @@ impl Engine {
                     )
                     .with_path(path));
                 }
-                // Unconditional and once per project: silently formatting with
-                // the built-in order is what made v3 projects look healthy.
                 self.notice_once(&format!("{error}; using the built-in order"));
                 *sorter = Some(
                     dotfmt_tailwind::Sorter::native(
@@ -629,25 +617,6 @@ impl Engine {
         }
     }
 
-    /// Report a design system that cannot match the project, at most once per
-    /// project per run.
-    ///
-    /// Three independent things can be wrong, and each used to be silent on the
-    /// default path:
-    ///
-    /// * the project is Tailwind v3, whose order only its JavaScript config can
-    ///   produce — the native v3 table is an approximation, and
-    ///   `tailwind_order = rust` does not even use it;
-    /// * the stylesheet that decides the order belongs to another package and
-    ///   asks for a different Tailwind major than this package's own manifest;
-    /// * the design system is incomplete, so a class the project really defines
-    ///   is unknown here.
-    ///
-    /// The incomplete notice is suppressed only when *every* active cause has
-    /// already been stated by one of the notices above. A v3 project can be
-    /// incomplete for its JavaScript config *and* for an unreadable `@import` at
-    /// the same time; the first is covered by the v3 notice, the second is not,
-    /// and it must still be named.
     fn report_tailwind_design(
         &self,
         discovery: &dotfmt_tailwind::project::Discovery,
@@ -658,12 +627,6 @@ impl Engine {
 
         let root = discovery.package_root.display();
         if let Some(conflict) = &discovery.version_conflict {
-            // A strong v4 CSS marker beats a `^3` range, and for the package that
-            // owns the stylesheet that is the right precedence. When discovery
-            // picked the stylesheet from a *sibling* package, this package is
-            // sorted with a table its own `package.json` contradicts, and saying
-            // so only under `--verbose` made a v3 package with a v4 order look
-            // healthy.
             let table = if matches!(order, dotfmt_tailwind::OrderSource::Rust) {
                 "the built-in Tailwind v4 order".to_owned()
             } else {
@@ -679,13 +642,9 @@ impl Engine {
                 conflict.package_major
             ));
         }
-        // Causes one of the notices above has already stated.
         let mut stated = DesignIncomplete::EMPTY;
         if engine.design().version() == Some(3) {
             stated |= DesignIncomplete::JAVASCRIPT;
-            // Honest degradation: the native v3 order cannot see the project's
-            // `tailwind.config.js`. Said once per project, unconditionally — not
-            // per file and not only under `--verbose`.
             self.notice_once(&format!(
                 "Tailwind v3 order for {root}: the native v3 order is used, and tailwind.config.js is not read, so theme.extend, plugins, prefix/separator and corePlugins are ignored and prefixed class names may be unknown.\n  Set tailwind_version = 4 to force the v4 order."
             ));
@@ -693,27 +652,12 @@ impl Engine {
             && matches!(order, dotfmt_tailwind::OrderSource::Rust)
         {
             stated |= DesignIncomplete::JAVASCRIPT;
-            // The engine is the built-in v4 preset, but the *project* is v3.
-            // Keying the notice on the engine kept this case silent, so a v3
-            // project formatted with `tailwind_order = rust` looked healthy.
             self.notice_once(&format!(
                 "Tailwind v3 project {root}: tailwind_order = rust uses the built-in v4 order, and tailwind.config.js is not read, so theme.extend, plugins, prefix/separator and corePlugins are ignored and prefixed class names may be unknown.\n  Use tailwind_order = auto to sort with the native v3 order instead."
             ));
         }
-        // `tailwind_version = 4` on a v3 project is an explicit choice; a v4
-        // project needs no notice.
         let unstated = discovery.design_incomplete_causes().difference(stated);
         if !unstated.is_empty() {
-            // The consequence depends on the resolved engine, and the notice must
-            // describe what actually happens:
-            //
-            // * `tailwind_order = rust` keeps a built-in engine, and
-            //   `conservative_fallback` deliberately does not apply there, so
-            //   unknown classes hoist to the front and the rest is sorted with
-            //   the built-in order;
-            // * every other mode falls back to the input order for a list that
-            //   holds an unknown class (`ProjectPartial`, or `Builtin`), which is
-            //   what the "keep their input order" wording promises.
             let consequence = if matches!(order, dotfmt_tailwind::OrderSource::Rust) {
                 "Classes it would define are unknown, so they sort first, in their input order, and only the classes the built-in order knows are ranked."
             } else {
@@ -726,7 +670,6 @@ impl Engine {
         }
     }
 
-    /// Print a project-level Tailwind notice at most once per run.
     fn notice_once(&self, message: &str) {
         if self
             .notices

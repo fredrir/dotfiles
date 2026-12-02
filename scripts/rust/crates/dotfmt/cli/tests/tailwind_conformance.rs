@@ -1,10 +1,3 @@
-//! End-to-end CLI conformance for Tailwind CSS recognition and formatting.
-//!
-//! Run: `cargo test -p dotfmt --test tailwind_conformance`
-//!
-//! Pending: `--explain` auto-detection depends on `Dialect::detect` (CSS
-//! workstream). Formatting tests use `tailwind_order = rust` so they never
-//! touch Node, npm, or a project Tailwind install.
 
 #![forbid(unsafe_code)]
 
@@ -26,8 +19,6 @@ fn multiset(classes: &str) -> BTreeMap<&str, usize> {
 }
 
 fn class_values<'a>(html: &'a str, attribute: &str) -> Vec<&'a str> {
-    // Require the attribute to start a token, so `class` does not also match
-    // `:class`/`v-bind:class` framework expressions.
     let needle = format!(" {attribute}=\"");
     let mut values = Vec::new();
     let mut rest = html;
@@ -165,7 +156,6 @@ fn v3_project_entry_is_detected_without_executing_the_js_config() {
             .starts_with("language css\ndialect  tailwindcss\n"),
         "{output:?}"
     );
-    // The unexecuted config stays byte-identical; formatting the CSS also works.
     let formatted = dotfmt(root.path()).arg("src/app.css").run();
     assert!(formatted.success(), "{formatted:?}");
     let css = fs::read_to_string(root.path().join("src/app.css")).unwrap();
@@ -219,7 +209,6 @@ fn html_class_attributes_and_tailwindcss_style_block_keep_their_classes() {
             );
         }
     }
-    // Framework expressions are preserved, not rewritten as plain classes.
     let vue = formatted
         .split(":class=\"")
         .nth(1)

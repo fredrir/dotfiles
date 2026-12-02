@@ -4,11 +4,13 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use dotfmt::app::Session;
+use dotfmt_core::path::rebase;
 
 use crate::settings::SettingsStore;
 
 pub struct Workspace {
     roots: Mutex<Vec<PathBuf>>,
+    spellings: Mutex<Vec<(PathBuf, PathBuf)>>,
     sessions: Mutex<HashMap<PathBuf, Arc<Mutex<Session>>>>,
     settings: Option<Arc<SettingsStore>>,
     global: Option<PathBuf>,
@@ -17,6 +19,7 @@ pub struct Workspace {
 impl Workspace {
     pub fn new(roots: Vec<PathBuf>) -> Self {
         Self {
+            spellings: Mutex::new(spellings(&roots, &[])),
             roots: Mutex::new(normalized(roots)),
             sessions: Mutex::new(HashMap::new()),
             settings: None,
@@ -30,6 +33,7 @@ impl Workspace {
         global: Option<PathBuf>,
     ) -> Self {
         Self {
+            spellings: Mutex::new(spellings(&roots, &[])),
             roots: Mutex::new(normalized(roots)),
             sessions: Mutex::new(HashMap::new()),
             settings: Some(settings),
@@ -38,8 +42,24 @@ impl Workspace {
     }
 
     pub fn set_roots(&self, roots: Vec<PathBuf>) {
+        {
+            let mut current = self
+                .spellings
+                .lock()
+                .unwrap_or_else(|error| error.into_inner());
+            *current = spellings(&roots, &current);
+        }
         let mut current = self.roots.lock().unwrap_or_else(|error| error.into_inner());
         *current = normalized(roots);
+    }
+
+    pub fn spelled(&self, path: &Path) -> PathBuf {
+        self.spellings
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .iter()
+            .find_map(|(canonical, spelled)| rebase(path, canonical, spelled))
+            .unwrap_or_else(|| path.to_path_buf())
     }
 
     pub fn roots(&self) -> Vec<PathBuf> {
@@ -132,6 +152,30 @@ fn belongs_to(roots: &[PathBuf], path: &Path, root: &Path) -> bool {
     path.starts_with(root) && nearest.is_none_or(|nearest| !nearest.starts_with(root))
 }
 
+fn spellings(roots: &[PathBuf], previous: &[(PathBuf, PathBuf)]) -> Vec<(PathBuf, PathBuf)> {
+    let mut pairs: Vec<(PathBuf, PathBuf)> = Vec::new();
+    for root in roots {
+        let canonical = normalize(root);
+        if pairs.iter().any(|(known, _)| known == &canonical) {
+            continue;
+        }
+        let spelled = lexical(root);
+        let spelled = if spelled == canonical {
+            previous
+                .iter()
+                .find(|(known, _)| known == &canonical)
+                .map(|(_, spelled)| spelled.clone())
+        } else {
+            Some(spelled)
+        };
+        if let Some(spelled) = spelled {
+            pairs.push((canonical, spelled));
+        }
+    }
+    pairs.sort_by_key(|(canonical, _)| std::cmp::Reverse(canonical.components().count()));
+    pairs
+}
+
 fn normalized(roots: Vec<PathBuf>) -> Vec<PathBuf> {
     let mut roots: Vec<PathBuf> = roots.iter().map(|root| normalize(root)).collect();
     roots.sort();
@@ -143,12 +187,22 @@ pub(crate) fn normalize(path: &Path) -> PathBuf {
     if let Ok(path) = std::fs::canonicalize(path) {
         return path;
     }
-    if let (Some(parent), Some(name)) = (path.parent(), path.file_name())
-        && let Ok(parent) = std::fs::canonicalize(parent)
-    {
-        return parent.join(name);
+    let lexical = lexical(path);
+    let mut existing = lexical.as_path();
+    let mut missing = Vec::new();
+    loop {
+        if let Ok(base) = std::fs::canonicalize(existing) {
+            return missing
+                .iter()
+                .rev()
+                .fold(base, |path, name| path.join(name));
+        }
+        let (Some(parent), Some(name)) = (existing.parent(), existing.file_name()) else {
+            return lexical;
+        };
+        missing.push(name);
+        existing = parent;
     }
-    lexical(path)
 }
 
 pub(crate) fn lexical(path: &Path) -> PathBuf {

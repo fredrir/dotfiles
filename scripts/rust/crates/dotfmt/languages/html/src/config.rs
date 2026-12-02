@@ -156,8 +156,6 @@ impl Config {
             "single_attr_same_line" => self.single_attr_same_line = flag(key, value)?,
             "script_indent" => self.script_indent = flag(key, value)?,
             "style_indent" => self.style_indent = flag(key, value)?,
-            // `stylesheet` and `config` carry the declaring file's directory as
-            // their base, so they stay here instead of in `apply_setting`.
             "tailwind_stylesheet" => {
                 self.tailwind.stylesheet = Some(value.into());
                 self.tailwind.stylesheet_base = setting_base(global, source);

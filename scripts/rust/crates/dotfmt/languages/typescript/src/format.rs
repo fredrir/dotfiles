@@ -83,20 +83,8 @@ pub fn format(
     Ok(output)
 }
 
-/// Build the oxc options for one file, expanding Tailwind regex patterns
-/// against that file's own identifiers.
-///
-/// Expansion happens at this single point because oxc's Tailwind matcher is
-/// inside the pinned `oxc_formatter` dependency and only accepts literal names:
-/// the configured `/.../flags` patterns must be resolved into literals before
-/// the options reach the formatter. This is the only place that holds both the
-/// config and the source text, and it runs once per file before the first of the
-/// up-to-[`MAX_FORMAT_PASSES`] passes, so no pass can observe a stale list.
 fn options_for(path: &Path, text: &str, config: &Config) -> JsFormatOptions {
     let mut options = config.js_options_for_path(path);
-    // `sort_tailwindcss` is `None` when Tailwind is off, so an off mode never
-    // harvests and never expands. `preserve_whitespace` is passed through
-    // untouched: only the pattern lists can hold a regex.
     if let Some(sort) = options.sort_tailwindcss.as_mut()
         && let Some(names) = crate::config::tailwind_names(&config.tailwind, text)
     {
@@ -427,8 +415,6 @@ fn sort_list(sorter: &dotfmt_tailwind::Sorter, list: &str) -> String {
     if sorted_spans.is_empty() {
         return String::new();
     }
-    // Separators are positional, so duplicate removal cannot shift the
-    // remaining whitespace runs or make a second pass unstable.
     let mut output = String::with_capacity(list.len());
     output.push_str(&list[..first.0]);
     for (index, (start, end)) in sorted_spans.iter().enumerate() {
@@ -444,8 +430,6 @@ fn sort_list(sorter: &dotfmt_tailwind::Sorter, list: &str) -> String {
     output
 }
 
-/// Top-level class token ranges. Mirrors `dotfmt_tailwind::sorter::split_classes`
-/// so separator reconstruction agrees with the sorter's tokenizer.
 fn class_spans(value: &str) -> Vec<(usize, usize)> {
     let mut spans = Vec::new();
     let mut start = None;
@@ -568,8 +552,6 @@ mod tests {
     #[test]
     fn curated_tailwind_functions_are_enabled_by_default() {
         let config = config(false);
-        // Iterate the real default list so this test cannot drift from
-        // `default_functions()` again.
         for function in TailwindConfig::default_functions() {
             let output = run(
                 &format!("const value = {function}(\"p-4 flex m-4\");\n"),
@@ -579,13 +561,6 @@ mod tests {
         }
     }
 
-    /// `twMerge` is a last-wins conflict resolver, so sorting inside it flips the
-    /// winner (`twMerge("p-4 p-2")` resolves to `p-2`, and a sorted list would
-    /// make `p-4` win). It is therefore absent from the default function list and
-    /// its argument must stay byte-identical.
-    ///
-    /// `twJoin` is only its sibling and is a plain concatenator, like `clsx`, so
-    /// its absence carries no hazard of its own.
     #[test]
     fn tw_merge_is_not_sorted_by_default_because_it_is_last_wins() {
         let defaults = TailwindConfig::default_functions();
@@ -603,10 +578,6 @@ mod tests {
         assert!(output.contains("\"p-4 p-2\""), "{output}");
     }
 
-    /// The deliberate trade-off next to the test above: `cn` is usually
-    /// `twMerge(clsx(...))`, so it carries the same last-wins hazard, but it stays
-    /// a default because it is the dominant ecosystem helper. Sorting inside `cn`
-    /// is the documented consequence.
     #[test]
     fn cn_is_sorted_by_default_even_though_it_may_resolve_conflicts() {
         let config = config(false);

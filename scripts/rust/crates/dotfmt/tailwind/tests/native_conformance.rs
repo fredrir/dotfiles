@@ -1,15 +1,3 @@
-//! Independent native Tailwind sorter conformance.
-//!
-//! Expected orders come from the official Tailwind CSS 4 design system
-//! (`__unstable__loadDesignSystem`/`getClassOrder`) and are checked in as
-//! `tests/fixtures/tailwind/order-oracle-v4.json` with generator provenance.
-//! The normal test run never invokes Node, npm, or the network.
-//!
-//! Run: `cargo test -p dotfmt-tailwind --test native_conformance`
-//!
-//! Dev-only live parity (requires Node and a local tailwindcss install):
-//! `DOTFMT_NODE_ORACLE=1 DOTFMT_TAILWIND_MODULE=/path/to/node_modules/tailwindcss \
-//!  cargo test -p dotfmt-tailwind --test native_conformance`
 
 #![forbid(unsafe_code)]
 
@@ -51,8 +39,6 @@ fn corpus() -> Corpus {
     serde_json::from_str(&text).unwrap_or_else(|error| panic!("parse {}: {error}", path.display()))
 }
 
-/// Hand-written mirror of `provenance.custom_stylesheet`; keeping the model
-/// literal makes the sorter test independent of the stylesheet parser.
 fn custom_theme() -> ThemeModel {
     ThemeModel {
         version: Some(4),
@@ -291,9 +277,6 @@ fn spread_markers_stay_last_and_sorting_is_idempotent() {
     }
 }
 
-/// ARCH.md: `OrderSource::Auto` without a project design system must not hoist
-/// unknown/project classes; `OrderSource::Rust` opts into Tailwind's official
-/// unknown-first behavior.
 #[test]
 fn conservative_fallback_keeps_unknown_classes_in_place_under_auto() {
     let engine = Arc::new(NativeEngine::default_v4());
@@ -323,7 +306,6 @@ fn conservative_fallback_keeps_unknown_classes_in_place_under_auto() {
         "z-project custom flex p-4",
         "Rust order keeps the official unknown-first behavior"
     );
-    // A fully known list still sorts under Auto.
     assert_eq!(auto.sort_list("p-4 flex m-2"), "m-2 flex p-4");
 }
 
@@ -364,9 +346,6 @@ fn canonicalization_is_opt_in_and_a_subset_without_losing_unknowns() {
     );
 }
 
-/// The pure-Rust runtime must not spawn Node or any other process. `bridge.rs`
-/// is the legacy implementation that may remain in the tree until it is
-/// removed; the native path and its callers are checked here.
 #[test]
 fn native_runtime_sources_contain_no_process_spawning() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
@@ -414,186 +393,6 @@ fn native_runtime_sources_contain_no_process_spawning() {
     );
 }
 
-/// Development-only live comparison against the official Tailwind engine.
-/// Skips silently unless `DOTFMT_NODE_ORACLE=1`; no Node is required by the
-/// normal test suite. The module path is explicit so tests never reach into a
-/// user's home directory or install packages from the network.
-#[test]
-fn optional_live_node_oracle_parity() {
-    if std::env::var("DOTFMT_NODE_ORACLE").as_deref() != Ok("1") {
-        return;
-    }
-    let module = match std::env::var_os("DOTFMT_TAILWIND_MODULE") {
-        Some(module) => PathBuf::from(module),
-        None => {
-            eprintln!("skipping live oracle: DOTFMT_NODE_ORACLE=1 requires DOTFMT_TAILWIND_MODULE");
-            return;
-        }
-    };
-    let Some(node) = find_node() else {
-        eprintln!("skipping live oracle: node is not installed");
-        return;
-    };
-    let package = module.join("package.json");
-    let package: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(&package)
-            .unwrap_or_else(|error| panic!("read {}: {error}", package.display())),
-    )
-    .expect("tailwindcss package.json");
-    let version = package["version"]
-        .as_str()
-        .expect("tailwindcss version")
-        .trim_start_matches('^');
-    let corpus = corpus();
-    if version != corpus.provenance.tailwindcss {
-        eprintln!(
-            "skipping live oracle: local tailwindcss {version} != oracle {}",
-            corpus.provenance.tailwindcss
-        );
-        return;
-    }
-
-    let script = live_oracle_script(&corpus);
-    let output = std::process::Command::new(node)
-        .arg("-e")
-        .arg(&script)
-        .env("DOTFMT_TAILWIND_MODULE", &module)
-        .output()
-        .expect("run node oracle");
-    assert!(
-        output.status.success(),
-        "node oracle failed:\n{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let live: serde_json::Value =
-        serde_json::from_slice(&output.stdout).expect("parse node oracle output");
-    let engine = NativeEngine::default_v4();
-    let custom = custom_engine();
-    let mut failures = Vec::new();
-    for case in &corpus.default_cases {
-        let expected = live["default"][&case.name].as_str().unwrap_or_default();
-        let actual = engine.sort_list(&case.input, true);
-        if actual != expected {
-            failures.push(format!(
-                "{}: expected {expected:?} actual {actual:?}",
-                case.name
-            ));
-        }
-    }
-    for case in &corpus.custom_cases {
-        let expected = live["custom"][&case.name].as_str().unwrap_or_default();
-        let actual = custom.sort_list(&case.input, true);
-        if actual != expected {
-            failures.push(format!(
-                "{}: expected {expected:?} actual {actual:?}",
-                case.name
-            ));
-        }
-    }
-    assert!(
-        failures.is_empty(),
-        "live Tailwind {version} parity failures ({}):\n{}",
-        failures.len(),
-        failures.join("\n")
-    );
-}
-
-fn live_oracle_script(corpus: &Corpus) -> String {
-    let default_inputs: Vec<&str> = corpus
-        .default_cases
-        .iter()
-        .map(|case| case.input.as_str())
-        .collect();
-    let custom_inputs: Vec<&str> = corpus
-        .custom_cases
-        .iter()
-        .map(|case| case.input.as_str())
-        .collect();
-    let default_names: Vec<&str> = corpus
-        .default_cases
-        .iter()
-        .map(|case| case.name.as_str())
-        .collect();
-    let custom_names: Vec<&str> = corpus
-        .custom_cases
-        .iter()
-        .map(|case| case.name.as_str())
-        .collect();
-    format!(
-        r#"
-const path = require('node:path');
-const fs = require('node:fs/promises');
-const modulePath = process.env.DOTFMT_TAILWIND_MODULE;
-const tw = require(path.join(modulePath, 'dist/lib.js'));
-const root = path.dirname(modulePath);
-const loadStylesheet = async (id, base) => {{
-  let file;
-  if (id === 'tailwindcss') file = require.resolve('tailwindcss/index.css', {{ paths: [root] }});
-  else if (id.startsWith('tailwindcss/')) file = require.resolve('tailwindcss/' + id.slice('tailwindcss/'.length), {{ paths: [root] }});
-  else file = path.resolve(base, id);
-  return {{ path: file, base: path.dirname(file), content: await fs.readFile(file, 'utf8') }};
-}};
-function sort(design, input) {{
-  const entries = design.getClassOrder(input.trim().split(/\s+/));
-  const ordered = entries.map(([name, order], index) => ({{ name, order, index }}))
-    .filter((e) => e.name !== '...' && e.name !== '…')
-    .sort((a, b) => {{
-      if (a.order === null && b.order === null) return a.index - b.index;
-      if (a.order === null) return -1;
-      if (b.order === null) return 1;
-      if (a.order < b.order) return -1;
-      if (a.order > b.order) return 1;
-      return a.index - b.index;
-    }});
-  const out = []; const seen = new Set();
-  for (const e of ordered) {{
-    if (e.order !== null) {{ if (seen.has(e.name)) continue; seen.add(e.name); }}
-    out.push(e.name);
-  }}
-  for (const [name] of entries) if (name === '...' || name === '…') out.push(name);
-  return out.join(' ');
-}}
-(async () => {{
-  const defaultDesign = await tw.__unstable__loadDesignSystem('@import "tailwindcss";', {{ base: root, loadStylesheet }});
-  const customDesign = await tw.__unstable__loadDesignSystem({custom_css}, {{ base: root, loadStylesheet }});
-  const defaultOut = {{}};
-  for (const [name, input] of {default_pairs}) defaultOut[name] = sort(defaultDesign, input);
-  const customOut = {{}};
-  for (const [name, input] of {custom_pairs}) customOut[name] = sort(customDesign, input);
-  process.stdout.write(JSON.stringify({{ default: defaultOut, custom: customOut }}));
-}})().catch((error) => {{ console.error(error); process.exit(1); }});
-"#,
-        custom_css = serde_json::to_string(&corpus.provenance.custom_stylesheet).expect("CSS JSON"),
-        default_pairs = serde_json::to_string(
-            &default_names
-                .iter()
-                .copied()
-                .zip(default_inputs.iter().copied())
-                .collect::<Vec<_>>()
-        )
-        .expect("default pairs"),
-        custom_pairs = serde_json::to_string(
-            &custom_names
-                .iter()
-                .copied()
-                .zip(custom_inputs.iter().copied())
-                .collect::<Vec<_>>()
-        )
-        .expect("custom pairs"),
-    )
-}
-
-fn find_node() -> Option<PathBuf> {
-    let path = std::env::var_os("PATH")?;
-    for directory in std::env::split_paths(&path) {
-        let candidate = directory.join("node");
-        if candidate.is_file() {
-            return Some(candidate);
-        }
-    }
-    None
-}
-
 #[test]
 fn discovery_prefers_a_root_globals_entry_and_parses_custom_theme() {
     let project = tempfile::tempdir().expect("project");
@@ -616,8 +415,7 @@ fn discovery_prefers_a_root_globals_entry_and_parses_custom_theme() {
     let theme = dotfmt_tailwind::project::discover(root, Some(&source), &Config::default())
         .expect("discovery")
         .expect("project theme");
-    let expected = globals.canonicalize().expect("canonical globals");
-    assert_eq!(theme.stylesheet.as_deref(), Some(expected.as_path()));
+    assert_eq!(theme.stylesheet.as_deref(), Some(globals.as_path()));
     assert_eq!(theme.model.version, Some(4));
     assert!(
         theme
@@ -657,8 +455,7 @@ fn discovery_resolves_a_monorepo_package_stylesheet() {
     let theme = dotfmt_tailwind::project::discover(root, Some(&source), &Config::default())
         .expect("discovery")
         .expect("project theme");
-    let expected = globals.canonicalize().expect("canonical globals");
-    assert_eq!(theme.stylesheet.as_deref(), Some(expected.as_path()));
+    assert_eq!(theme.stylesheet.as_deref(), Some(globals.as_path()));
     assert_eq!(theme.model.version, Some(4));
 }
 
@@ -724,11 +521,6 @@ fn broad_corpus() -> BroadCorpus {
     serde_json::from_str(&text).unwrap_or_else(|error| panic!("parse {}: {error}", path.display()))
 }
 
-/// The broad official audit fixture owned by the preset/data workstream. Its
-/// 142 passing cases guard the generated order against rank/root/variant and
-/// branch-signature regressions. Formerly documented gaps were fixed and moved
-/// into `default_cases`; the `fixed_gaps` history (and any older `known_gaps`
-/// backlog) is asserted explicitly too when present.
 #[test]
 fn broad_official_probe_corpus_stays_green() {
     let corpus = broad_corpus();

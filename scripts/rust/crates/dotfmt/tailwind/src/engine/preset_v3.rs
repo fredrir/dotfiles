@@ -1,27 +1,11 @@
-//! Tailwind CSS v3.4.17 default-ordering data (generated, do not hand-edit).
-//!
-//! Source: official `tailwindcss@3.4.17` (`resolveConfig({})` -> `createContext`
-//! -> `candidateRuleMap` / `getClassList` / `offsets`), read with the dev-only
-//! script `tests/fixtures/tailwind/generate_preset_v3.mjs`. See
-//! `tests/fixtures/tailwind/README.md` for the measured ordering mechanism.
-//!
-//! v3 orders a candidate by its generating plugin, then by plain ASCII byte
-//! order; values are never ranked. `rank` is therefore a plugin position
-//! (`layer_position * 1_000_000 + sort.index`), shared by every value of one
-//! `matchUtilities`/`addUtilities` call. A functional root appears once per
-//! plugin that registers it: `border` has a width branch and a colour branch.
-//!
 //! Tailwind CSS is MIT licensed (Tailwind Labs Inc.).
 
 use phf::{phf_map, phf_set};
 
 use super::v3_order::{V3Arbitrary, V3Branch, V3Root, V3Values};
 
-/// `layer_position * 1_000_000 + sort.index`, where layer positions are
-/// `defaults 0`, `base 1`, `components 2`, `utilities 3`.
 pub(super) const V3_UTILITIES_LAYER: u32 = 3_000_000;
 
-/// The built-in v3 plugin rank of each static utility, by exact class name.
 pub(super) static V3_STATIC_RANKS: phf::Map<&'static str, u32> = phf_map! {
     "absolute" => 3000009u32, "align-baseline" => 3000359u32, "align-bottom" => 3000362u32, "align-middle" => 3000361u32,
     "align-sub" => 3000365u32, "align-super" => 3000366u32, "align-text-bottom" => 3000364u32, "align-text-top" => 3000363u32,
@@ -115,11 +99,6 @@ pub(super) static V3_STATIC_RANKS: phf::Map<&'static str, u32> = phf_map! {
     "whitespace-nowrap" => 3000280u32, "whitespace-pre" => 3000281u32, "whitespace-pre-line" => 3000282u32, "whitespace-pre-wrap" => 3000283u32,
 };
 
-/// The built-in v3 plugin rank of each functional root.
-///
-/// A root with several branches is shared by several plugins (`border` is both
-/// `borderWidth` and `borderColor`); branches are ordered by rank and the first
-/// one whose value set accepts the value decides the rank.
 pub(super) static V3_ROOTS: phf::Map<&'static str, V3Root> = phf_map! {
     "accent" => V3Root { branches: &[V3Branch { rank: 3000407u32, values: V3Values::Keywords(0), arbitrary: V3Arbitrary::Any }], negative: false },
     "animate" => V3Root { branches: &[V3Branch { rank: 3000095u32, values: V3Values::Keywords(1), arbitrary: V3Arbitrary::Any }], negative: false },
@@ -297,10 +276,7 @@ pub(super) static V3_ROOTS: phf::Map<&'static str, V3Root> = phf_map! {
     "z" => V3Root { branches: &[V3Branch { rank: 3000017u32, values: V3Values::Keywords(60), arbitrary: V3Arbitrary::Any }], negative: true },
 };
 
-/// Keyword value sets, shared between roots (`p`, `m`, `gap` and 33 more all
-/// use set 0).
 pub(super) static V3_KEYWORD_SETS: &[&[&str]] = &[
-    // 0
     &[
         "amber-100",
         "amber-200",
@@ -551,32 +527,21 @@ pub(super) static V3_KEYWORD_SETS: &[&[&str]] = &[
         "zinc-900",
         "zinc-950",
     ],
-    // 1
     &["bounce", "none", "ping", "pulse", "spin"],
-    // 2
     &["auto", "square", "video"],
-    // 3
     &["auto", "fr", "max", "min"],
-    // 4
     &["", "0", "2xl", "3xl", "lg", "md", "none", "sm", "xl"],
-    // 5
     &[
         "0", "100", "105", "110", "125", "150", "200", "50", "75", "90", "95",
     ],
-    // 6
     &["0", "100", "125", "150", "200", "50", "75"],
-    // 7
     &["", "0"],
-    // 8
     &["0", "15", "180", "30", "60", "90"],
-    // 9
     &[
         "0", "10", "100", "15", "20", "25", "30", "35", "40", "45", "5", "50", "55", "60", "65",
         "70", "75", "80", "85", "90", "95",
     ],
-    // 10
     &["0", "100", "150", "200", "50"],
-    // 11
     &[
         "0", "0.5", "1", "1.5", "1/12", "1/2", "1/3", "1/4", "1/5", "1/6", "10", "10/12", "11",
         "11/12", "12", "14", "16", "2", "2.5", "2/12", "2/3", "2/4", "2/5", "2/6", "20", "24",
@@ -584,7 +549,6 @@ pub(super) static V3_KEYWORD_SETS: &[&[&str]] = &[
         "44", "48", "5", "5/12", "5/6", "52", "56", "6", "6/12", "60", "64", "7", "7/12", "72",
         "8", "8/12", "80", "9", "9/12", "96", "auto", "full", "px",
     ],
-    // 12
     &[
         "gradient-to-b",
         "gradient-to-bl",
@@ -596,9 +560,7 @@ pub(super) static V3_KEYWORD_SETS: &[&[&str]] = &[
         "gradient-to-tr",
         "none",
     ],
-    // 13
     &["auto", "contain", "cover"],
-    // 14
     &[
         "bottom",
         "center",
@@ -610,21 +572,17 @@ pub(super) static V3_KEYWORD_SETS: &[&[&str]] = &[
         "right-top",
         "top",
     ],
-    // 15
     &["", "0", "2", "4", "8"],
-    // 16
     &[
         "0", "0.5", "1", "1.5", "10", "11", "12", "14", "16", "2", "2.5", "20", "24", "28", "3",
         "3.5", "32", "36", "4", "40", "44", "48", "5", "52", "56", "6", "60", "64", "7", "72", "8",
         "80", "9", "96", "px",
     ],
-    // 17
     &[
         "0", "0.5", "1", "1.5", "1/2", "1/3", "1/4", "10", "11", "12", "14", "16", "2", "2.5",
         "2/3", "2/4", "20", "24", "28", "3", "3.5", "3/4", "32", "36", "4", "40", "44", "48", "5",
         "52", "56", "6", "60", "64", "7", "72", "8", "80", "9", "96", "auto", "full", "px",
     ],
-    // 18
     &[
         "auto",
         "span-1",
@@ -641,18 +599,14 @@ pub(super) static V3_KEYWORD_SETS: &[&[&str]] = &[
         "span-9",
         "span-full",
     ],
-    // 19
     &[
         "1", "10", "11", "12", "13", "2", "3", "4", "5", "6", "7", "8", "9", "auto",
     ],
-    // 20
     &[
         "1", "10", "11", "12", "2", "2xl", "2xs", "3", "3xl", "3xs", "4", "4xl", "5", "5xl", "6",
         "6xl", "7", "7xl", "8", "9", "auto", "lg", "md", "sm", "xl", "xs",
     ],
-    // 21
     &["none"],
-    // 22
     &[
         "alias",
         "all-scroll",
@@ -691,15 +645,10 @@ pub(super) static V3_KEYWORD_SETS: &[&[&str]] = &[
         "zoom-in",
         "zoom-out",
     ],
-    // 23
     &["0", "1", "2", "4", "8", "auto", "from-font"],
-    // 24
     &["0", "100", "1000", "150", "200", "300", "500", "700", "75"],
-    // 25
     &["", "2xl", "lg", "md", "none", "sm", "xl"],
-    // 26
     &["in", "in-out", "linear", "out"],
-    // 27
     &[
         "amber-100",
         "amber-200",
@@ -950,13 +899,9 @@ pub(super) static V3_KEYWORD_SETS: &[&[&str]] = &[
         "zinc-900",
         "zinc-950",
     ],
-    // 28
     &[""],
-    // 29
     &["1", "auto", "initial", "none"],
-    // 30
     &["mono", "sans", "serif"],
-    // 31
     &[
         "black",
         "bold",
@@ -968,11 +913,9 @@ pub(super) static V3_KEYWORD_SETS: &[&[&str]] = &[
         "semibold",
         "thin",
     ],
-    // 32
     &[
         "1", "10", "11", "12", "2", "3", "4", "5", "6", "7", "8", "9", "none", "subgrid",
     ],
-    // 33
     &[
         "0", "0.5", "1", "1.5", "1/2", "1/3", "1/4", "1/5", "1/6", "10", "11", "12", "14", "16",
         "2", "2.5", "2/3", "2/4", "2/5", "2/6", "20", "24", "28", "3", "3.5", "3/4", "3/5", "3/6",
@@ -980,28 +923,22 @@ pub(super) static V3_KEYWORD_SETS: &[&[&str]] = &[
         "7", "72", "8", "80", "9", "96", "auto", "dvh", "fit", "full", "lvh", "max", "min", "px",
         "screen", "svh",
     ],
-    // 34
     &[
         "10", "3", "4", "5", "6", "7", "8", "9", "loose", "none", "normal", "relaxed", "snug",
         "tight",
     ],
-    // 35
     &["1", "2", "3", "4", "5", "6"],
-    // 36
     &["decimal", "disc", "none"],
-    // 37
     &[
         "0", "0.5", "1", "1.5", "10", "11", "12", "14", "16", "2", "2.5", "20", "24", "28", "3",
         "3.5", "32", "36", "4", "40", "44", "48", "5", "52", "56", "6", "60", "64", "7", "72", "8",
         "80", "9", "96", "auto", "px",
     ],
-    // 38
     &[
         "0", "0.5", "1", "1.5", "10", "11", "12", "14", "16", "2", "2.5", "20", "24", "28", "3",
         "3.5", "32", "36", "4", "40", "44", "48", "5", "52", "56", "6", "60", "64", "7", "72", "8",
         "80", "9", "96", "dvh", "fit", "full", "lvh", "max", "min", "none", "px", "screen", "svh",
     ],
-    // 39
     &[
         "0",
         "0.5",
@@ -1061,23 +998,19 @@ pub(super) static V3_KEYWORD_SETS: &[&[&str]] = &[
         "xl",
         "xs",
     ],
-    // 40
     &[
         "0", "0.5", "1", "1.5", "10", "11", "12", "14", "16", "2", "2.5", "20", "24", "28", "3",
         "3.5", "32", "36", "4", "40", "44", "48", "5", "52", "56", "6", "60", "64", "7", "72", "8",
         "80", "9", "96", "dvh", "fit", "full", "lvh", "max", "min", "px", "screen", "svh",
     ],
-    // 41
     &[
         "0", "0.5", "1", "1.5", "10", "11", "12", "14", "16", "2", "2.5", "20", "24", "28", "3",
         "3.5", "32", "36", "4", "40", "44", "48", "5", "52", "56", "6", "60", "64", "7", "72", "8",
         "80", "9", "96", "fit", "full", "max", "min", "px",
     ],
-    // 42
     &[
         "1", "10", "11", "12", "2", "3", "4", "5", "6", "7", "8", "9", "first", "last", "none",
     ],
-    // 43
     &[
         "bottom",
         "bottom-left",
@@ -1089,21 +1022,14 @@ pub(super) static V3_KEYWORD_SETS: &[&[&str]] = &[
         "top-left",
         "top-right",
     ],
-    // 44
     &["0", "1", "2", "4", "8"],
-    // 45
     &["", "0", "1", "2", "4", "8"],
-    // 46
     &["0", "1", "12", "180", "2", "3", "45", "6", "90"],
-    // 47
     &["", "2xl", "3xl", "full", "lg", "md", "none", "sm", "xl"],
-    // 48
     &[
         "0", "100", "105", "110", "125", "150", "50", "75", "90", "95",
     ],
-    // 49
     &["", "2xl", "inner", "lg", "md", "none", "sm", "xl"],
-    // 50
     &[
         "0", "0.5", "1", "1.5", "1/12", "1/2", "1/3", "1/4", "1/5", "1/6", "10", "10/12", "11",
         "11/12", "12", "14", "16", "2", "2.5", "2/12", "2/3", "2/4", "2/5", "2/6", "20", "24",
@@ -1111,17 +1037,12 @@ pub(super) static V3_KEYWORD_SETS: &[&[&str]] = &[
         "44", "48", "5", "5/12", "5/6", "52", "56", "6", "6/12", "60", "64", "7", "7/12", "72",
         "8", "8/12", "80", "9", "9/12", "96", "auto", "fit", "full", "max", "min", "px",
     ],
-    // 51
     &["0", "1", "12", "2", "3", "6"],
-    // 52
     &["0", "1", "2"],
-    // 53
     &[
         "2xl", "3xl", "4xl", "5xl", "6xl", "7xl", "8xl", "9xl", "base", "lg", "sm", "xl", "xs",
     ],
-    // 54
     &["normal", "tight", "tighter", "wide", "wider", "widest"],
-    // 55
     &[
         "",
         "all",
@@ -1131,15 +1052,12 @@ pub(super) static V3_KEYWORD_SETS: &[&[&str]] = &[
         "shadow",
         "transform",
     ],
-    // 56
     &[
         "0", "0.5", "1", "1.5", "1/2", "1/3", "1/4", "10", "11", "12", "14", "16", "2", "2.5",
         "2/3", "2/4", "20", "24", "28", "3", "3.5", "3/4", "32", "36", "4", "40", "44", "48", "5",
         "52", "56", "6", "60", "64", "7", "72", "8", "80", "9", "96", "full", "px",
     ],
-    // 57
     &["0", "1", "2", "4", "8", "auto"],
-    // 58
     &[
         "0", "0.5", "1", "1.5", "1/12", "1/2", "1/3", "1/4", "1/5", "1/6", "10", "10/12", "11",
         "11/12", "12", "14", "16", "2", "2.5", "2/12", "2/3", "2/4", "2/5", "2/6", "20", "24",
@@ -1148,13 +1066,10 @@ pub(super) static V3_KEYWORD_SETS: &[&[&str]] = &[
         "8", "8/12", "80", "9", "9/12", "96", "auto", "dvw", "fit", "full", "lvw", "max", "min",
         "px", "screen", "svw",
     ],
-    // 59
     &["auto", "contents", "scroll", "transform"],
-    // 60
     &["0", "10", "20", "30", "40", "50", "auto"],
 ];
 
-/// The v3 default colour keys (`--color-*` equivalents).
 pub(super) static V3_COLOURS: phf::Set<&'static str> = phf_set! {
     "amber-100", "amber-200", "amber-300", "amber-400", "amber-50", "amber-500", "amber-600", "amber-700", "amber-800", "amber-900",
     "amber-950", "black", "blue-100", "blue-200", "blue-300", "blue-400", "blue-50", "blue-500", "blue-600", "blue-700",
@@ -1183,7 +1098,6 @@ pub(super) static V3_COLOURS: phf::Set<&'static str> = phf_set! {
     "zinc-50", "zinc-500", "zinc-600", "zinc-700", "zinc-800", "zinc-900", "zinc-950",
 };
 
-/// The bit position of each built-in v3 variant (`reservedVariantBits` order).
 pub(super) static V3_VARIANTS: phf::Map<&'static str, u16> = phf_map! {
     "*" => 0u16, "first-letter" => 1u16, "first-line" => 2u16, "marker" => 3u16, "selection" => 5u16,
     "file" => 7u16, "placeholder" => 8u16, "backdrop" => 9u16, "before" => 10u16, "after" => 11u16,

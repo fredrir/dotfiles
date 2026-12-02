@@ -1,11 +1,3 @@
-//! Native-engine conformance against the development-time Prettier parity data.
-//!
-//! Data: `tests/fixtures/parity_v4.json`, generated with
-//! `prettier-plugin-tailwindcss 0.8.1` + `tailwindcss 4.3.4` from
-//! `tests/fixtures/parity-theme.css`. The provenance block in the JSON is the
-//! source of truth. Runtime tests never invoke Node.
-//!
-//! Run: `cargo test -p dotfmt-tailwind --test native_parity`
 
 #![forbid(unsafe_code)]
 
@@ -67,8 +59,6 @@ fn corpus() -> Corpus {
     serde_json::from_str(&text).unwrap_or_else(|error| panic!("parse {}: {error}", path.display()))
 }
 
-/// A hand-written mirror of `tests/fixtures/parity-theme.css` so this test does
-/// not depend on the discovery workstream. Keep the two in sync.
 fn parity_theme() -> ThemeModel {
     let var = |name: &str, value: &str| ThemeVariable {
         name: name.to_owned(),
@@ -142,7 +132,6 @@ fn default_v4_engine_matches_prettier_parity() {
     let engine = NativeEngine::default_v4();
     let mut failures = Vec::new();
     for case in &corpus.default.cases {
-        // The JSON was generated with the plugin default: dedupe known classes.
         let actual = engine.sort_list(&case.input, true);
         if actual != case.expected {
             failures.push(format!(

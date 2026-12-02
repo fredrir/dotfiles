@@ -388,8 +388,6 @@ impl Config {
                     self.import_groups = Some(groups);
                 }
             }
-            // `stylesheet` and `config` carry the declaring file's directory as
-            // their base, so they stay here instead of in `apply_setting`.
             "tailwind_stylesheet" => {
                 self.tailwind.stylesheet = Some(value.into());
                 self.tailwind.stylesheet_base = setting_base(global, source);
@@ -429,12 +427,6 @@ impl Config {
         Ok(())
     }
 
-    /// oxc options for this config, without a source file.
-    ///
-    /// `/.../flags` entries in `tailwind.functions` / `tailwind.attributes` are
-    /// passed through unresolved: oxc compares literal names only. Formatting a
-    /// file goes through this crate's `format`, which expands them per file via
-    /// `config::tailwind_names`.
     pub fn js_options(&self) -> oxc_formatter::JsFormatOptions {
         oxc_formatter::JsFormatOptions {
             indent_style: match self.indent_type {
@@ -520,11 +512,6 @@ impl Config {
     }
 }
 
-/// Literal Tailwind function and attribute names for one file, after expanding
-/// the configured regex patterns.
-///
-/// A `None` field means "the configured list is already literal": no entry of
-/// that kind was a regex, so nothing had to be expanded.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct TailwindNames {
     functions: Option<Vec<String>>,
@@ -532,17 +519,14 @@ pub(crate) struct TailwindNames {
 }
 
 impl TailwindNames {
-    /// The function names oxc must match against.
     pub(crate) fn functions<'a>(&'a self, config: &'a dotfmt_tailwind::Config) -> &'a [String] {
         self.functions.as_deref().unwrap_or(&config.functions)
     }
 
-    /// The attribute names oxc must match against.
     pub(crate) fn attributes<'a>(&'a self, config: &'a dotfmt_tailwind::Config) -> &'a [String] {
         self.attributes.as_deref().unwrap_or(&config.attributes)
     }
 
-    /// Overwrite the pattern lists in `sort` with the expanded literals.
     pub(crate) fn apply(&self, sort: &mut oxc_formatter::SortTailwindcssOptions) {
         if let Some(functions) = &self.functions {
             sort.functions = functions.clone();
@@ -553,16 +537,6 @@ impl TailwindNames {
     }
 }
 
-/// Expand `/.../flags` entries of `config.functions` / `config.attributes`
-/// into the literal names oxc can compare against.
-///
-/// oxc's Tailwind matcher lives inside the pinned `oxc_formatter` dependency
-/// and takes `Vec<String>` compared with `==`, so a regex can only be honoured
-/// by resolving it here, against identifiers harvested from this file's source,
-/// before the options reach the formatter.
-///
-/// Returns `None` when no entry is a regex, which is the common case: the caller
-/// then leaves the configured lists untouched and the harvest never runs.
 pub(crate) fn tailwind_names(
     config: &dotfmt_tailwind::Config,
     source: &str,
@@ -583,21 +557,11 @@ fn has_regex(patterns: &[String]) -> bool {
     patterns.iter().any(|pattern| is_regex_pattern(pattern))
 }
 
-/// Mirrors [`dotfmt_tailwind::matcher::Pattern::parse`]'s delimiter rule: an
-/// entry is a regex iff it starts with `/` and a later `/` closes the body.
-/// Kept local because the alternative, parsing, would compile every pattern
-/// just to classify it.
 fn is_regex_pattern(pattern: &str) -> bool {
     let pattern = pattern.trim_ascii();
     pattern.starts_with('/') && pattern.rfind('/').is_some_and(|close| close > 0)
 }
 
-/// Compile `patterns` and expand them against `identifiers`.
-///
-/// A dotfile goes through `Config::apply_setting`, which already rejects an
-/// invalid pattern with a configuration diagnostic, so a compile failure here
-/// means a `Config` was built in code. Degrade to the non-regex entries instead
-/// of failing the file: sorting fewer names is honest, panicking is not.
 fn expand(patterns: &[String], identifiers: &[String]) -> Vec<String> {
     match dotfmt_tailwind::matcher::Matchers::new(patterns) {
         Ok(matchers) => matchers.expand(identifiers),
@@ -616,22 +580,6 @@ fn expand(patterns: &[String], identifiers: &[String]) -> Vec<String> {
     }
 }
 
-/// Identifier-shaped tokens in `source`.
-///
-/// oxc consults the configured lists at exactly two positions: the root
-/// identifier of a call's callee and a JSX attribute name. So harvesting a
-/// **superset** is safe — a name that never appears at those positions costs one
-/// string comparison — while a subset would silently lose sorting. Everything
-/// that looks like a name is collected: keywords, object keys, identifiers
-/// inside class strings.
-///
-/// Two shapes need care:
-///
-/// - JS identifiers (`twCard`) reach the callee-root check.
-/// - JSX attribute names may be `:`/`-`-joined (`v-bind:class`,
-///   `data-tw-card`). Those are collected whole *and* split on `:`/`-`, so a
-///   pattern can match the full attribute name or a single segment of it, and a
-///   name after a `:` or `.` separator is not lost to the prefix.
 fn identifiers_in(source: &str) -> Vec<String> {
     let bytes = source.as_bytes();
     let mut seen: BTreeSet<&str> = BTreeSet::new();
@@ -654,10 +602,6 @@ fn identifiers_in(source: &str) -> Vec<String> {
     seen.into_iter().map(str::to_owned).collect()
 }
 
-/// Bytes that may appear inside a harvested name. `-` and `:` join JSX
-/// attribute segments; bytes `>= 0x80` keep multi-byte identifiers in one piece.
-/// Every rejected byte is ASCII, so each slice of `source` above lands on a
-/// `char` boundary.
 fn continues_name(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'$' | b'-' | b':') || byte >= 0x80
 }

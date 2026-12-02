@@ -369,8 +369,6 @@ fn tokenize_apply(prelude: &str, dialect: Dialect) -> Option<Vec<Token>> {
             continue;
         }
         if rest.starts_with("//") && !has_line_comments(dialect) {
-            // `//` is not a CSS comment. Treat it as an uncertain construct and
-            // leave the whole prelude alone instead of turning it into a class.
             return None;
         }
 
@@ -489,7 +487,6 @@ fn format_prelude(
         .filter(|token| matches!(token.kind, TokenKind::Class))
         .collect();
     if !classes.is_empty() && classes.iter().all(|token| is_dashed_only_class(token)) {
-        // A dashed-only `@apply` is a CSS mixin, not a Tailwind utility list.
         return None;
     }
     if tokens
@@ -511,8 +508,6 @@ fn format_prelude(
             .iter()
             .all(|token| token.kind == TokenKind::Class && tilde_parts(&token.text).is_none())
     {
-        // A plain class list: let the sorter keep the original separators by
-        // position (including tabs/newlines) while it sorts and dedupes.
         let sorter = sorter?;
         return Some(preserving_whitespace_sorter(sorter).sort_list(prelude));
     }
@@ -577,10 +572,6 @@ fn format_prelude(
     (!parts.is_empty()).then(|| parts.join(" "))
 }
 
-/// Return a sorter that definitely preserves separators. Project/CLI setup
-/// already builds the sorter from the same `tailwind` config, but library
-/// callers can set `Config::tailwind.preserve_whitespace` independently; mirror
-/// that setting here instead of silently collapsing whitespace.
 fn preserving_whitespace_sorter(sorter: &Sorter) -> Sorter {
     if sorter.config().preserve_whitespace {
         return sorter.clone();
@@ -596,9 +587,6 @@ fn preserving_whitespace_sorter(sorter: &Sorter) -> Sorter {
     sorter.clone()
 }
 
-/// Sort a class list while keeping a v4 important suffix (`p-4!`) attached.
-/// The shared order table stores the unsuffixed utility, so the suffix is
-/// temporarily removed for lookup and restored after sorting.
 fn sort_classes(sorter: &Sorter, classes: &[String]) -> String {
     let Some(table) = sorter.table() else {
         return sorter.sort_list(&classes.join(" "));
@@ -610,9 +598,6 @@ fn sort_classes(sorter: &Sorter, classes: &[String]) -> String {
             && !base.is_empty()
             && !classes.iter().any(|other| other == base)
         {
-            // Prefer the unsuffixed utility's rank when it is known. If only
-            // the suffixed spelling is in the table, keep that token so its
-            // own rank is used.
             let base_known = table.order(base).flatten().is_some();
             let class_known = table.order(class).flatten().is_some();
             if base_known || !class_known {
@@ -783,7 +768,6 @@ mod tests {
         assert_eq!(apply("p-4 #{$extra} m-2"), None);
         assert_eq!(apply("p-4 $extra m-2"), None);
         assert_eq!(apply("p-4 @{extra} m-2"), None);
-        // `//` is not a CSS comment; preserve the uncertain prelude.
         assert_eq!(apply("p-4 m-2 // note"), None);
     }
 

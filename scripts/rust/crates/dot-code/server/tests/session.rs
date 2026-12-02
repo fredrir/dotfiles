@@ -269,7 +269,7 @@ fn purge_comments_returns_utf16_edits_or_why_it_skipped() {
     );
     let skipped = client.request(
         PURGE_COMMENTS,
-        json!({ "path": "/project/notes.md", "text": "# title\n" }),
+        json!({ "path": "/project/notes.txt", "text": "# title\n" }),
     );
     assert_eq!(
         skipped,

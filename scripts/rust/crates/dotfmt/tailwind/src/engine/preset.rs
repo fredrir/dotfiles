@@ -1,21 +1,3 @@
-//! Tailwind CSS v4 preset data, ported from Biome's `tailwind_preset_v4.rs`
-//! (MIT/Apache-2.0; see `crates/dotfmt/THIRD_PARTY_LICENSES.md`). The data was
-//! originally generated from Tailwind CSS v4; structural types live in the
-//! sibling `preset_types` module.
-//!
-//! Local dotfmt changes for Tailwind CSS 4.3.5 parity (not a regeneration):
-//! - added the `@container-normal` static utility;
-//! - corrected `bg-*`/`mask-*` arbitrary Length branch inference to position;
-//! - corrected `font-*` arbitrary family/weight branch signatures;
-//! - marked widened shadow/container modifier signatures with
-//!   [`MODIFIER_MARKER`].
-//!
-//! Source references (Tailwind v4):
-//! - property-order:  https://github.com/tailwindlabs/tailwindcss/blob/main/packages/tailwindcss/src/property-order.ts
-//! - utilities:       https://github.com/tailwindlabs/tailwindcss/blob/main/packages/tailwindcss/src/utilities.ts
-//! - variants:        https://github.com/tailwindlabs/tailwindcss/blob/main/packages/tailwindcss/src/variants.ts
-//! - default theme:   https://github.com/tailwindlabs/tailwindcss/blob/main/packages/tailwindcss/theme.css
-//! - infer-data-type: https://github.com/tailwindlabs/tailwindcss/blob/main/packages/tailwindcss/src/utils/infer-data-type.ts
 
 use color::{ColorSpaceTag, DynamicColor, Flags, Missing};
 use phf::{phf_map, phf_set};
@@ -418,18 +400,8 @@ pub(super) static KEYWORD_POOL: &[&[&str]] = &[
     &["linear"],
 ];
 
-/// Synthetic final property index for widened modifier signatures whose extra
-/// declarations are custom properties absent from [`PROPERTY_INDEX`] (shadow
-/// alpha, container-name). A longer signature sorts before its base signature,
-/// matching Tailwind's lexicographic property-array comparison.
 pub(super) const MODIFIER_MARKER: u16 = u16::MAX;
 
-/// The property-order indices of each placement, addressed by the index a
-/// placement stores.
-///
-/// Two placements share an entry only when their utilities set the same
-/// properties under the same selectors and at-rules, so several entries can
-/// hold the same list.
 pub(super) static SIGNATURE_POOL: &[&[u16]] = &[
     &[3, 27, 42, 45, 143, 165, 270, 295],
     &[3, 27, 42, 45, 143, 270, 295],
@@ -834,10 +806,6 @@ pub(super) static SIGNATURE_POOL: &[&[u16]] = &[
     &[315, 320, MODIFIER_MARKER],
 ];
 
-/// The `SIGNATURE_POOL` index of each placement whose declarations change
-/// when the candidate takes a modifier, mapped to the index with a modifier.
-/// `text-[14px]/6` also sets `line-height`, and `shadow-lg/50` also sets
-/// `--tw-shadow-alpha`.
 pub(super) static MODIFIER_SIGNATURES: phf::Map<u16, u16> = phf_map! {
     369u16 => 370u16,
     385u16 => 398u16,
@@ -847,19 +815,10 @@ pub(super) static MODIFIER_SIGNATURES: phf::Map<u16, u16> = phf_map! {
     396u16 => 397u16,
 };
 
-/// The `SIGNATURE_POOL` index of each functional utility that doesn't
-/// take its `Fallback` branch for a `var()` value. `font-[var(--x)]` sets
-/// the font weight, while the fallback of `font` sets the font family. A
-/// negative utility keeps its sign.
 pub(super) static VARIABLE_SIGNATURES: phf::Map<&'static str, u16> = phf_map! {
     "font" => 345u16,
 };
 
-/// The `SIGNATURE_POOL` index of the placement that sets exactly the given
-/// properties, outside any selector or at-rule, keyed by the property names
-/// in ascending order joined with `;`. `[display:grid]` sets the same
-/// properties as `flex`, and `@utility tab-4 { tab-size: 4; }` the same as
-/// `tab-2`.
 pub(super) static PROPERTY_SET_SIGNATURES: phf::Map<&'static str, u16> = phf_map! {
     "--tw-backdrop-blur;-webkit-backdrop-filter;backdrop-filter" => 353u16,
     "--tw-backdrop-brightness;-webkit-backdrop-filter;backdrop-filter" => 355u16,
@@ -4768,9 +4727,6 @@ pub static FUNCTIONAL_UTILITIES: phf::Map<&'static str, FunctionalEntry> = phf_m
             NamedBranch::Theme(ThemeNamespace::FontWeight, ModifierKind::None, 345, 2),
         ],
         arbitrary_branches: &[
-            // These data types select the font-family fallback, matching
-            // Tailwind 4.3.5; numeric values (length, percentage, number,
-            // integer, ratio, angle, bg-size, vector) select font-weight.
             ArbitraryBranch::Typed(CssDataType::Color, ModifierKind::None, 344, 1),
             ArbitraryBranch::Typed(CssDataType::Length, ModifierKind::None, 345, 2),
             ArbitraryBranch::Typed(CssDataType::Percentage, ModifierKind::None, 345, 2),
@@ -5990,12 +5946,6 @@ pub(super) static THEME_KEYS_BACKGROUND_IMAGE: phf::Set<&'static str> = phf_set!
 pub(super) static THEME_KEYS_GRID_TEMPLATE_COLUMNS: phf::Set<&'static str> = phf_set! {};
 pub(super) static THEME_KEYS_GRID_TEMPLATE_ROWS: phf::Set<&'static str> = phf_set! {};
 
-/// Default theme colors, keyed by the name after `--color-` (e.g. `red-500`).
-///
-/// Each value has the color space, components, and missing components that
-/// [`color::parse_color`] returns for the declaration in theme.css. Unlike
-/// parsed colors, `flags.named()` is false, so compare `cs`, `components`,
-/// and `flags.missing()` instead of the whole value.
 pub static THEME_COLOR_VALUES: phf::Map<&'static str, DynamicColor> = phf_map! {
     "amber-100" => DynamicColor { cs: ColorSpaceTag::Oklch, flags: Flags::from_missing(Missing::EMPTY), components: [0.962, 0.059, 95.617, 1.0] },
     "amber-200" => DynamicColor { cs: ColorSpaceTag::Oklch, flags: Flags::from_missing(Missing::EMPTY), components: [0.924, 0.12, 95.746, 1.0] },

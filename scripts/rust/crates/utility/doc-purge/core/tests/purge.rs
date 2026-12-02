@@ -1056,11 +1056,17 @@ fn css_license_after_charset_stays() {
 }
 
 #[test]
-fn css_tool_directives_include_rtl_and_noinspection() {
+fn css_tool_directives_include_rtl_noinspection_and_formatter_ignores() {
     survives(
         ".a { color: red; }\n/*rtl:ignore*/\n.b { color: blue; }\n/* noinspection CssInvalidPropertyValue */\n.c { color: green; }\n",
         Dialect::Css,
     );
+    for dialect in [Dialect::Css, Dialect::Scss, Dialect::Less] {
+        survives(
+            "/* prettier-ignore-file */\n/* prettier-ignore */\n.a   { color: red; }\n/* biome-ignore format: aligned */\n.b { color: blue; }\n",
+            dialect,
+        );
+    }
 }
 
 fn purged_with(source: &str, dialect: Dialect, options: purge::Options) -> String {
@@ -1073,7 +1079,7 @@ fn purged_with(source: &str, dialect: Dialect, options: purge::Options) -> Strin
 
 #[test]
 fn options_can_leave_typographic_glyphs_alone() {
-    let source = "let s = \"\"quoted\"\"; // note\n";
+    let source = "let s = \"“quoted”\"; // note\n";
     assert_eq!(
         purged_with(
             source,
@@ -1083,7 +1089,7 @@ fn options_can_leave_typographic_glyphs_alone() {
                 ..purge::Options::default()
             }
         ),
-        "let s = \"\"quoted\"\";\n"
+        "let s = \"“quoted”\";\n"
     );
     assert_eq!(
         purged(source, Dialect::Rust),
@@ -1147,7 +1153,7 @@ fn aggressive_removes_a_stub_doc_string_entirely() {
 
 #[test]
 fn only_kind_options_are_independent() {
-    let source = "\"\"\"Module docs.\"\"\"\nx = \"\"quoted\"\"  # note\n";
+    let source = "\"\"\"Module docs.\"\"\"\nx = \"“quoted”\"  # note\n";
     assert_eq!(
         purged_with(
             source,
@@ -1159,7 +1165,7 @@ fn only_kind_options_are_independent() {
                 ..purge::Options::default()
             }
         ),
-        "\"\"\"Module docs.\"\"\"\nx = \"\"quoted\"\"\n"
+        "\"\"\"Module docs.\"\"\"\nx = \"“quoted”\"\n"
     );
     assert_eq!(
         purged_with(
@@ -1172,7 +1178,7 @@ fn only_kind_options_are_independent() {
                 ..purge::Options::default()
             }
         ),
-        "x = \"\"quoted\"\"  # note\n"
+        "x = \"“quoted”\"  # note\n"
     );
     assert_eq!(
         purged_with(

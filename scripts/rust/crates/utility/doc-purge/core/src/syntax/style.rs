@@ -3,6 +3,8 @@ use crate::syntax::*;
 
 const STYLE_DIRECTIVES: &[&str] = &[
     "stylelint",
+    "prettier-ignore",
+    "biome-ignore",
     "autoprefixer",
     "purgecss",
     "clean-css",

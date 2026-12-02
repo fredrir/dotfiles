@@ -321,7 +321,7 @@ fn max_frequency_mhz() -> u64 {
             continue;
         }
         if let Some(bytes) = as_bytes(registry_property(service, "voltage-states5-sram")) {
-            for pair in bytes.chunks_exact(8) {
+            for pair in bytes.as_chunks::<8>().0 {
                 let raw = u64::from(u32::from_le_bytes([pair[0], pair[1], pair[2], pair[3]]));
                 best = best.max(raw);
             }

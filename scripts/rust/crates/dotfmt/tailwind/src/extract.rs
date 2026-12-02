@@ -2,7 +2,6 @@ use std::collections::BTreeSet;
 
 use crate::sorter::split_classes;
 
-/// Upper bound for a single file's extracted candidate set.
 pub const MAX_CANDIDATES: usize = 8192;
 
 pub fn candidates(source: &str) -> Vec<String> {

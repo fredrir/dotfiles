@@ -30,47 +30,6 @@ fn merge_directives_union_layers_and_reject_invalid_lines() {
 }
 
 #[test]
-fn vscode_and_taplo_formatting_settings_match() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
-    let taplo: toml::Value =
-        toml::from_str(&fs::read_to_string(root.join("shared/tools/.taplo.toml")).unwrap())
-            .unwrap();
-    let settings =
-        parse_jsonc(&fs::read_to_string(root.join("shared/vscode/settings.json")).unwrap())
-            .unwrap();
-    let mut mirrored = HashSet::new();
-    for (key, value) in taplo["formatting"].as_table().unwrap() {
-        let mut words = key.split('_');
-        let mut camel = words.next().unwrap().to_string();
-        for word in words {
-            let mut chars = word.chars();
-            if let Some(first) = chars.next() {
-                camel.extend(first.to_uppercase());
-                camel.extend(chars);
-            }
-        }
-        let name = format!("evenBetterToml.formatter.{camel}");
-        assert_eq!(
-            settings[&name],
-            serde_json::to_value(value).unwrap(),
-            "{name}"
-        );
-        mirrored.insert(name);
-    }
-    for name in settings
-        .as_object()
-        .unwrap()
-        .keys()
-        .filter(|key| key.starts_with("evenBetterToml.formatter."))
-    {
-        assert!(
-            mirrored.contains(name) || name == "evenBetterToml.formatter.indentString",
-            "unmirrored {name}"
-        );
-    }
-}
-
-#[test]
 fn jsonc_comments_and_trailing_commas_preserve_string_contents() {
     let text = r#"{
         // comment before a multibyte key

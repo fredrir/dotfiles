@@ -59,8 +59,6 @@ fn tailwindcss_language_alias_forces_the_dialect_for_extension_paths() {
             "@import \"tailwindcss/theme.css\" layer(theme) supports(display: flex) screen prefix(tw);\n.card{color:red}\n",
         ),
     ]);
-    // The alias must survive the `.scss` extension and force the Tailwind
-    // shield; the plain SCSS dialect rejects this Tailwind import.
     let output = dotfmt(root.path())
         .args(["-l", "tailwindcss", "tailwind.scss"])
         .run();

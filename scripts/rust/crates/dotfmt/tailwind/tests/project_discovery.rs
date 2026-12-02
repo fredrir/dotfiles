@@ -1,7 +1,3 @@
-//! Native project discovery tests for the pure-Rust Tailwind path.
-//!
-//! These use only the public project API and never invoke Node or a process.
-
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -40,7 +36,7 @@ fn root_globals_css_is_discovered_and_parsed() {
         .expect("discovery")
         .expect("theme");
     assert_eq!(theme.stylesheet.as_deref(), Some(entry.as_path()));
-    assert_eq!(theme.package_root, root.canonicalize().unwrap());
+    assert_eq!(theme.package_root, root);
     assert_eq!(theme.model.version, Some(4));
     assert!(
         theme
@@ -92,16 +88,8 @@ fn css_module_reference_resolves_to_the_project_entry() {
 
     let discovery =
         discover_project(root, Some(&module), None, None, None, None).expect("discovery");
-    assert_eq!(
-        discovery.stylesheet.as_deref(),
-        Some(entry.canonicalize().unwrap().as_path())
-    );
-    assert!(
-        discovery
-            .dependencies
-            .iter()
-            .any(|path| path == &entry.canonicalize().unwrap())
-    );
+    assert_eq!(discovery.stylesheet.as_deref(), Some(entry.as_path()));
+    assert!(discovery.dependencies.iter().any(|path| path == &entry));
 }
 
 #[test]
@@ -139,20 +127,11 @@ fn monorepo_workspace_package_import_is_resolved() {
 
     let discovery = discover_project(&app, None, None, None, None, None).expect("discovery");
     assert_eq!(
-        discovery.workspace_root,
-        root.canonicalize().unwrap(),
+        discovery.workspace_root, root,
         "workspace root should be the pnpm root"
     );
-    assert_eq!(
-        discovery.stylesheet.as_deref(),
-        Some(entry.canonicalize().unwrap().as_path())
-    );
-    assert!(
-        discovery
-            .dependencies
-            .iter()
-            .any(|path| path == &entry.canonicalize().unwrap())
-    );
+    assert_eq!(discovery.stylesheet.as_deref(), Some(entry.as_path()));
+    assert!(discovery.dependencies.iter().any(|path| path == &entry));
     assert!(
         discovery
             .warnings
@@ -183,12 +162,7 @@ fn v3_tailwind_directive_is_detected_without_a_hard_failure() {
     assert_eq!(theme.stylesheet.as_deref(), Some(entry.as_path()));
     assert_eq!(
         theme.config.as_deref(),
-        Some(
-            root.join("tailwind.config.js")
-                .canonicalize()
-                .unwrap()
-                .as_path()
-        )
+        Some(root.join("tailwind.config.js").as_path())
     );
     assert!(
         theme
@@ -298,8 +272,6 @@ fn rust_order_does_not_require_any_project_files() {
     assert!(order.discovery.config.is_none());
 }
 
-/// `@plugin`/`@config` name JavaScript that is never executed, so the design
-/// system is incomplete and the engine must say so before it is cached.
 #[test]
 fn plugin_and_config_directives_mark_the_design_system_incomplete() {
     for directive in [
@@ -342,7 +314,6 @@ fn plugin_and_config_directives_mark_the_design_system_incomplete() {
             EngineOrigin::ProjectPartial,
             "{directive:?}: the engine must be partial before it is cached"
         );
-        // The cached engine for the same inputs keeps the same origin.
         let again = project::project_order_for(
             root,
             None,
@@ -359,7 +330,6 @@ fn plugin_and_config_directives_mark_the_design_system_incomplete() {
     }
 }
 
-/// The same fact discovered through an `@import` edge.
 #[test]
 fn imported_plugin_directives_mark_the_design_system_incomplete() {
     let directory = tempfile::tempdir().expect("project");
@@ -387,8 +357,6 @@ fn imported_plugin_directives_mark_the_design_system_incomplete() {
     assert!(!order.discovery.design_incomplete.is_empty());
     assert_eq!(order.engine.origin(), EngineOrigin::ProjectPartial);
 
-    // The flag describes the project, so `tailwind_order = rust` reports it
-    // too, even though that mode deliberately ignores the project theme.
     let rust = project::project_order_for(
         root,
         None,
@@ -404,8 +372,6 @@ fn imported_plugin_directives_mark_the_design_system_incomplete() {
     assert!(!rust.discovery.design_incomplete.is_empty());
 }
 
-/// A self-contained stylesheet is a complete design system: it must not be
-/// downgraded to partial, or unknown classes would stop using Tailwind's order.
 #[test]
 fn a_self_contained_stylesheet_is_a_complete_design_system() {
     let directory = tempfile::tempdir().expect("project");
@@ -428,8 +394,6 @@ fn a_self_contained_stylesheet_is_a_complete_design_system() {
     assert_eq!(order.engine.origin(), EngineOrigin::Project);
 }
 
-/// `tailwind_order = project` promises the project's own order, which only its
-/// JavaScript config can produce for v3.
 #[test]
 fn project_order_on_a_v3_project_is_a_configuration_diagnostic() {
     let directory = tempfile::tempdir().expect("project");
@@ -453,7 +417,6 @@ fn project_order_on_a_v3_project_is_a_configuration_diagnostic() {
     assert!(message.contains("tailwind_order = auto"), "{message}");
     assert!(message.contains("tailwind_version = 3"), "{message}");
 
-    // Forcing the version is the documented escape hatch.
     let order = project::project_order_for(
         root,
         None,
@@ -469,10 +432,6 @@ fn project_order_on_a_v3_project_is_a_configuration_diagnostic() {
     assert_eq!(order.engine.design().version(), Some(3));
 }
 
-/// An `@import` the resolver cannot follow may pull in the whole design system,
-/// so a warning alone is not enough: the design must be reported incomplete, or
-/// the caller would sort with `Project` semantics (unknown classes hoisted) on a
-/// design system that is missing its theme.
 #[test]
 fn an_unresolved_import_makes_the_design_system_incomplete() {
     let directory = tempfile::tempdir().expect("project");
@@ -513,8 +472,6 @@ fn an_unresolved_import_makes_the_design_system_incomplete() {
     )
     .expect("project order");
     assert!(!order.discovery.design_incomplete.is_empty());
-    // `ProjectPartial` keeps unknown classes in input order instead of hoisting
-    // a class that may well be defined by the missing file.
     assert_eq!(order.engine.origin(), EngineOrigin::ProjectPartial);
     let sorter = dotfmt_tailwind::Sorter::native(order.engine, Config::default());
     assert_eq!(
@@ -523,8 +480,6 @@ fn an_unresolved_import_makes_the_design_system_incomplete() {
     );
 }
 
-/// A target that resolves to a non-CSS file used to be dropped with no warning
-/// at all, so the design looked complete.
 #[test]
 fn a_non_css_import_target_warns_and_makes_the_design_incomplete() {
     let directory = tempfile::tempdir().expect("project");
@@ -536,7 +491,6 @@ fn a_non_css_import_target_warns_and_makes_the_design_incomplete() {
     )
     .expect("globals");
     fs::write(root.join("theme.txt"), "--color-brand: red;\n").expect("theme");
-    // A directory only resolves when it looks like a package.
     fs::create_dir_all(root.join("preset")).expect("preset");
     fs::write(root.join("preset/package.json"), "{\"name\":\"preset\"}\n").expect("manifest");
 
@@ -559,7 +513,6 @@ fn a_non_css_import_target_warns_and_makes_the_design_incomplete() {
     }
 }
 
-/// Following `@import` is bounded, and hitting the bound is not "nothing here".
 #[test]
 fn an_import_depth_limit_makes_the_design_incomplete() {
     let directory = tempfile::tempdir().expect("project");
@@ -598,9 +551,6 @@ fn an_import_depth_limit_makes_the_design_incomplete() {
     );
 }
 
-/// `discover_project` must not answer from a stale theme cache: the flag it
-/// reports is derived from the entry file, not from "was a theme parsed earlier
-/// in this process".
 #[test]
 fn discovery_incompleteness_does_not_depend_on_a_warm_theme_cache() {
     let directory = tempfile::tempdir().expect("project");
@@ -609,8 +559,6 @@ fn discovery_incompleteness_does_not_depend_on_a_warm_theme_cache() {
     let entry = root.join("globals.css");
     fs::write(&entry, "@import \"tailwindcss\";\n").expect("globals");
 
-    // Warm the theme cache with a complete entry, then add `@plugin` with a new
-    // file length so the stamp changes.
     discover(root, None, &Config::default())
         .expect("discovery")
         .expect("theme");
@@ -627,16 +575,10 @@ fn discovery_incompleteness_does_not_depend_on_a_warm_theme_cache() {
     );
 }
 
-/// Tailwind does not follow a remote `@import` either, so skipping one says
-/// nothing about the design system. Treating every skipped specifier as a
-/// failure disabled sorting and printed an alarm for one of the most common
-/// lines in a real stylesheet.
 #[test]
 fn remote_imports_leave_the_design_system_complete() {
     for import in [
-        // Google Fonts, the reported case.
         "@import url(\"https://fonts.googleapis.com/css2?family=Inter\");",
-        // The same thing without `url()`, and protocol-relative.
         "@import \"https://fonts.googleapis.com/css2?family=Inter\";",
         "@import url(//fonts.googleapis.com/css2?family=Inter);",
         "@import \"data:text/css;base64,Ym9keXtjb2xvcjpyZWR9\";",
@@ -677,8 +619,6 @@ fn remote_imports_leave_the_design_system_complete() {
             order.discovery.warnings
         );
         assert_eq!(order.engine.origin(), EngineOrigin::Project, "{import}");
-        // Complete design system, complete behaviour: the unknown class hoists
-        // and the rest is sorted.
         assert_eq!(
             order.engine.sort_list("p-4 zzz flex", true),
             "zzz flex p-4",
@@ -687,8 +627,6 @@ fn remote_imports_leave_the_design_system_complete() {
     }
 }
 
-/// The other half: a relative import that should have resolved still makes the
-/// design system incomplete, and it is the *stylesheet-graph* cause.
 #[test]
 fn a_missing_relative_import_is_a_stylesheet_graph_cause() {
     let directory = tempfile::tempdir().expect("project");
@@ -725,8 +663,6 @@ fn a_missing_relative_import_is_a_stylesheet_graph_cause() {
     assert_eq!(order.engine.origin(), EngineOrigin::ProjectPartial);
 }
 
-/// Both causes can be active at once. A single boolean — or a cause derived from
-/// warning text — made one of them win, so the notice named only that one.
 #[test]
 fn a_design_system_can_be_incomplete_for_both_causes() {
     let directory = tempfile::tempdir().expect("project");
@@ -766,8 +702,6 @@ fn a_design_system_can_be_incomplete_for_both_causes() {
         "{described}"
     );
 
-    // Stating one cause must leave the other one to be reported: the CLI
-    // suppression rule is "every active cause already stated".
     let javascript_only = causes.difference(DesignIncomplete::JAVASCRIPT);
     assert_eq!(
         javascript_only.describe(),

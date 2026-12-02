@@ -4,7 +4,8 @@ use super::*;
 fn embedded_workload_is_pinned_and_named() {
     assert_eq!(lock_packages(LOCKFILE), 162);
     assert!(LOCKFILE.contains("name = \"hwtune-compile-pinned\""));
-    assert!(MANIFEST.contains("name = \"hwtune-compile-pinned\""));
+    let package_name = regex::Regex::new(r#"(?m)^name\s*=\s*"hwtune-compile-pinned"$"#).unwrap();
+    assert!(package_name.is_match(MANIFEST));
     assert!(SOURCE.contains("fn main"));
     assert_eq!(METHOD, "compile.pinned/1.0.0");
 }

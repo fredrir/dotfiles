@@ -1,7 +1,3 @@
-//! Black-box prefix project: stylesheet discovery + native prefix sorting.
-//!
-//! Expected order is official Tailwind 4.3.5 for
-//! `@import "tailwindcss" prefix(tw);`. Runtime tests never invoke Node.
 
 #![forbid(unsafe_code)]
 
@@ -124,7 +120,6 @@ fn theme_prefix_option_is_used_when_import_has_no_prefix() {
 fn builtin_engine_without_prefix_is_unchanged() {
     let sorter = Sorter::native(Arc::new(NativeEngine::default_v4()), Config::default());
     assert_eq!(sorter.sort_list("p-4 m-2 flex"), "m-2 flex p-4");
-    // Prefix-shaped classes are unknown without a project prefix.
     assert_eq!(
         sorter.sort_list("tw:p-4 tw:m-2 tw:flex"),
         "tw:p-4 tw:m-2 tw:flex"
@@ -213,9 +208,6 @@ fn media_prefix_form_and_utility_import_prefix_handling() {
     assert!(!engine.is_known("bg-brand-500"));
 }
 
-/// `tailwind_order = rust` keeps the project's class prefix: the built-in
-/// design is used for ordering, but `tw:p-4` is still the class that the
-/// project writes.
 #[test]
 fn rust_order_keeps_the_discovered_prefix() {
     let directory = tempfile::tempdir().expect("temp project");
@@ -257,7 +249,6 @@ fn rust_order_keeps_the_discovered_prefix() {
     assert_eq!(engine.design().prefix(), Some("tw"));
     assert!(engine.is_known("tw:flex"));
     assert!(!engine.is_known("flex"));
-    // The project's own utilities are not part of the built-in design here.
     assert!(!engine.is_known("tw:content-auto"));
 
     let sorter = Sorter::native(engine, Config::default());
@@ -267,7 +258,6 @@ fn rust_order_keeps_the_discovered_prefix() {
     );
 }
 
-/// The prefix is part of the engine cache key, not just of the engine.
 #[test]
 fn rust_order_prefix_engine_is_cached_per_prefix() {
     let directory = tempfile::tempdir().expect("temp project");

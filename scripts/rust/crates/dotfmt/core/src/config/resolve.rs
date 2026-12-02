@@ -79,7 +79,6 @@ impl Resolver {
         if effective.has_language_blocks() && !effective.has_language_lists() {
             return Ok(effective);
         }
-        // Keyed by source pointer; sources stay alive in the directory caches.
         let cell = cache_entry(&self.finalized, Arc::as_ptr(&effective) as usize)?;
         cell.get_or_init(|| {
             let mut effective = (*effective).clone();

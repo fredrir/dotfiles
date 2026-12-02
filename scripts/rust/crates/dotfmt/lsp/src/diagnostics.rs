@@ -765,7 +765,7 @@ impl Published {
             project.to_path_buf(),
             TscProject {
                 generation,
-                config: project.to_path_buf(),
+                config: crate::workspace::normalize(project),
                 diagnostics,
             },
         );
@@ -919,7 +919,10 @@ impl Published {
             .unwrap_or_else(|error| error.into_inner())
             .uri_for_identity(key)
             .or_else(|| self.last.get(key).map(|sent| sent.uri.clone()))
-            .unwrap_or_else(|| key.uri())
+            .unwrap_or_else(|| match key {
+                Key::Path(path) => uri::from_path(&self.workspace.spelled(path)),
+                Key::Uri(_) => key.uri(),
+            })
     }
 
     fn publish(&mut self, affected: &[Key], client: &Client) {

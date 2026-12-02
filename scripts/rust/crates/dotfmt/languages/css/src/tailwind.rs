@@ -3,7 +3,6 @@ use malva::config::Quotes;
 use crate::apply::{block_comment_end, string_end};
 use crate::config::{Config, IGNORE_COMMENT_DIRECTIVE, IGNORE_FILE_COMMENT_DIRECTIVE};
 
-/// The Tailwind directives whose preludes malva does not understand.
 const PRELUDE_DIRECTIVES: &[&str] = &[
     "tailwind",
     "theme",
@@ -19,9 +18,7 @@ const PRELUDE_DIRECTIVES: &[&str] = &[
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ParamStyle {
-    /// Collapse whitespace outside strings and comments.
     Collapse,
-    /// Leave the prelude as-is; the `@apply` post-pass handles it later.
     Preserve,
 }
 
@@ -29,7 +26,6 @@ enum ParamStyle {
 enum ReplacementKind {
     Import,
     Params(ParamStyle),
-    /// The whole node was protected by `/* prettier-ignore */`.
     Raw,
 }
 
@@ -40,11 +36,6 @@ struct Replacement {
     value: String,
 }
 
-/// A Tailwind stylesheet with unsupported preludes replaced by harmless
-/// placeholders. Formatting happens on the shielded text; call [`restore`]
-/// afterwards to put the original directives back.
-///
-/// [`restore`]: Shield::restore
 #[derive(Debug)]
 pub(crate) struct Shield {
     text: String,
@@ -112,8 +103,6 @@ impl Shield {
     }
 }
 
-/// Mask every Tailwind directive that malva cannot parse while leaving the
-/// bodies for malva to format. `prettier-ignore`d nodes are protected whole.
 pub(crate) fn shield(css: &str) -> Shield {
     if file_is_ignored(css) {
         return Shield {
@@ -125,9 +114,6 @@ pub(crate) fn shield(css: &str) -> Shield {
     let mut replacements = Vec::new();
     let mut counter = 0usize;
     let mut cursor = 0usize;
-    // At-rules are only special at statement starts. Tracking this keeps `@`
-    // inside declaration values (for example `url(mailto:user@theme.com)`)
-    // and inside selectors out of the shield.
     let mut statement_start = true;
     let mut parentheses = 0usize;
     let mut brackets = 0usize;
@@ -222,8 +208,6 @@ pub(crate) fn shield(css: &str) -> Shield {
 
         let params = &css[name_end..span.prelude_end];
         if !prelude_is_well_formed(params) {
-            // Leave malformed directives to malva so real syntax errors are
-            // reported instead of being hidden behind a placeholder.
             output.push_str(&css[cursor..name_end]);
             cursor = name_end;
             statement_start = false;
@@ -248,8 +232,6 @@ pub(crate) fn shield(css: &str) -> Shield {
             continue;
         }
         if name.eq_ignore_ascii_case("import") {
-            // Ordinary imports are parsed by malva; keep the at-rule here so
-            // the prelude is formatted normally.
             output.push_str(&css[cursor..name_end]);
             cursor = name_end;
             statement_start = false;
@@ -558,16 +540,12 @@ fn is_ignored_before(css: &str, start: usize) -> bool {
         {
             return true;
         }
-        // A chain of comments between the directive and the node still
-        // attaches to the node; keep looking for the directive.
         end = comment_start;
     }
 }
 
 fn next_token(css: &str, counter: &mut usize) -> String {
     loop {
-        // The trailing `-x` prevents one placeholder from being a prefix of
-        // another (`dotfmt-tw-1` vs `dotfmt-tw-10`).
         let token = format!("dotfmt-tw-{counter}-x");
         *counter += 1;
         if !css.contains(&token) {
@@ -576,13 +554,8 @@ fn next_token(css: &str, counter: &mut usize) -> String {
     }
 }
 
-/// Malva understands ordinary imports, but not Tailwind's `source()`, `theme()`
-/// and `prefix()` options, nor long chains of trailing functions. Only mask the
-/// imports that need it so plain `@import` formatting stays untouched.
 fn import_needs_shield(prelude: &str) -> bool {
     let Some((target, after_target)) = import_target(prelude) else {
-        // Unknown import syntax is left to malva so invalid imports produce a
-        // real syntax diagnostic instead of being hidden by a placeholder.
         return false;
     };
     if is_tailwind_import_target(target) {
@@ -676,8 +649,6 @@ fn skip_space_and_comments(text: &str, mut cursor: usize) -> usize {
     cursor
 }
 
-/// Count function calls at the top level of an import prelude and report
-/// whether any Tailwind-specific option function is present.
 fn top_level_functions(text: &str) -> (usize, bool) {
     let mut cursor = 0usize;
     let mut depth = 0usize;

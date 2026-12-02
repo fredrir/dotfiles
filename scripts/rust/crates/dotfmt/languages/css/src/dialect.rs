@@ -71,10 +71,6 @@ impl Dialect {
             })
     }
 
-    /// Detect Tailwind CSS from strong, unambiguous directives, including
-    /// `@import` statements that use Tailwind-only options. Markers in comments
-    /// and strings are ignored; a dashed-only `@apply --mixin` is a CSS mixin
-    /// rather than Tailwind.
     pub fn detect(text: &str) -> Option<Self> {
         let mut cursor = if text.starts_with('\u{feff}') {
             '\u{feff}'.len_utf8()

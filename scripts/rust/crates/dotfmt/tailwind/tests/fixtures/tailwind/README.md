@@ -1,8 +1,7 @@
 # Native Tailwind sorter fixtures
 
 No fixture or test in this directory starts a process: the normal `cargo test`
-run reads the checked-in JSON only. `generate_parity_v3.mjs` is a dev-only
-generator and is never invoked by a test or by `tailwind/src/**`.
+run reads the checked-in JSON only.
 
 | File | Purpose | Provenance |
 |---|---|---|
@@ -66,8 +65,6 @@ then plain ASCII byte order on the whole candidate. Values are never ranked.
 | Tailwind | official `tailwindcss@3.4.17`, default config (`resolveConfig({content: []})`) |
 | Node | v26.13.1 |
 | Generator | `createContext(...).getClassList()` / `getClassOrder()`, ordered with prettier-plugin-tailwindcss semantics (unknown first stable, dedupe known, ellipsis last) |
-| Script | `generate_parity_v3.mjs` (dev only; nothing in `tailwind/src/**` runs a process) |
-| Command | `DOTFMT_TAILWIND_V3_MODULE=./node_modules node tests/fixtures/tailwind/generate_parity_v3.mjs > tests/fixtures/tailwind/parity_v3_4_17.json` |
 | Regenerated | 2025-12-01 |
 | License | MIT (Tailwind CSS, Tailwind Labs Inc.) |
 | Contents | `classes` = all 11,344 default v3 classes in official order; `cases` = 235 named list cases; `variants` = the 165 registered variant names |
@@ -109,38 +106,15 @@ Tailwind itself, never from dotfmt output.
 | Non-ASCII class names | compared as UTF-8 bytes; v3 compares UTF-16 code units |
 | v3 `tailwind.config.js` theme/plugin extensions | invisible (no JavaScript); the engine is `EngineOrigin::ProjectPartial` and the sorter reports it |
 
-## Regenerating `src/engine/preset_v3.rs`
+## `src/engine/preset_v3.rs` provenance
 
-`preset_v3.rs` is generated, never hand-edited. `generate_preset_v3.mjs` is its
-only generator; it is dev-only like `generate_parity_v3.mjs` (nothing in
-`tailwind/src/**` runs a process, no test invokes it).
-
-| Item | Value |
-|---|---|
-| Generator | `tests/fixtures/tailwind/generate_preset_v3.mjs` (Node, stdout only) |
-| Input | official `tailwindcss@3.4.17` from `DOTFMT_TAILWIND_V3_MODULE`: `candidateRuleMap` (static vs functional, plugin offsets), `getClassList()` (every value), `offsets.sort` (branch per class), `offsets.variantOffsets` (variant bits) |
-| Formatter | `rustfmt --edition 2024`, reading stdin. The file contains no construct affected by a local `rustfmt.toml`, so the default config reproduces it |
-| Output | `tailwind/src/engine/preset_v3.rs` |
-| Version check | the script throws unless `tailwindcss` resolves to exactly `3.4.17` |
-| Expected size | 1,221 lines / 69,667 B |
-| Expected counts | 360 statics, 174 roots, 199 branches, 61 keyword sets (1,487 values), 247 colours, 165 variants |
-| Determinism | every map is emitted sorted (root/keyword-set names, plugin rank, variant bit) and set indices are assigned in that order, so two runs on the same Tailwind produce the same bytes |
-| Byte-identical | regenerating the committed file with the command below produces no diff; `cmp` against `src/engine/preset_v3.rs` must be silent |
-
-```sh
-# in rust/crates/dotfmt/tailwind, with tailwindcss@3.4.17 installed from npm
-tmp=$(mktemp)
-DOTFMT_TAILWIND_V3_MODULE=./node_modules \
-  node tests/fixtures/tailwind/generate_preset_v3.mjs \
-  | rustfmt --edition 2024 > "$tmp"
-
-# the assertion: silence means the committed table is reproducible
-cmp "$tmp" src/engine/preset_v3.rs && rm "$tmp"
-# to regenerate in place instead, redirect into src/engine/preset_v3.rs
-```
+`preset_v3.rs` is generated data, never hand-edited. It was extracted once from
+official `tailwindcss@3.4.17` (`candidateRuleMap`, `getClassList()`,
+`offsets.sort`, `offsets.variantOffsets`) and formatted with
+`rustfmt --edition 2024`.
 
 | Audit | Value |
 |---|---|
 | Order semantics | plugin offset (`layer_position * 1_000_000 + sort.index`) then ASCII bytes; a value is never ranked |
 | Correctness of the table | `tests/v3_parity.rs` re-measures it against official `getClassOrder`: 11,344 / 11,344 default classes, 235 / 235 list cases, 165 / 165 variants |
-| Arbitrary-value tags | `V3Arbitrary` per `(root, rank)` is a literal table inside the generator, derived from the plugin's `matchUtilities` types; a wrong tag changes only which branch ranks an arbitrary value, never recognition |
+| Arbitrary-value tags | `V3Arbitrary` per `(root, rank)` was derived from the plugin's `matchUtilities` types; a wrong tag changes only which branch ranks an arbitrary value, never recognition |

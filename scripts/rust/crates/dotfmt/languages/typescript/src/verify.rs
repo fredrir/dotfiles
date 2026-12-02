@@ -20,13 +20,6 @@ pub fn detect_code_removal(
 
     if let Some(sorter) = tailwind {
         let config = sorter.config();
-        // Expand the configured patterns exactly as `format` expands them for
-        // oxc, so both agree on which strings were formatted as class lists. A
-        // regex-matched function that only `format` recognised would look like
-        // lost code here. `format` builds oxc's options from `Config::tailwind`
-        // and the sorter from a clone of it, so `sorter.config()` is that same
-        // list; without a regex pattern this is `None` and the configured lists
-        // are used as-is.
         let names = crate::config::tailwind_names(config, before);
         let functions = names
             .as_ref()
@@ -108,8 +101,6 @@ fn normalize_class_strings(
 struct NormalizeVisitor<'s> {
     source: &'s str,
     sorter: &'s Sorter,
-    /// Function and attribute names that `format` handed to oxc, after regex
-    /// expansion. Read-only strings: the visitor only compares them.
     functions: &'s [String],
     attributes: &'s [String],
     depth: usize,
@@ -174,9 +165,6 @@ impl<'a> Visit<'a> for NormalizeVisitor<'_> {
     }
 }
 
-/// Mirrors `oxc_formatter`'s `is_tailwind_jsx_attribute` over the **expanded**
-/// name lists that `format` hands to oxc, so the two cannot disagree about which
-/// strings were formatted as class lists.
 fn is_class_attribute(name: &JSXAttributeName<'_>, attributes: &[String]) -> bool {
     let JSXAttributeName::Identifier(identifier) = name else {
         return false;
@@ -185,8 +173,6 @@ fn is_class_attribute(name: &JSXAttributeName<'_>, attributes: &[String]) -> boo
     name == "class" || name == "className" || attributes.iter().any(|attribute| attribute == name)
 }
 
-/// Mirrors `oxc_formatter`'s `is_tailwind_function_call` over the **expanded**
-/// name lists that `format` hands to oxc.
 fn is_tailwind_function(callee: &Expression<'_>, functions: &[String]) -> bool {
     if functions.is_empty() {
         return false;
@@ -375,9 +361,6 @@ mod tests {
         SourceType::tsx()
     }
 
-    /// A sorter that can really merge. A table sorter has no property or rank
-    /// model, so `tailwind_merge` is a deliberate no-op there and these tests
-    /// would pass trivially; merging needs the built-in design system.
     fn merge_sorter() -> Sorter {
         Sorter::native(
             Arc::new(dotfmt_tailwind::engine::NativeEngine::default_v4()),
@@ -390,9 +373,6 @@ mod tests {
         )
     }
 
-    /// `format` expands regex patterns into the literals oxc compares, and
-    /// `verify` builds its predicates from the same helper. Pin that agreement:
-    /// if it drifts, a regex-matched function looks like removed code.
     #[test]
     fn regex_function_names_are_expanded_the_same_way_as_format_expands_them() {
         let config = TailwindConfig {
@@ -402,13 +382,10 @@ mod tests {
         let source = "const a = twCard(\"p-4 flex\");\nconst b = xtwCard(\"p-4 flex\");\n";
         let names =
             crate::config::tailwind_names(&config, source).expect("a regex pattern is configured");
-        // Literals keep configuration order, then the regex hits; the anchored
-        // pattern accepts `twCard` only.
         assert_eq!(
             names.functions(&config),
             ["cn".to_owned(), "twCard".to_owned()].as_slice()
         );
-        // No attribute pattern is a regex, so the configured list is untouched.
         assert_eq!(names.attributes(&config), config.attributes.as_slice());
     }
 

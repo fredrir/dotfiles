@@ -37,7 +37,6 @@ fn default_design_system_is_the_built_in_v4_configuration() {
     assert!(design.is_default());
     assert!(design.has_theme_key(ThemeNamespace::Color, "red-500"));
     assert!(design.has_theme_key(ThemeNamespace::Radius, "lg"));
-    // Spacing is multiplier-based rather than a fixed key set.
     assert!(!design.has_theme_key(ThemeNamespace::Spacing, "4"));
     assert!(matches!(
         design.theme_lookup(ThemeNamespace::Breakpoint, "sm"),
@@ -71,7 +70,6 @@ fn custom_colors_spacing_fonts_breakpoints_and_line_heights_are_known() {
     assert!(design.has_theme_value("--color", "brand"));
     assert!(design.has_theme_value("--percentage", "half"));
     assert!(design.theme_pairs(ThemeNamespace::Text, "huge", "line-height"));
-    // Built-in font sizes keep their generated line-height pairing.
     assert!(design.theme_pairs(ThemeNamespace::Text, "lg", "line-height"));
 }
 
@@ -87,7 +85,6 @@ fn namespace_reset_and_individual_initial_removal_work_together() {
     assert!(design.has_theme_key(ThemeNamespace::Color, "brand"));
     assert!(!design.has_theme_key(ThemeNamespace::Color, "red-500"));
     assert!(!design.has_theme_key(ThemeNamespace::Color, "red-600"));
-    // Other namespaces keep their built-in values.
     assert!(design.has_theme_key(ThemeNamespace::Radius, "lg"));
     assert_eq!(design.stylesheet_color("red-600"), None);
 }
@@ -152,7 +149,6 @@ fn values_outside_known_namespaces_follow_resets() {
     assert!(!design.has_theme_value("--percentage", "half"));
     assert!(design.has_theme_value("--percentages", "half"));
     assert!(design.has_theme_value("--percentage", "full"));
-    // Known namespaces keep their default keys.
     assert!(design.has_theme_value("--color", "red-500"));
 }
 
@@ -323,7 +319,6 @@ fn functional_utility_parses_value_and_modifier_arguments_in_order() {
         custom.declarations[5].functions[0].arguments.as_ref(),
         [ValueArgument::Bare(BareValueType::Integer)]
     ));
-    // A wrapper such as `--spacing(…)` is transparent to the native engine.
     assert_eq!(custom.declarations[6].functions.len(), 1);
     assert!(matches!(
         custom.declarations[6].functions[0].arguments.as_ref(),

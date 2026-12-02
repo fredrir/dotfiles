@@ -54,6 +54,4 @@ impl OrderTable {
     }
 }
 
-// The sorter lives with the rest of the sorting facade; keep the historical
-// `crate::order::Sorter` path working for callers.
 pub use crate::sorter::Sorter;

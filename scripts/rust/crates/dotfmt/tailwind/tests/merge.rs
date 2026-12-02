@@ -1,12 +1,3 @@
-//! `tailwind_merge` through the public sorter: a candidate is dropped when a
-//! later rule in Tailwind's generated CSS sets every property it sets, within
-//! the same variant stack and the same `!important` flag.
-//!
-//! Merging needs a design system, so only the native backend can do it. The
-//! expectations follow Tailwind's generated CSS order, which is independent of
-//! the order the classes appear in: within one property set the rule that
-//! Tailwind emits last is the one that wins, and that is not always the class
-//! written last.
 
 use std::sync::Arc;
 
@@ -27,7 +18,6 @@ fn sorter(merge: bool, dedupe: bool) -> Sorter {
     )
 }
 
-/// Merge, sort and dedupe a class list the way `tailwind_merge` does.
 fn merged(list: &str) -> String {
     sorter(true, true).sort_list(list)
 }
@@ -49,9 +39,6 @@ fn later_rule_with_the_same_properties_wins() {
 
 #[test]
 fn the_later_rule_in_tailwind_order_wins_over_the_last_class_written() {
-    // Tailwind emits `.text-lg` before `.text-sm`, `.bg-blue-500` before
-    // `.bg-red-500` and `.shadow-lg` before `.shadow-sm`, so the second class
-    // of each pair is overridden by the first and dropping it changes nothing.
     assert_eq!(merged("text-sm text-lg"), "text-sm");
     assert_eq!(merged("bg-red-500 bg-blue-500"), "bg-red-500");
     assert_eq!(merged("shadow-sm shadow-lg"), "shadow-sm");
@@ -59,9 +46,6 @@ fn the_later_rule_in_tailwind_order_wins_over_the_last_class_written() {
 
 #[test]
 fn a_shorthand_never_covers_a_longhand() {
-    // Tailwind generates a shorthand before its longhands, so the longhand
-    // wins the axes it sets and the shorthand still sets the others. The
-    // sorter keeps both; `px-6 p-4` only comes back in Tailwind's order.
     assert_eq!(merged("p-4 px-6"), "p-4 px-6");
     assert_eq!(merged("px-6 p-4"), "p-4 px-6");
     assert_eq!(merged("p-2 p-4 px-6"), "p-4 px-6");
@@ -82,7 +66,6 @@ fn a_shared_prefix_is_not_a_shared_property() {
 
 #[test]
 fn unknown_properties_never_conflict() {
-    // Merging keeps both; the sorter then puts them in Tailwind's own order.
     assert_eq!(merged("bg-[10px] bg-blue-500"), "bg-blue-500 bg-[10px]");
     assert_eq!(merged("bg-blue-500 bg-[10px]"), "bg-blue-500 bg-[10px]");
     assert_eq!(merged("text-lg leading-6"), "text-lg leading-6");

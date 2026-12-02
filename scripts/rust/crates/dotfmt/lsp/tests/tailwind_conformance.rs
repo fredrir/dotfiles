@@ -1,13 +1,3 @@
-//! LSP conformance for the `tailwindcss` language id.
-//!
-//! The existing server test module is private, so this new integration test
-//! drives the real `dotfmt-lsp` binary over JSON-RPC (no Node at runtime).
-//!
-//! Run: `cargo test -p dotfmt-lsp --test tailwind_conformance`
-//!
-//! Covers the editor-facing contract: the `tailwindcss` language id, its
-//! forced dialect, paste/formatText, and the native project status returned by
-//! `dotfmt/explain`. No Node is involved.
 
 #![forbid(unsafe_code)]
 
@@ -29,6 +19,8 @@ impl Lsp {
     fn start(root: &std::path::Path) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_dotfmt-lsp"))
             .current_dir(root)
+            .env("HOME", root.join(".home"))
+            .env_remove("XDG_CONFIG_HOME")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -184,7 +176,6 @@ fn format_text_accepts_the_tailwindcss_language_id() {
         );
     }
 
-    // The alias must behave identically.
     let aliased = lsp.request(
         "dotfmt/formatText",
         json!({ "text": text, "languageId": "tailwind" }),

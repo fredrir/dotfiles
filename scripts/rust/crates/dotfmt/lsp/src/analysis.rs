@@ -69,9 +69,6 @@ pub fn is_typescript(path: &Path) -> bool {
     )
 }
 
-/// The CSS dialect an editor language id forces, if any. The
-/// `tailwindcss` language id comes from Tailwind IntelliSense's language mode;
-/// dotfmt does not contribute that language, it only honours it.
 pub fn dialect_hint(language_id: &str) -> Option<&'static str> {
     matches!(language_id, "tailwindcss" | "tailwind").then_some("tailwindcss")
 }
@@ -303,8 +300,6 @@ mod tests {
             vec![Language::Css]
         );
 
-        // A real .css file is already selected by its path; the language id
-        // supplies only the dialect hint, not a duplicate language entry.
         let file = Uri::from_str("file:///tmp/globals.css").unwrap();
         assert!(forced(Path::new("/tmp/globals.css"), &file, "tailwindcss").is_empty());
         assert_eq!(dialect_hint("tailwindcss"), Some("tailwindcss"));

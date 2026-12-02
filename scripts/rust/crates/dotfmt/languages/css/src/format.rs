@@ -31,9 +31,6 @@ pub fn format(
     let text = input.replace("\r\n", "\n");
     let configured_dialect = config.dialect;
     let mut dialect = dialect.resolve(configured_dialect, path);
-    // Auto detection only applies when the user did not explicitly select CSS.
-    // An explicit `dialect = css` keeps Tailwind-looking files on the plain CSS
-    // path; `dialect = tailwindcss` forces the Tailwind path.
     if configured_dialect == Dialect::Auto
         && dialect == Dialect::Css
         && let Some(detected) = Dialect::detect(&text)
@@ -65,8 +62,6 @@ pub fn format(
     if let Some(shielded) = &shielded {
         output = shielded.restore(&output, config);
     }
-    // Normalize `@apply` spacing/comments even when Tailwind sorting is off;
-    // the sorter only reorders when it is available and enabled.
     output = sort_apply(
         &output,
         config.tailwind_sorter.as_ref(),

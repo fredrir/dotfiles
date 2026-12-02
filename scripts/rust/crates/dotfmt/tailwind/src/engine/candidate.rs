@@ -1,6 +1,3 @@
-//! Resolves a Tailwind v4 candidate to the rule Tailwind generates for it:
-//! the properties it sets, as a [Signature], and the variants it applies
-//! under.
 
 use std::cmp::Ordering;
 use std::sync::Arc;
@@ -27,50 +24,22 @@ use super::preset_types::{
 };
 use super::variants::{VariantKey, variant_keys_from_candidate};
 
-/// Where Tailwind places the rule it generates for a candidate.
 #[derive(Clone, Debug)]
 pub(crate) struct CandidatePlacement {
     pub(crate) signature: Signature,
-    /// The number of declarations the rule holds.
     pub(crate) count: u8,
     pub(crate) variants: Vec<VariantKey>,
-    /// Whether one utility alone matches the candidate. Tailwind generates a
-    /// rule from every utility that matches, such as a built-in utility and a
-    /// stylesheet utility of the same name, and the placement only describes
-    /// the first.
     pub(crate) single_rule: bool,
 }
 
-/// The set of CSS properties a candidate's declarations set, encoded as
-/// ascending indices into Tailwind's canonical property order — the
-/// order in which properties first appear in Tailwind's generated
-/// stylesheet. The config analyzer captures these lists verbatim from
-/// the `propertySort` that Tailwind's `compileAstNodes` computes per
-/// candidate.
-///
-/// Tailwind orders the rules it generates by signature first, then by
-/// declaration count, then by candidate text.
 #[derive(Clone, Debug)]
 pub(crate) enum Signature {
-    /// The index of a generated `SIGNATURE_POOL` entry.
     Pool(u16),
-    /// A utility declared with `@utility` in the user's stylesheet.
     Custom {
         order: Box<[u16]>,
-        /// The names of the properties the utility's rule sets, when it
-        /// holds only plain declarations. See [declared_properties].
         properties: Option<Arc<[Box<str>]>>,
     },
-    /// A single property, for arbitrary-property candidates
-    /// (`[display:block]`).
     Property(u16),
-    /// An arbitrary-property candidate Tailwind can't order: a custom
-    /// property (`[--my-var:1]`) or an unknown property name. Tailwind
-    /// emits an empty `propertySort`, which sorts after every real
-    /// property; `as_slice` returns `&[]` so the prefix comparison in
-    /// `Ord` places it last. Two empty signatures compare equal, so
-    /// Tailwind orders them by candidate text (`[--my-var:1]` before
-    /// `[--my-var:2]`).
     CustomProperty,
 }
 
@@ -85,8 +54,6 @@ impl Signature {
     }
 }
 
-/// Equality goes through `as_slice` so that, per the `Ord` contract, a
-/// `Pool` and a `Property` holding the same indices are equal.
 impl PartialEq for Signature {
     fn eq(&self, other: &Self) -> bool {
         self.as_slice() == other.as_slice()
@@ -101,17 +68,6 @@ impl PartialOrd for Signature {
     }
 }
 
-/// Compares the index lists: the first differing index after the shared
-/// prefix decides, and when one list is a prefix of the other, the longer
-/// list sorts first. `size-4` (height + width) shares its height index
-/// with `h-4` (height alone) and wins by length, while `w-4` (width
-/// alone) sorts after both on the later width index.
-///
-/// This walks the shared prefix rather than delegating to slice's own
-/// lexicographic `Ord` because the tie-break is inverted: slice order
-/// treats a shorter prefix as lesser, but a candidate whose signature is
-/// a prefix of another's must sort first here. The walk itself is cheap
-/// regardless — `SIGNATURE_POOL` entries top out at 8 indices.
 impl Ord for Signature {
     fn cmp(&self, other: &Self) -> Ordering {
         let (a, b) = (self.as_slice(), other.as_slice());
@@ -121,7 +77,6 @@ impl Ord for Signature {
         }
         match (a.get(i), b.get(i)) {
             (Some(a), Some(b)) => a.cmp(b),
-            // The longer list wins a shared prefix.
             (Some(_), None) => Ordering::Less,
             (None, Some(_)) => Ordering::Greater,
             (None, None) => Ordering::Equal,
@@ -130,11 +85,6 @@ impl Ord for Signature {
 }
 
 impl CandidatePlacement {
-    /// Returns the placement of `candidate` like [Self::from_candidate],
-    /// including the functional utilities of the user's stylesheet, or
-    /// `None` when Tailwind generates nothing for it. Tailwind compiles a
-    /// candidate with every utility it matches and places it by the first
-    /// rule it generates.
     pub(crate) fn of(
         candidate: &AnyTwFullCandidate,
         design: &TailwindDesignSystem,
@@ -168,9 +118,6 @@ impl CandidatePlacement {
             ),
             _ => key,
         };
-        // A stylesheet root such as `bg-red` makes the parser split
-        // `bg-red-500` at that root, but Tailwind also tries its built-in
-        // roots, such as `bg`.
         let has_built_in_prefix = base
             .match_indices('-')
             .any(|(end, _)| FUNCTIONAL_UTILITIES.contains_key(&base[..end]));
@@ -187,9 +134,6 @@ impl CandidatePlacement {
         }
     }
 
-    /// Places a candidate with the stylesheet's functional utilities whose
-    /// root is `base`, such as `tab` for `@utility tab-*`, or `-tab` when the
-    /// candidate is negative.
     fn from_custom_functional(
         node: &TwFullCandidate,
         functional: &TwFunctionalCandidate,
@@ -228,9 +172,6 @@ impl CandidatePlacement {
         })
     }
 
-    /// Places a candidate with the built-in utilities and the static
-    /// utilities of the user's stylesheet, or returns `None` for a shape we
-    /// can't place.
     fn from_candidate(
         candidate: &AnyTwFullCandidate,
         design: &TailwindDesignSystem,
@@ -239,11 +180,8 @@ impl CandidatePlacement {
             return None;
         };
 
-        // An unrecognized variant leaves the candidate unplaced.
         let variants = variant_keys_from_candidate(node, design)?;
 
-        // The legacy leading `!` and the trailing `!` are each fine on
-        // their own; Tailwind rejects a candidate spelling both.
         if node.legacy_important_token().is_some() && node.excl_token().is_some() {
             return None;
         }
@@ -253,10 +191,6 @@ impl CandidatePlacement {
         let inner = node.candidate().ok()?;
         let built_in = built_in_placement(&inner, is_negative, design);
 
-        // A utility from the user's stylesheet. The grammar splits a dashed
-        // name like `btn-primary` into a base and a value, so the whole
-        // candidate text is matched. Built-in static utilities take
-        // precedence.
         let custom = if design.has_utilities() && !is_negative {
             let name = inner.syntax().text_trimmed().to_string();
             design
@@ -287,8 +221,6 @@ impl CandidatePlacement {
     }
 }
 
-/// Places a candidate with the built-in utilities, or returns `None` for a
-/// shape we can't place.
 fn built_in_placement(
     inner: &AnyTwCandidate,
     is_negative: bool,
@@ -297,20 +229,11 @@ fn built_in_placement(
     match inner {
         AnyTwCandidate::TwArbitraryCandidate(a) => {
             let property_token = a.property_token().ok()?;
-            // An arbitrary property accepts a numeric opacity-style
-            // modifier (`[color:red]/50`, `[padding:1px]/2`,
-            // `[--my-var:1]/(--x)`) but not a bare word or percentage
-            // (`[color:red]/foo`), regardless of the property.
             if let Some(modifier) = a.modifier()
                 && !modifier_accepted(ModifierKind::Opacity, &modifier, design)
             {
                 return None;
             }
-            // Tailwind places every arbitrary-property candidate. A
-            // property in the known order sorts by its index; a custom
-            // property (`[--my-var:1]`) or an unknown property name has
-            // an empty Tailwind order and sorts after every real
-            // property, ordered among themselves by candidate text.
             let signature = PROPERTY_INDEX
                 .get(property_token.text_trimmed())
                 .map_or(Signature::CustomProperty, |&property_idx| {
@@ -324,11 +247,6 @@ fn built_in_placement(
             let name = s.base_token().ok()?;
             let name = name.text_trimmed();
             if let Some(modifier) = s.modifier() {
-                // Static registrations take no modifier; the few
-                // valid bare-with-modifier forms (`@container/main`
-                // names the container, `shadow/50` sets the shadow
-                // color opacity) compile through a functional root's
-                // bare placement, picked by modifier shape.
                 if is_negative {
                     None
                 } else {
@@ -344,8 +262,6 @@ fn built_in_placement(
                 }
             } else if let Some(entry) = STATIC_UTILITIES
                 .get(name)
-                // Tailwind registers negative statics individually
-                // (`-m-px` exists, `-flex` does not).
                 .filter(|entry| !is_negative || entry.has_negative)
             {
                 Some((Signature::Pool(entry.sig), entry.count))
@@ -353,9 +269,6 @@ fn built_in_placement(
                 && let Some(entry) = FUNCTIONAL_UTILITIES.get(name)
                 && let Some((sig, count)) = entry.bare
             {
-                // Functional utilities with a default compile bare
-                // (`border`, `ring`, `shadow`) without a static
-                // registration.
                 Some((Signature::Pool(sig), count))
             } else {
                 None
@@ -367,12 +280,6 @@ fn built_in_placement(
 
             let value = f.value().ok()?;
 
-            // Tailwind resolves a candidate's full name as a static
-            // utility before trying functional roots: `w-full`,
-            // `m-auto`, and `justify-center` are static
-            // registrations even though the grammar splits them
-            // into base and value. Statics take no modifier, so a
-            // modifier skips the lookup.
             if f.modifier().is_none()
                 && let Some(text) = named_text(&value)
                 && let Some(entry) = joined_static_entry(base.text_trimmed(), text.text())
@@ -431,10 +338,6 @@ fn built_in_placement(
     }
 }
 
-/// Apply the extra properties a modifier (or a paired theme value) adds to a
-/// functional utility. Tailwind places `text-sm` with the theme's paired
-/// line-height (`text-sm` and `text-[14px]/6` share signature 398), and a
-/// modifier such as `/50` can widen utilities like `shadow-lg/50`.
 fn adjust_functional_signature(
     base: &str,
     value: &AnyTwValue,
@@ -458,8 +361,6 @@ fn adjust_functional_signature(
     (adjusted, count.max(properties))
 }
 
-/// Of two placements of the same candidate, the one Tailwind places first.
-/// When both exist, Tailwind generates a rule from each.
 fn or_first(
     placement: Option<CandidatePlacement>,
     other: Option<CandidatePlacement>,
@@ -481,15 +382,6 @@ fn or_first(
     Some(placement)
 }
 
-/// Compiles a candidate's value and modifier with a functional utility the
-/// way Tailwind does, and returns the signature and count of the declarations
-/// it keeps, or `None` when Tailwind generates nothing.
-///
-/// A declaration is dropped when one of its `--value(…)` or `--modifier(…)`
-/// functions accepts neither the value nor the modifier. The candidate is
-/// invalid when no `--value(…)` accepts its value, when it has a modifier that
-/// no `--modifier(…)` of the utility accepts, or when its modifier is accepted
-/// neither by a `--modifier(…)` nor as the denominator of a ratio.
 fn compile_custom_functional(
     utility: &CustomFunctionalUtility,
     value: &AnyTwValue,
@@ -506,8 +398,6 @@ fn compile_custom_functional(
     let mut used_modifier = false;
     let mut resolved_modifier = false;
     let mut resolved_ratio = false;
-    // The kept declarations, and whether a `--value(…)` resolved in them other
-    // than as a ratio.
     let mut kept = Vec::with_capacity(utility.declarations.len());
     'declarations: for declaration in &utility.declarations {
         let mut resolved_non_ratio = false;
@@ -544,7 +434,6 @@ fn compile_custom_functional(
     {
         return None;
     }
-    // A ratio replaces the declarations that took the value some other way.
     if resolved_ratio {
         kept.retain(|(_, resolved_non_ratio)| !resolved_non_ratio);
     }
@@ -569,10 +458,6 @@ fn compile_custom_functional(
     ))
 }
 
-/// Matches `value` against the arguments of a `--value(…)` or
-/// `--modifier(…)` function and returns whether it matched as a ratio, or
-/// `None` when no argument accepts it. `denominator` is the candidate's
-/// modifier, which makes the value a fraction such as `16/9`.
 fn resolve_value_function(
     arguments: &[ValueArgument],
     value: &AnyTwValue,
@@ -614,8 +499,6 @@ fn resolve_value_function(
     })
 }
 
-/// Whether `value` is a number with an integer value, however it's written,
-/// so `7`, `07`, and `7.0`. Tailwind reads the parts of a ratio this way.
 fn is_integral_number(value: &AnyTwValue) -> bool {
     let AnyTwValue::TwNumberValue(number) = value else {
         return false;
@@ -627,25 +510,18 @@ fn is_integral_number(value: &AnyTwValue) -> bool {
         .is_some_and(|n| n.fract() == 0.0)
 }
 
-/// Whether `text` is a non-negative integer written the way Tailwind
-/// accepts it, so `7` but not `07`.
 fn is_bare_integer_text(text: &str) -> bool {
     !text.is_empty()
         && text.bytes().all(|byte| byte.is_ascii_digit())
         && (text == "0" || !text.starts_with('0'))
 }
 
-/// Does this utility's branch list declare a `NamedBranch::Typed(Ratio)` slot?
-/// Used as the gate for fraction-aliased modifiers (`w-1/2` ↔ `w-[50%]`) —
-/// mirrors Tailwind's `supportsFractions` flag
 fn entry_has_ratio_branch(branches: &[NamedBranch]) -> bool {
     branches
         .iter()
         .any(|b| matches!(b, NamedBranch::Typed(NamedValueType::Ratio, ..)))
 }
 
-/// `n/m` Tailwind fraction shorthand: the value and the modifier are bare
-/// integers, and the utility actually accepts fractions.
 fn is_fraction_modifier(
     value: &AnyTwValue,
     modifier: &AnyTwModifier,
@@ -660,9 +536,6 @@ fn is_fraction_modifier(
         && entry_has_ratio_branch(branches)
 }
 
-/// The value of a bare number written the way Tailwind accepts it: the text
-/// JavaScript's `String(Number(text))` gives back, so `7` and `0.5` but not
-/// `07`, `1.50`, or `.5`.
 fn bare_number(number: &TwNumberValue) -> Option<f64> {
     let token = number.value_token().ok()?;
     let text = token.text_trimmed();
@@ -682,8 +555,6 @@ fn is_bare_integer(value: &AnyTwValue) -> bool {
         if bare_number(number).is_some_and(|n| n.fract() == 0.0))
 }
 
-/// Whether `n` is a multiple of 0.25, the step Tailwind's spacing scale,
-/// opacity, and line-height take.
 fn is_quarter_step(n: f64) -> bool {
     (n * 4.0).fract() == 0.0
 }
@@ -728,9 +599,6 @@ fn named_value_type_matches(
     }
 }
 
-/// Look up `base-value` in `STATIC_UTILITIES` without allocating,
-/// reassembling the name in a stack buffer sized for the longest static
-/// utility name (`font-stretch-ultra-condensed`, 28 bytes).
 fn joined_static_entry(base: &str, value: &str) -> Option<&'static UtilityEntry> {
     const LONGEST_STATIC_NAME: usize = 32;
     let len = base.len() + 1 + value.len();
@@ -741,15 +609,10 @@ fn joined_static_entry(base: &str, value: &str) -> Option<&'static UtilityEntry>
     buf[..base.len()].copy_from_slice(base.as_bytes());
     buf[base.len()] = b'-';
     buf[base.len() + 1..len].copy_from_slice(value.as_bytes());
-    // Joining two `str`s with an ASCII byte always forms valid UTF-8.
     let name = str::from_utf8(&buf[..len]).ok()?;
     STATIC_UTILITIES.get(name)
 }
 
-/// Walk a basename's named branch list and return the first matching
-/// branch's `(property_idx, property_count)` placement. Branch order in
-/// the preset already reflects the resolution precedence we want
-/// (Keyword → Theme → Typed).
 fn resolve_named_branch(
     branches: &[NamedBranch],
     value: &AnyTwValue,
@@ -765,9 +628,6 @@ fn resolve_named_branch(
 
     for &branch in branches {
         let (modifier_kind, property_idx, property_count) = match branch {
-            // Theme-namespace lookup (`text-lg` ↔ `--text-lg`). Both Named
-            // and Number kinds query it — users can register numeric
-            // theme keys like `--spacing-12`.
             NamedBranch::Theme(namespace, m, p, c) => {
                 if has_fraction_modifier {
                     continue;
@@ -780,7 +640,6 @@ fn resolve_named_branch(
                 }
                 (m, p, c)
             }
-            // Hard-coded keyword pool (`origin-top`, `accent-current`).
             NamedBranch::Keyword(pool_idx, m, p, c) => {
                 let Some(text) = named_text(value) else {
                     continue;
@@ -797,10 +656,6 @@ fn resolve_named_branch(
                 (m, p, c)
             }
         };
-        // A non-fraction modifier is valid only on the branch that accepts
-        // one: a color branch takes an opacity modifier, a font-size branch
-        // a line-height modifier. A modifier on any other match — or an
-        // ill-formed one — makes the candidate invalid (`w-1/foo`, `p-4/2`).
         if !has_fraction_modifier
             && let Some(modifier) = modifier
             && !modifier_accepted(modifier_kind, modifier, design)
@@ -812,10 +667,6 @@ fn resolve_named_branch(
     None
 }
 
-/// Whether `modifier` is a well-formed `/modifier` for a branch that accepts
-/// `kind`. Opacity takes a number, arbitrary value, or CSS variable;
-/// line-height takes those plus a `--leading-*` theme keyword. A percentage
-/// or a bare word is never a valid modifier.
 fn modifier_accepted(
     kind: ModifierKind,
     modifier: &AnyTwModifier,
@@ -840,9 +691,6 @@ fn modifier_accepted(
     }
 }
 
-/// A number (`/50`), an arbitrary value (`/[0.5]`), or a CSS variable
-/// (`/(--x)`) — the modifier value kinds every modifier-accepting branch
-/// allows. A bare number must be a multiple of 0.25 (`/2.5`, not `/1.3`).
 fn is_numeric_modifier(value: &AnyTwValue) -> bool {
     match value {
         AnyTwValue::TwNumberValue(number) => bare_number(number).is_some_and(is_quarter_step),
@@ -851,12 +699,6 @@ fn is_numeric_modifier(value: &AnyTwValue) -> bool {
     }
 }
 
-/// Walk a basename's arbitrary branch list and return the first matching
-/// branch's `(property_idx, property_count)` placement. Typed branches
-/// precede the type-blind fallback in generated preset order. A modifier is
-/// gated against the matched branch just as in [resolve_named_branch]: an
-/// arbitrary value on a branch that takes no modifier (`p-[4px]/2`,
-/// `w-[1px]/foo`) is not a real candidate.
 fn resolve_arbitrary_branch(
     branches: &[ArbitraryBranch],
     list: &CssGenericComponentValueList,
@@ -864,11 +706,6 @@ fn resolve_arbitrary_branch(
     design: &TailwindDesignSystem,
 ) -> Option<(u16, u8)> {
     if let Some(hint) = arbitrary_type_hint(list) {
-        // A type hint is authoritative: Tailwind filters the arbitrary value
-        // before running the utility, so an explicit `[length:…]` must pick
-        // the length branch even when the value itself (`var(--x)`) has no
-        // inferable type. An unmatched known hint falls through to the
-        // untyped fallback branch, matching `text-[color:var(--x)]`.
         return resolve_hinted_branch(branches, hint, modifier, design);
     }
     for &branch in branches {
@@ -891,9 +728,6 @@ fn resolve_arbitrary_branch(
     None
 }
 
-/// Resolve a branch for an explicitly typed arbitrary value. A matching typed
-/// branch wins; otherwise the fallback branch covers the untyped values
-/// (`text` maps its fallback to the color branch).
 fn resolve_hinted_branch(
     branches: &[ArbitraryBranch],
     hint: CssDataType,
@@ -930,8 +764,6 @@ fn resolve_hinted_branch(
     None
 }
 
-/// The CSS data type named by an arbitrary-value type hint, as in
-/// `text-[length:var(--size)]`.
 fn arbitrary_type_hint(list: &CssGenericComponentValueList) -> Option<CssDataType> {
     let first = list.syntax().first_token()?;
     let colon = first.next_token()?;
@@ -941,17 +773,11 @@ fn arbitrary_type_hint(list: &CssGenericComponentValueList) -> Option<CssDataTyp
     CssDataType::from_name(first.text_trimmed())
 }
 
-/// The CSS data type named by a CSS-variable type hint, as in
-/// `text-(length:--size)`.
 fn css_variable_type_hint(variable: &TwCssVariableValue) -> Option<CssDataType> {
     let hint = variable.type_hint()?;
     CssDataType::from_name(hint.name_token().ok()?.text_trimmed())
 }
 
-/// Resolve a CSS variable value (`w-(--x)`), which Tailwind treats as the
-/// arbitrary value `w-[var(--x)]`. A `var()` value never matches a typed
-/// branch (see [value_matches_type]) unless a type hint selects it; otherwise
-/// only the fallback branch places it.
 fn resolve_css_variable_branch(
     branches: &[ArbitraryBranch],
     hint: Option<CssDataType>,
@@ -991,8 +817,6 @@ mod tests {
         let color = placement("text-red-500");
         assert_ne!(font_size.signature, color.signature);
 
-        // The value itself is a `var()`, which no typed branch can infer.
-        // The explicit hint is authoritative.
         assert_eq!(
             placement("text-[length:var(--x)]").signature,
             font_size.signature
@@ -1006,8 +830,6 @@ mod tests {
             color.signature
         );
         assert_eq!(placement("text-(color:--x)").signature, color.signature);
-        // No typed color branch exists for `text`; the fallback is the color
-        // branch, not a rejected candidate.
         assert!(placement("text-[color:var(--x)]").single_rule);
     }
 
@@ -1033,12 +855,8 @@ mod tests {
         (functional.value().unwrap(), functional.modifier())
     }
 
-    // region: branch resolution
-
     #[test]
     fn resolve_named_branch_returns_first_matching_branch() {
-        // Two NamedBranch::Typed(Multiplier) branches with different property_idx;
-        // first one to match wins.
         let (value, modifier) = functional_parts("p-5");
         let branches = &[
             NamedBranch::Typed(NamedValueType::Multiplier, ModifierKind::None, 10, 1),
@@ -1139,8 +957,6 @@ mod tests {
 
     #[test]
     fn resolve_arbitrary_branch_rejects_a_modifier_on_a_branch_that_takes_none() {
-        // `p-[4px]/2`: the padding arbitrary branch accepts no modifier, so
-        // the `/2` makes the candidate invalid.
         let (value, modifier) = functional_parts("p-[4px]/2");
         let AnyTwValue::TwArbitraryValue(arb) = &value else {
             panic!("expected arbitrary value")
@@ -1159,7 +975,6 @@ mod tests {
 
     #[test]
     fn resolve_arbitrary_branch_accepts_a_numeric_modifier_on_an_opacity_branch() {
-        // `bg-[#fff]/50`: an arbitrary color takes a numeric opacity modifier.
         let (value, modifier) = functional_parts("bg-[#fff]/50");
         let AnyTwValue::TwArbitraryValue(arb) = &value else {
             panic!("expected arbitrary value")
@@ -1183,8 +998,6 @@ mod tests {
 
     #[test]
     fn resolve_named_branch_returns_none_when_kind_does_not_match_value_type() {
-        // A named value like "abc" never satisfies NamedBranch::Typed(Multiplier)
-        // because dispatch is by parser node kind, not text scanning.
         let (value, modifier) = functional_parts("p-abc");
         let branches = &[NamedBranch::Typed(
             NamedValueType::Multiplier,
@@ -1280,7 +1093,6 @@ mod tests {
 
     #[test]
     fn resolve_named_branch_accepts_valid_opacity_modifier() {
-        // A numeric opacity modifier is valid on a color branch.
         let (value, modifier) = functional_parts("bg-red-500/50");
         let branches = &[NamedBranch::Theme(
             ThemeNamespace::Color,
@@ -1301,8 +1113,6 @@ mod tests {
 
     #[test]
     fn resolve_named_branch_rejects_a_modifier_on_a_branch_that_takes_none() {
-        // `w-1/foo`: the number branch takes no modifier, so the `/foo`
-        // modifier makes the candidate invalid rather than resolving like `w-1`.
         let (value, modifier) = functional_parts("w-1/foo");
         let branches = &[NamedBranch::Typed(
             NamedValueType::Multiplier,
@@ -1323,8 +1133,6 @@ mod tests {
 
     #[test]
     fn resolve_named_branch_rejects_a_bare_word_opacity_modifier() {
-        // `bg-red-500/foo`: a color branch takes a numeric opacity modifier,
-        // not a bare word.
         let (value, modifier) = functional_parts("bg-red-500/foo");
         let branches = &[NamedBranch::Theme(
             ThemeNamespace::Color,
@@ -1345,8 +1153,6 @@ mod tests {
 
     #[test]
     fn resolve_named_branch_accepts_a_leading_keyword_for_line_height() {
-        // `text-lg/loose` is a valid line-height modifier (`loose` is a
-        // `--leading-*` keyword).
         let (value, modifier) = functional_parts("text-lg/loose");
         let line_height = &[NamedBranch::Theme(
             ThemeNamespace::Text,
@@ -1367,7 +1173,6 @@ mod tests {
 
     #[test]
     fn resolve_named_branch_rejects_a_leading_keyword_on_an_opacity_branch() {
-        // `bg-red-500/loose`: a leading keyword is not a valid opacity modifier.
         let (value, modifier) = functional_parts("bg-red-500/loose");
         let opacity = &[NamedBranch::Theme(
             ThemeNamespace::Color,
@@ -1386,5 +1191,4 @@ mod tests {
         );
     }
 
-    // endregion: branch resolution
 }

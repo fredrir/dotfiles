@@ -1,5 +1,3 @@
-//! Project design-system ordering and cache tests for the native Tailwind
-//! path. No Node or subprocess is involved.
 
 use std::fs;
 use std::path::Path;
@@ -222,8 +220,6 @@ fn project_design_and_builtin_engines_have_distinct_unknown_behavior() {
     )
     .expect("project order");
 
-    // The built-in engine only reorders when every candidate is known; the
-    // project design keeps Tailwind's official unknown-first behavior.
     let builtin = Sorter::native(Arc::new(NativeEngine::default_v4()), Config::default());
     assert_eq!(
         builtin.sort_list("custom p-4 m-2"),
@@ -242,7 +238,6 @@ fn project_design_and_builtin_engines_have_distinct_unknown_behavior() {
 fn forced_version_is_part_of_the_design_system_cache_key() {
     let directory = tempfile::tempdir().expect("project");
     let root = directory.path();
-    // `^3` in the manifest, but a v4 stylesheet: the CSS marker decides.
     fs::write(
         root.join("package.json"),
         "{\"name\":\"fixture\",\"devDependencies\":{\"tailwindcss\":\"^3.4.0\"}}\n",
@@ -289,16 +284,10 @@ fn forced_version_is_part_of_the_design_system_cache_key() {
         !Arc::ptr_eq(&auto.engine, &forced.engine),
         "a version override must not reuse the cached engine"
     );
-    // The origin differs too, not just the bookkeeping: a v3 table is always
-    // partial because its `tailwind.config.js` is never executed.
     assert_eq!(auto.engine.origin(), EngineOrigin::Project);
     assert_eq!(forced.engine.origin(), EngineOrigin::ProjectPartial);
 }
 
-/// `tailwind_order = rust` has a fixed reference *order*, but its *rewrites*
-/// still depend on project facts. Dropping the theme from the model must not
-/// make `--spacing` look like the built-in `0.25rem`: `p-[10px]` would become
-/// `p-2.5` (20px instead of 10px) — a silent rendering change.
 #[test]
 fn rust_order_does_not_rewrite_spacing_when_the_project_overrode_the_scale() {
     let directory = tempfile::tempdir().expect("project");
@@ -355,8 +344,6 @@ fn rust_order_does_not_rewrite_spacing_when_the_project_overrode_the_scale() {
     );
 }
 
-/// The other half of the guard: a project with no theme is not unprovable, so
-/// `rust` keeps canonicalizing arbitrary lengths with the built-in scale.
 #[test]
 fn rust_order_still_rewrites_spacing_in_a_project_without_a_theme() {
     let directory = tempfile::tempdir().expect("project");
@@ -390,9 +377,6 @@ fn rust_order_still_rewrites_spacing_in_a_project_without_a_theme() {
     );
 }
 
-/// `@utility p-*` can make `p-2` mean anything, so a collapse into `p-2` would
-/// change declarations. The guard is a theme-derived answer, and `rust` must not
-/// lose it by dropping the theme.
 #[test]
 fn rust_order_does_not_collapse_over_a_project_utility() {
     let directory = tempfile::tempdir().expect("project");
@@ -442,8 +426,6 @@ fn rust_order_does_not_collapse_over_a_project_utility() {
         "the collapse must be blocked, not applied blindly"
     );
 
-    // ... and the positive control: the same collapse without a `@utility` is
-    // still allowed under `rust`.
     let plain = tempfile::tempdir().expect("project");
     write_manifest(plain.path());
     fs::write(
@@ -476,19 +458,8 @@ fn rust_order_does_not_collapse_over_a_project_utility() {
     );
 }
 
-/// The same stylesheet and stamp can be reached by `rust` and `auto` callers in
-/// one process (a monorepo with nested dotfiles, or two LSP projects). The cached
-/// engine must not be shared: one carries the project theme, the other only
-/// `prefix`/`important`.
-///
-/// `tailwind_version` is pinned because it is the *third* `EngineOptions` field
-/// and `auto` fills it from the detected version: with a detected version it
-/// already differs from the rust engine, which hides the collision. Pinning it
-/// makes every other field equal, which is exactly the case that raced.
 #[test]
 fn rust_and_auto_engines_never_share_a_cache_entry() {
-    // Each call order gets its own project, so both start from a cold cache
-    // without clearing the process-wide one (which other tests share).
     for rust_first in [true, false] {
         let directory = tempfile::tempdir().expect("project");
         let root = directory.path();
@@ -535,17 +506,12 @@ fn rust_and_auto_engines_never_share_a_cache_entry() {
             "rust_first = {rust_first}: the rust engine drops the theme"
         );
         assert!(rust.engine.theme_unprovable());
-        // The stylesheet overrides `--color-*` only, so the dropped half is the
-        // *variables* one: `@utility p-*` is still answered exactly, and a
-        // colour-only theme must not block the collapse.
         assert!(rust.engine.spacing_overridden());
         assert!(!rust.engine.is_project_utility("p"));
         assert!(!auto.engine.theme_unprovable());
     }
 }
 
-/// A `tailwindcss@^3` manifest with no CSS or config is still a v3 project. The
-/// `auto` path used to hand it the v4 order because nothing was discovered.
 #[test]
 fn forced_v3_without_a_discoverable_project_uses_the_native_v3_order() {
     let directory = tempfile::tempdir().expect("project");
@@ -580,13 +546,6 @@ fn forced_v3_without_a_discoverable_project_uses_the_native_v3_order() {
     );
 }
 
-/// The order table must not depend on whether the checkout root happens to list
-/// `"workspaces"`.
-///
-/// `tailwind_version` used to be resolved from the *nearest* manifest only when
-/// discovery did not consider the directory a workspace root, so adding one key
-/// to the root `package.json` switched a nested package from the v4 order to the
-/// v3 one (and turned a silent run into a notice).
 #[test]
 fn the_version_source_does_not_depend_on_a_workspaces_key() {
     let mut orders = Vec::new();
@@ -629,8 +588,6 @@ fn the_version_source_does_not_depend_on_a_workspaces_key() {
     assert_eq!(orders[0], "m-2 flex p-10 p-2 p-4", "the v3 order, once");
 }
 
-/// A `peerDependencies` entry describes what the *consumer* must provide, so it
-/// must not make a library sort with the v3 table its consumers do not use.
 #[test]
 fn a_peer_dependency_alone_does_not_select_the_v3_order() {
     let directory = tempfile::tempdir().expect("project");
@@ -665,7 +622,6 @@ fn a_peer_dependency_alone_does_not_select_the_v3_order() {
         "m-2 flex p-2 p-4 p-10"
     );
 
-    // The same range in `devDependencies` *is* this package's own choice.
     fs::write(
         root.join("package.json"),
         "{\"name\":\"lib\",\"devDependencies\":{\"tailwindcss\":\"^3.4.0\"}}\n",
@@ -687,11 +643,6 @@ fn a_peer_dependency_alone_does_not_select_the_v3_order() {
     assert_eq!(order.engine.design().version(), Some(3));
 }
 
-/// Build the `tailwind_order = rust` engine for a project whose stylesheet is
-/// `css`. `important` is what makes the engine project-derived, which is the
-/// only way into the engine cache: a plain project returns the built-in engine
-/// without caching, and the *kind* (and so the unprovable markers) is part of
-/// the cache key.
 fn rust_engine_with(css: &str) -> Arc<NativeEngine> {
     let directory = tempfile::tempdir().expect("project");
     let root = directory.path();
@@ -712,14 +663,6 @@ fn rust_engine_with(css: &str) -> Arc<NativeEngine> {
     .engine
 }
 
-/// The rust engine drops the project theme, but it must say which *half* it
-/// dropped.
-///
-/// Marking both halves whenever the theme was non-empty over-reached: a theme of
-/// colour variables only cannot define `@utility p-*`, so blocking the collapse
-/// there threw away a rewrite that is provably safe; and a theme with only
-/// `@utility` definitions does not touch `--spacing`, so value rewrites stayed
-/// conservative for no reason.
 #[test]
 fn rust_order_marks_the_theme_half_it_dropped() {
     let collapsing = || Config {
@@ -761,10 +704,6 @@ fn rust_order_marks_the_theme_half_it_dropped() {
     );
 }
 
-/// The two stripped shapes are different cache entries: the kind compares with
-/// `==`, so an engine built for a colour-only theme is never handed to a
-/// `@utility` project (or the other way round) even when the path, stamp and
-/// options match.
 #[test]
 fn the_two_stripped_kinds_are_distinct() {
     let colour =

@@ -1,9 +1,3 @@
-//! Native Tailwind context and sort-only document edits for the editor layer.
-//!
-//! Everything here is pure Rust: project stylesheet discovery comes from
-//! `dotfmt_tailwind::project`, ordering from the native engine, and the editor
-//! language id never invokes Node. `dotfmt.sortTailwind` uses the scanners in
-//! this module to rewrite only class lists; it does not run the full formatter.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -14,7 +8,6 @@ use dotfmt_tailwind::matcher::{Matchers, Pattern};
 use dotfmt_tailwind::{Config, Mode, OrderSource, Sorter};
 use serde_json::{Value, json};
 
-/// Where the editor's class order comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Order {
     Project,
@@ -38,9 +31,6 @@ pub struct Status {
     pub config_file: Option<PathBuf>,
     pub version: Option<String>,
     pub order: Option<Order>,
-    /// The design system is missing something the project's JavaScript would
-    /// have contributed (`@plugin`/`@config`/`tailwind.config.*`), so the
-    /// reported order is not the project's own.
     pub design_incomplete: bool,
     pub warnings: Vec<String>,
     pub error: Option<String>,
@@ -78,12 +68,6 @@ pub struct Context {
     pub status: Status,
 }
 
-/// Resolve the native Tailwind design system for `source` under `root`.
-///
-/// `project::project_order_for` discovers and parses the project stylesheet
-/// with the pure-Rust parser; a missing project is not an error under
-/// `tailwind_order = auto`. Under `tailwind_order = project` a missing or broken
-/// project leaves `sorter` empty and records an error for the caller.
 pub fn context(root: &Path, source: &Path, config: Config) -> Context {
     let mut status = Status::default();
     let discovered = dotfmt_tailwind::project::project_order_for(
@@ -104,10 +88,6 @@ pub fn context(root: &Path, source: &Path, config: Config) -> Context {
             status.config_file = order.discovery.config;
             status.version = order.discovery.tailwind_version;
             status.warnings = order.discovery.warnings;
-            // The engine carries the resolved `ThemeModel.version` (after the
-            // `tailwind_version` override), so the status never re-parses a
-            // version string. A native v3 table cannot read the project's
-            // `tailwind.config.js`, so it is reported as a fallback.
             let v3 = order.engine.design().version() == Some(3);
             status.order = Some(if v3 {
                 Order::Fallback
@@ -150,10 +130,7 @@ pub fn context(root: &Path, source: &Path, config: Config) -> Context {
     Context { sorter, status }
 }
 
-/// Sort only Tailwind class lists, leaving all other layout untouched.
 pub fn sort_only(text: &str, language: Language, sorter: &Sorter) -> String {
-    // Compiled once per pass, exactly like the formatter: `tailwind_functions`
-    // and `tailwind_attributes` accept `/regex/` patterns.
     let names = Names::new(sorter.config());
     let replacements = match language {
         Language::Css => css_replacements(text, sorter),
@@ -164,12 +141,10 @@ pub fn sort_only(text: &str, language: Language, sorter: &Sorter) -> String {
     apply(text, replacements)
 }
 
-/// The configured class-attribute and Tailwind-function patterns.
 #[derive(Debug)]
 struct Names {
     attributes: Matchers,
     functions: Matchers,
-    /// Entries [`Matchers::new`] rejected, compared as literal names.
     attribute_literals: Vec<String>,
     function_literals: Vec<String>,
 }
@@ -195,14 +170,6 @@ impl Names {
     }
 }
 
-/// Compile configured patterns, keeping uncompilable entries as literals.
-///
-/// [`Config::apply_setting`] already rejects invalid patterns with a
-/// configuration diagnostic, so this path only runs for a hand-built `Config`
-/// or an editor buffer validated elsewhere. Dropping the whole setting would
-/// silently stop sorting; matching the offending entry literally is what the
-/// editor did before patterns existed, and is never a silent downgrade of a
-/// pattern that *does* compile.
 fn compile(patterns: &[String]) -> (Matchers, Vec<String>) {
     let Ok(matchers) = Matchers::new(patterns) else {
         let (valid, invalid): (Vec<String>, Vec<String>) = patterns
@@ -215,8 +182,6 @@ fn compile(patterns: &[String]) -> (Matchers, Vec<String>) {
 }
 
 fn literals_match(matchers: &Matchers, literals: &[String], name: &str) -> bool {
-    // A plain `matches()` on the literal name: the editor sees a partial buffer
-    // and does not expand patterns against harvested identifiers.
     matchers.matches(name) || literals.iter().any(|literal| literal == name)
 }
 
@@ -265,10 +230,6 @@ fn is_dynamic(value: &str) -> bool {
         || value.contains("/*")
         || value.contains("//")
 }
-
-// ---------------------------------------------------------------------------
-// CSS `@apply`
-// ---------------------------------------------------------------------------
 
 fn css_replacements(text: &str, sorter: &Sorter) -> Vec<Replacement> {
     let bytes = text.as_bytes();
@@ -327,7 +288,6 @@ fn css_replacements(text: &str, sorter: &Sorter) -> Vec<Replacement> {
     replacements
 }
 
-/// The argument span of `@apply`, trimmed, and the offset just after `@apply`.
 fn apply_argument_span(text: &str, start: usize) -> Option<(usize, usize, usize)> {
     let bytes = text.as_bytes();
     let mut offset = start;
@@ -370,8 +330,6 @@ fn apply_argument_span(text: &str, start: usize) -> Option<(usize, usize, usize)
 
 fn sort_apply_arguments(arguments: &str, sorter: &Sorter) -> Option<String> {
     if arguments.contains("/*") || arguments.contains("//") {
-        // Comments are handled by the formatter's @apply pass; a sort-only
-        // command must never move or mangle them.
         return None;
     }
     let mut tokens = dotfmt_tailwind::split_classes(arguments);
@@ -432,10 +390,6 @@ fn at_keyword(text: &str, start: usize) -> Option<(&str, usize)> {
     }
     (end > start + 1).then_some((&text[start + 1..end], end))
 }
-
-// ---------------------------------------------------------------------------
-// HTML / Vue / Svelte / Astro templates
-// ---------------------------------------------------------------------------
 
 fn html_replacements(text: &str, sorter: &Sorter, names: &Names) -> Vec<Replacement> {
     let mut replacements = Vec::new();
@@ -591,7 +545,6 @@ fn scan_attributes(
 
 fn class_attribute(name: &str, names: &Names) -> bool {
     let lower = name.to_ascii_lowercase();
-    // Bindings are expressions, not static class strings.
     if matches!(lower.as_str(), ":class" | "v-bind:class" | "[ngclass]") {
         return false;
     }
@@ -601,10 +554,6 @@ fn class_attribute(name: &str, names: &Names) -> bool {
             "class" | "classname" | "ngclass" | "class:list"
         )
 }
-
-// ---------------------------------------------------------------------------
-// TypeScript / JavaScript / JSX
-// ---------------------------------------------------------------------------
 
 fn script_replacements(text: &str, sorter: &Sorter, names: &Names) -> Vec<Replacement> {
     let bytes = text.as_bytes();
@@ -895,7 +844,6 @@ mod tests {
         );
     }
 
-    /// The editor must agree with the formatter about `/regex/` patterns.
     #[test]
     fn configured_patterns_are_matched_as_patterns_not_literals() {
         let regex_attributes = Sorter::native(
@@ -924,9 +872,6 @@ mod tests {
         );
     }
 
-    /// A pattern that does not compile (a hand-built `Config`; the settings
-    /// parser rejects these) keeps working as a literal instead of dropping the
-    /// whole setting.
     #[test]
     fn uncompilable_patterns_fall_back_to_literals() {
         let names = Names::new(&Config {

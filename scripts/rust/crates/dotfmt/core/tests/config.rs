@@ -922,7 +922,6 @@ fn overlay_enabled_without_a_dotfile_keeps_defaults_and_enables_javascript() {
     .for_directory(root.path())
     .unwrap();
     assert!(effective.languages[&Language::Javascript].enabled);
-    // The overlay must not suppress the shipped defaults for other languages.
     assert!(effective.languages[&Language::Css].enabled);
     assert!(effective.languages[&Language::TypeScript].enabled);
     assert!(effective.languages[&Language::Json].enabled);
@@ -952,7 +951,6 @@ fn explicit_dotfile_blocks_keep_the_legacy_subset_without_overlays() {
     config(root.path(), "json {}\n");
     let effective = resolver(root.path()).for_directory(root.path()).unwrap();
     assert!(effective.languages[&Language::Json].enabled);
-    // A dotfile with language blocks still opts out of the shipped defaults.
     assert!(!effective.languages[&Language::TypeScript].enabled);
     assert!(!effective.languages[&Language::Css].enabled);
 }

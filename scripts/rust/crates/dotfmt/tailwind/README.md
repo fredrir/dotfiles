@@ -264,7 +264,7 @@ Former gaps (fixed; now part of the passing corpus):
 | --- | --- |
 | Preset regeneration | Not in this repo; run the upstream Biome generator from `packages/tailwindcss-config-analyzer` |
 | Re-audit against Tailwind 4.3.5 | Dev-only Node: `__unstable__loadDesignSystem` + `getClassList`/`getClassOrder`/`getVariants`/`utilities.keys`; fixture provenance is in `tests/fixtures/tailwind/parity_v4_3_5.json` |
-| v3 parity regeneration | `DOTFMT_TAILWIND_V3_MODULE=./node_modules node tests/fixtures/tailwind/generate_parity_v3.mjs > tests/fixtures/tailwind/parity_v3_4_17.json` |
+| Re-audit against Tailwind 3.4.17 | Dev-only Node: `createContext` + `getClassList`/`getClassOrder`; fixture provenance is in `tests/fixtures/tailwind/parity_v3_4_17.json` |
 | Tests | `cargo test -p dotfmt-tailwind` |
 | Benchmarks | `cargo bench -p dotfmt-tailwind` |
 

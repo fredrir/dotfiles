@@ -16,15 +16,11 @@ pub enum OrderSource {
     Rust,
 }
 
-/// Tailwind major version used for the built-in order.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Version {
-    /// Read the version from package metadata.
     #[default]
     Auto,
-    /// Native v3 order table.
     V3,
-    /// Built-in v4 order table.
     V4,
 }
 
@@ -32,25 +28,16 @@ pub enum Version {
 pub struct Config {
     pub mode: Mode,
     pub order: OrderSource,
-    /// Tailwind major version for the built-in order.
     pub version: Version,
     pub functions: Vec<String>,
     pub attributes: Vec<String>,
     pub dedupe: bool,
     pub merge: bool,
-    /// Rewrite class lists to their canonical Tailwind form before sorting.
     pub canonicalize: bool,
-    /// Combine equal per-side spacing utilities into their axis or shorthand
-    /// form. Modifier of `canonicalize` and implies it.
     pub collapse: bool,
-    /// Combine equal logical inline utilities into their axis form. Modifier of
-    /// `canonicalize` and implies it.
     pub collapse_logical: bool,
-    /// Sort `@apply` class lists while formatting CSS.
     pub apply: bool,
-    /// Keep the source whitespace around classes instead of collapsing it.
     pub preserve_whitespace: bool,
-    /// Keep duplicate classes even when `dedupe` is enabled.
     pub preserve_duplicates: bool,
     pub stylesheet: Option<PathBuf>,
     pub stylesheet_base: Option<PathBuf>,
@@ -82,15 +69,6 @@ impl Default for Config {
     }
 }
 
-/// Functions whose string arguments hold class lists.
-///
-/// `twMerge` is absent because it is last-wins conflict resolution: sorting
-/// inside `twMerge("p-4 p-2")` would make `p-4` win where `p-2` did.
-/// `twJoin` is absent only because it is the sibling of `twMerge`; it is a
-/// plain concatenator and carries no such hazard, so it can be re-enabled.
-/// `cn` is kept deliberately: it is usually `twMerge(clsx(...))`, so it has the
-/// same property, and it is the dominant ecosystem helper. `clsx`, `cva` and
-/// `tv` are plain concatenators.
 pub fn default_functions() -> Vec<String> {
     ["clsx", "cn", "cva", "tv"]
         .into_iter()
@@ -98,7 +76,6 @@ pub fn default_functions() -> Vec<String> {
         .collect()
 }
 
-/// Class-bearing attributes recognised without extra configuration.
 pub fn default_attributes() -> Vec<String> {
     [
         "class",
@@ -114,12 +91,6 @@ pub fn default_attributes() -> Vec<String> {
     .collect()
 }
 
-/// Which language formatters read a `tailwind_*` setting.
-///
-/// A bitflag rather than an enum so [`SETTING_KEYS`] can name the unions
-/// directly. `node/packages/dotfmt/generate-settings.ts` parses those names
-/// from the literal below and maps each one onto the language crates that may
-/// accept the key, so the schema and the parser cannot drift.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Consumers(u8);
 
@@ -130,23 +101,11 @@ impl Consumers {
     pub const HTML_AND_TYPESCRIPT: Self = Self(Self::HTML.0 | Self::TYPESCRIPT.0);
     pub const ALL: Self = Self(Self::CSS.0 | Self::HTML.0 | Self::TYPESCRIPT.0);
 
-    /// Does this set share a language with `consumer`?
-    ///
-    /// Language callers pass one flag (`CSS`, `HTML` or `TYPESCRIPT`), so this
-    /// is plain membership. [`Consumers::ALL`] shares a bit with every entry,
-    /// which is what the [`Config::apply_setting`] wrapper needs.
     pub const fn intersects(self, consumer: Self) -> bool {
         self.0 & consumer.0 != 0
     }
 }
 
-/// Every `tailwind_*` key suffix [`Config::apply_setting_for`] accepts, in
-/// schema order, with the language formatters that read it. `""` is the bare
-/// `tailwind` setting.
-///
-/// `node/packages/dotfmt/generate-settings.ts` reads this literal, so the
-/// schema and the parser cannot drift. `stylesheet` and `config` are absent:
-/// they carry a base directory and stay in the language configs.
 pub const SETTING_KEYS: &[(&str, Consumers)] = &[
     ("", Consumers::ALL),
     ("order", Consumers::ALL),
@@ -172,49 +131,10 @@ impl Config {
         default_attributes()
     }
 
-    /// Split a comma separated setting value with
-    /// [`crate::matcher::split_patterns`].
-    ///
-    /// Commas split only at bracket depth 0 and outside a `/.../flags`
-    /// literal, so regex patterns such as `/^tw[A-Z]\w*$/` and `/x{1,3}/i` keep
-    /// their commas. The closing rule is shared with
-    /// [`crate::matcher::Pattern::parse`], so a valid pattern is never split
-    /// into fragments the parser then rejects.
     pub fn list(value: &str) -> Vec<String> {
         crate::matcher::split_patterns(value)
     }
 
-    /// Apply one `tailwind_*` setting if `consumer` reads it.
-    ///
-    /// `key` is the suffix after `tailwind_` (for example `order` or
-    /// `canonicalize`). The full name (`tailwind_order`) is accepted too, so a
-    /// caller can forward its raw key unchanged. Returns `Ok(false)` when the
-    /// key is not a Tailwind setting **or** when this consumer does not read
-    /// it, so the caller can produce its normal unknown-setting error.
-    ///
-    /// [`SETTING_KEYS`] is the single source of truth for both the accepted
-    /// keys and their consumers.
-    ///
-    /// `stylesheet` and `config` are not handled here: both resolve their path
-    /// against the directory of the settings file that declared them, so the
-    /// language layer keeps those two arms and sets [`Config::stylesheet_base`]
-    /// / [`Config::config_base`] itself.
-    ///
-    /// | Key | Consumers | Values | Default |
-    /// | --- | --- | --- | --- |
-    /// | `tailwind` | all | `off`, `on`, `auto`, `true`, `false` | `auto` |
-    /// | `tailwind_order` | all | `auto`, `project`, `rust` | `auto` |
-    /// | `tailwind_version` | all | `auto`, `3`, `4` | `auto` |
-    /// | `tailwind_functions` | TypeScript, JavaScript | comma separated names, `/.../flags` regexes | `clsx`, `cn`, `cva`, `tv` |
-    /// | `tailwind_attributes` | HTML, TypeScript, JavaScript | comma separated names, `/.../flags` regexes | built-in attribute names |
-    /// | `tailwind_dedupe` | all | `true`, `false` | `true` |
-    /// | `tailwind_merge` | all | `true`, `false` | `false` |
-    /// | `tailwind_canonicalize` | all | `true`, `false` | `false` |
-    /// | `tailwind_collapse` | all | `true`, `false`; implies `tailwind_canonicalize` | `false` |
-    /// | `tailwind_collapse_logical` | all | `true`, `false`; implies `tailwind_canonicalize` | `false` |
-    /// | `tailwind_apply` | all | `true`, `false` | `true` |
-    /// | `tailwind_preserve_whitespace` | all | `true`, `false` | `false` |
-    /// | `tailwind_preserve_duplicates` | all | `true`, `false` | `false` |
     pub fn apply_setting_for(
         &mut self,
         consumer: Consumers,
@@ -281,31 +201,15 @@ impl Config {
         Ok(true)
     }
 
-    /// [`Config::apply_setting_for`] for every consumer.
-    ///
-    /// The language formatters call [`Config::apply_setting_for`] with their
-    /// own [`Consumers`] flag; this wrapper remains for callers that genuinely
-    /// handle every key.
     pub fn apply_setting(&mut self, key: &str, value: &str) -> Result<bool, String> {
         self.apply_setting_for(Consumers::ALL, key, value)
     }
 
-    /// Reject `/body/flags` entries that do not compile.
-    ///
-    /// The compiled matcher is deliberately discarded: [`Config`] must stay
-    /// `Clone + PartialEq + Eq`, which a [`regex::Regex`] is not. Callers build
-    /// [`crate::matcher::Matchers`] from the stored strings.
     fn validate_matchers(patterns: &[String]) -> Result<(), Vec<String>> {
         crate::matcher::Matchers::new(patterns).map(|_| ())
     }
 }
 
-/// Map a raw key to its suffix in [`SETTING_KEYS`].
-///
-/// `tailwind_order` and `order` both map to `order`; the bare setting arrives
-/// as `tailwind` (or an empty key) and maps to `""`. Normalizing `tailwind`
-/// here is what makes `tailwind = maybe` report itself as `tailwind`, never as
-/// `tailwind_tailwind`.
 fn setting_suffix(key: &str) -> &str {
     let suffix = key.strip_prefix("tailwind_").unwrap_or(key);
     if suffix == "tailwind" { "" } else { suffix }
@@ -389,8 +293,6 @@ mod tests {
             Config::list("clsx, /^tw[A-Z]\\w*$/"),
             ["clsx", "/^tw[A-Z]\\w*$/"]
         );
-        // The closing slash is shared with `Pattern::parse`, so an unescaped
-        // slash followed by non-flag text stays inside the body.
         assert_eq!(Config::list("/a/b,c/"), ["/a/b,c/"]);
     }
 
@@ -404,7 +306,6 @@ mod tests {
 
     #[test]
     fn setting_keys_and_apply_setting_agree() {
-        // A representative value per documented key and its consumers.
         let values = [
             ("", Consumers::ALL, "on"),
             ("order", Consumers::ALL, "project"),
@@ -512,7 +413,6 @@ mod tests {
                 );
             }
         }
-        // Every key documented as `ALL` is accepted by each language consumer.
         for (suffix, _) in SETTING_KEYS {
             if !SETTING_KEYS
                 .iter()

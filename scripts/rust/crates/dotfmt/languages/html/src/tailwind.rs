@@ -3,25 +3,9 @@ use std::sync::LazyLock;
 use dotfmt_tailwind::Sorter;
 use dotfmt_tailwind::matcher::{Matchers, Pattern};
 
-/// Attributes recognised by the Tailwind layer itself. Kept as a lazily built
-/// list so configuration defaults are honoured without allocating per attribute.
 static DEFAULT_ATTRIBUTES: LazyLock<Vec<String>> =
     LazyLock::new(dotfmt_tailwind::config::default_attributes);
 
-/// Compiled `tailwind_attributes` patterns, built once per format pass.
-///
-/// HTML attribute names are case-insensitive, so literal entries are matched
-/// against the ASCII-lowercased name, exactly as before. `/.../flags` entries
-/// are matched against the **original** name: a regex author asked for a
-/// specific spelling, and `/^data-tw-[a-z]+$/` must be able to tell
-/// `data-tw-card` from `DATA-TW-CARD`.
-///
-/// A valid pattern matches a plain class list (`ClassAttributeKind::Plain`),
-/// like a configured literal name. Invalid patterns are rejected earlier, by
-/// [`dotfmt_tailwind::Config::apply_setting`], as a configuration diagnostic; a
-/// malformed entry reaching this point means the `Config` was built by hand, so
-/// it is dropped rather than matched as a literal (upstream falls back to that)
-/// or panicked on.
 struct AttributeMatchers {
     literals: Matchers,
     regexes: Matchers,
@@ -49,8 +33,6 @@ impl AttributeMatchers {
     }
 }
 
-/// Every entry came from a successful [`Pattern::parse`], so it compiles. An
-/// impossible failure yields "matches nothing" instead of a formatter panic.
 fn compile(patterns: Vec<String>) -> Matchers {
     Matchers::new(&patterns).unwrap_or_default()
 }
@@ -68,9 +50,6 @@ struct Replacement {
     value: String,
 }
 
-/// Markup formatters collapse whitespace in HTML `class` attributes. When
-/// whitespace preservation is requested we temporarily replace spaces and tabs
-/// with marker characters, then restore them before sorting.
 #[derive(Clone, Copy)]
 pub(crate) struct ClassWhitespaceMarkers {
     space: char,
@@ -164,7 +143,6 @@ pub(crate) fn sort_class_attributes(
     if file_is_ignored(markup) {
         return markup.to_owned();
     }
-    // Compiled once per pass, not once per attribute.
     let attributes = AttributeMatchers::new(configured);
     let mut replacements = Vec::new();
     scan(
@@ -450,8 +428,6 @@ fn rewrite_unquoted_attribute(
     attributes: &AttributeMatchers,
 ) -> Option<String> {
     match class_attribute_kind(name, attributes)? {
-        // Astro/Svelte write expression attributes without quotes, e.g.
-        // `class={['p-4', condition && 'flex']}`.
         ClassAttributeKind::Plain => rewrite_unquoted_plain(value, sorter),
         ClassAttributeKind::Expression => rewrite_expression_class(value, sorter),
         ClassAttributeKind::List => rewrite_list_class(value, sorter),
@@ -467,25 +443,16 @@ fn rewrite_unquoted_plain(value: &str, sorter: &Sorter) -> Option<String> {
     rewrite_plain_class(value, sorter)
 }
 
-/// Which rewrite a matched attribute gets.
-///
-/// The framework bindings are hardcoded because their *value syntax* is what
-/// decides the rewrite; a configured pattern can only say "this holds a class
-/// list", so both [`DEFAULT_ATTRIBUTES`] and configured entries (literal or
-/// `/.../flags`) resolve to [`ClassAttributeKind::Plain`].
 fn class_attribute_kind(name: &str, attributes: &AttributeMatchers) -> Option<ClassAttributeKind> {
     let lower = name.to_ascii_lowercase();
     match lower.as_str() {
         "class:list" => return Some(ClassAttributeKind::List),
-        // Angular bindings.
         "[ngclass]" | "ngclass" | "[class]" | "ng-class" => {
             return Some(ClassAttributeKind::Expression);
         }
-        // Vue and Alpine bindings.
         ":class" | "v-bind:class" | "x-bind:class" => {
             return Some(ClassAttributeKind::Expression);
         }
-        // Solid's object form.
         "classlist" => return Some(ClassAttributeKind::Expression),
         _ => {}
     }
@@ -537,8 +504,6 @@ fn rewrite_list_class(value: &str, sorter: &Sorter) -> Option<String> {
     Some(rewrap(value, start, end, &sorted))
 }
 
-/// Astro/Svelte expressions arrive wrapped in `{...}`. Only literal strings,
-/// arrays and objects are rewritten; arbitrary expressions are left untouched.
 fn rewrite_braced_expression(expression: &str, sorter: &Sorter) -> Option<String> {
     let inner = &expression[1..expression.len() - 1];
     let (start, end) = trimmed_bounds(inner);
@@ -607,9 +572,6 @@ fn is_bare_class_list(value: &str) -> bool {
 }
 
 fn has_template_marker(value: &str) -> bool {
-    // Double braces are deliberately not listed: Astro/Svelte also use
-    // `class:list={{ ... }}` for a nested object expression. The strict
-    // expression parser below leaves anything it cannot prove literal alone.
     ["<%", "%>", "<!--", "-->", "{%", "%}", "{#", "#}"]
         .into_iter()
         .any(|marker| value.contains(marker))
@@ -723,9 +685,6 @@ fn sort_classes(value: &str, sorter: &Sorter) -> String {
     sort_classes_preserving_whitespace(value, sorter)
 }
 
-/// Sorts the tokens but keeps the original whitespace runs between them.
-/// Separators are positional: the first `tokens - 1` original runs survive,
-/// which keeps formatting stable when duplicate tokens are removed.
 fn sort_classes_preserving_whitespace(value: &str, sorter: &Sorter) -> String {
     let spans = class_spans(value);
     let Some(first) = spans.first() else {
@@ -755,8 +714,6 @@ fn sort_classes_preserving_whitespace(value: &str, sorter: &Sorter) -> String {
     output
 }
 
-/// Top-level class token ranges. Mirrors `dotfmt_tailwind::sorter::split_classes`
-/// so separator reconstruction agrees with the sorter's tokenizer.
 fn class_spans(value: &str) -> Vec<(usize, usize)> {
     let mut spans = Vec::new();
     let mut start = None;
@@ -1283,7 +1240,6 @@ mod tests {
 
     #[test]
     fn custom_attributes_accept_literals_and_regex_patterns() {
-        // A literal name keeps working, case-insensitively.
         assert_eq!(
             sort_with(r#"<div TW="p-4 flex"></div>"#, &["tw"]),
             r#"<div TW="flex p-4"></div>"#
@@ -1292,7 +1248,6 @@ mod tests {
             sort_with(r#"<div data-tw="p-4 flex"></div>"#, &["data-tw"]),
             r#"<div data-tw="flex p-4"></div>"#
         );
-        // `/^data-tw-/` carries its own `^`, so it is a prefix.
         assert_eq!(
             sort_with(r#"<div data-tw-card="p-4 flex"></div>"#, &["/^data-tw-/"]),
             r#"<div data-tw-card="flex p-4"></div>"#
@@ -1301,8 +1256,6 @@ mod tests {
             sort_with(r#"<div xdata-tw-card="p-4 flex"></div>"#, &["/^data-tw-/"]),
             r#"<div xdata-tw-card="p-4 flex"></div>"#
         );
-        // `/class/` has no anchor of its own, so it is the whole name `class`:
-        // `x-class` and `myClassList` stay untouched.
         for name in ["x-class", "myClassList", "classListExtra"] {
             let markup = format!(r#"<div {name}="p-4 flex"></div>"#);
             assert_eq!(sort_with(&markup, &["/class/"]), markup, "{name}");
@@ -1315,8 +1268,6 @@ mod tests {
 
     #[test]
     fn literal_patterns_ignore_case_and_regexes_see_the_original_name() {
-        // Literals are lowercased on both sides, as HTML attributes are
-        // case-insensitive.
         for name in ["tw-card", "TW-CARD", "Tw-Card"] {
             let markup = format!(r#"<div {name}="p-4 flex"></div>"#);
             assert_eq!(
@@ -1325,7 +1276,6 @@ mod tests {
                 "{name}"
             );
         }
-        // The same regex is case-sensitive: it sees the spelling in the source.
         let upper = r#"<div DATA-TW-CARD="p-4 flex"></div>"#;
         let lower = r#"<div data-tw-card="p-4 flex"></div>"#;
         let pattern = ["/^DATA-TW-CARD$/"];
@@ -1334,7 +1284,6 @@ mod tests {
             r#"<div DATA-TW-CARD="flex p-4"></div>"#
         );
         assert_eq!(sort_with(lower, &pattern), lower);
-        // The `i` flag is how a regex opts into case-insensitive matching.
         assert_eq!(
             sort_with(lower, &["/^DATA-TW-CARD$/i"]),
             r#"<div data-tw-card="flex p-4"></div>"#
@@ -1343,8 +1292,6 @@ mod tests {
 
     #[test]
     fn invalid_patterns_are_dropped_instead_of_becoming_literals() {
-        // Configuration rejects these before they reach the formatter; a hand
-        // built `Config` must not silently turn the typo into a literal name.
         let attributes = AttributeMatchers::new(&["/(/".to_owned(), "/x/q".to_owned()]);
         assert!(!attributes.matches("/(/"));
         assert!(!attributes.matches("/x/q"));

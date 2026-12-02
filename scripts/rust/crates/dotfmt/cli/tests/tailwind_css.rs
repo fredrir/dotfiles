@@ -1,10 +1,3 @@
-//! Independent CLI conformance for the Tailwind CSS language/dialect.
-//!
-//! Fixtures: `tests/fixtures/tailwind/`. Projects are created in temp dirs and
-//! the binary runs with an empty PATH except where a test explicitly checks
-//! that no external process is spawned. No Node, npm, or network is used.
-//!
-//! Run: `cargo test -p dotfmt --test tailwind_css`
 
 #![forbid(unsafe_code)]
 

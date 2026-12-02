@@ -1,10 +1,3 @@
-//! Property tests for Tailwind CSS formatting: idempotence, no class loss in
-//! `@apply`, and no corruption of sensitive strings/params.
-//!
-//! Run: `cargo test -p dotfmt-css --test tailwind_properties`
-//!
-//! Pending: depends on the CSS shield/apply fixes. The tests intentionally use
-//! only public `dotfmt-css` APIs and a tiny explicit order table.
 
 #![forbid(unsafe_code)]
 

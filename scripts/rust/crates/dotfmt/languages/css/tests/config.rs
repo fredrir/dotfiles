@@ -414,8 +414,6 @@ fn tailwind_version_and_collapse_are_parsed() {
 
 #[test]
 fn tailwind_consumers_match_what_css_reads() {
-    // CSS sorts `@apply` lists only: it reads neither function nor attribute
-    // patterns, so both must be rejected like any unknown setting.
     for key in ["tailwind_functions", "tailwind_attributes"] {
         let error = Config::from_settings(&settings(&[(key, "class")])).unwrap_err();
         assert_eq!(error.kind, DiagnosticKind::Configuration, "{key}");

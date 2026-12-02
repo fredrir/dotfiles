@@ -1,13 +1,9 @@
-//! A small, tolerant CSS scanner for the Tailwind directives that matter to
-//! the native engine. It never evaluates JavaScript and deliberately ignores
-//! anything it does not understand.
 
 use crate::project::{CustomVariant, ThemeModel, ThemeVariable, UtilityDefinition};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DirectiveReference {
     pub specifier: String,
-    /// Everything after the specifier, e.g. `layer(theme) prefix(tw)`.
     pub options: String,
 }
 
@@ -22,19 +18,13 @@ pub struct ParsedStylesheet {
     pub has_tailwind_import: bool,
     pub has_v3_marker: bool,
     pub has_v4_marker: bool,
-    /// Non-fatal parser findings, such as an invalid class prefix. The
-    /// project layer merges these into discovery warnings.
     pub warnings: Vec<String>,
 }
 
-/// Parse a stylesheet using an already detected Tailwind major version.
-///
-/// Passing `None` detects the version from strong Tailwind markers alone.
 pub fn parse(text: &str, version: Option<u32>) -> ThemeModel {
     parse_with_metadata(text, version).model
 }
 
-/// Parse a stylesheet and retain directive metadata for discovery/warnings.
 pub fn parse_with_metadata(text: &str, version: Option<u32>) -> ParsedStylesheet {
     let mut parsed = ParsedStylesheet::default();
     let rules = scan_at_rules(text);
@@ -92,9 +82,6 @@ pub fn parse_with_metadata(text: &str, version: Option<u32>) -> ParsedStylesheet
                     if media_prefix.is_some() {
                         parsed.has_v4_marker = true;
                     }
-                    // Tailwind's `@media prefix(...)`/`@media important`
-                    // wrappers rewrite nested `@theme` blocks. Plain media
-                    // queries do not contribute project theme.
                     if media_prefix.is_some() || media_important {
                         for nested in scan_at_rules(body) {
                             if nested.name.eq_ignore_ascii_case("theme") {
@@ -142,7 +129,6 @@ pub fn parse_with_metadata(text: &str, version: Option<u32>) -> ParsedStylesheet
     parsed
 }
 
-/// Cheap marker used by the project scanner.
 pub fn has_tailwind_import(text: &str) -> bool {
     scan_at_rules(text).iter().any(|rule| {
         rule.name.eq_ignore_ascii_case("import")
@@ -155,8 +141,6 @@ fn is_tailwind_specifier(specifier: &str) -> bool {
     specifier == "tailwindcss" || specifier.starts_with("tailwindcss/")
 }
 
-/// Tailwind honors `prefix(...)` only on the main entry and its theme file.
-/// `@import "tailwindcss/utilities.css" prefix(tw)` must not enable a prefix.
 fn import_sets_prefix(specifier: &str) -> bool {
     matches!(
         specifier,
@@ -322,7 +306,6 @@ fn split_name(prelude: &str) -> (&str, &str) {
 struct AtRule<'a> {
     name: &'a str,
     prelude: &'a str,
-    /// Contents between the braces, when the at-rule has a block.
     body: Option<&'a str>,
 }
 

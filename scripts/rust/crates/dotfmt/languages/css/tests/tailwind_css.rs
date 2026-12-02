@@ -1,10 +1,3 @@
-//! Independent Tailwind CSS (`tailwindcss` dialect) formatting conformance.
-//!
-//! Fixtures live in `tests/fixtures/tailwind/` with provenance headers. The
-//! corpus is real-world (shadcn/ui v4) plus synthetic and byte-level cases.
-//! These tests never invoke Node, npm, or the network.
-//!
-//! Run: `cargo test -p dotfmt-css --test tailwind_css`
 
 #![forbid(unsafe_code)]
 
@@ -392,7 +385,6 @@ fn normalize_import_line(value: &str) -> String {
     collapse_whitespace(value).replace('\'', "\"")
 }
 
-/// End offset of a `/* ... */` comment starting at `index`, if any.
 fn block_comment_end(text: &str, index: usize) -> Option<usize> {
     let rest = text.get(index..)?.strip_prefix("/*")?;
     rest.find("*/").map(|offset| index + 2 + offset + 2)
@@ -430,7 +422,6 @@ fn collect_strings(text: &str) -> Vec<String> {
         }
         if bytes[index] == b'"' || bytes[index] == b'\'' {
             let end = string_end(text, index);
-            // `@apply ~"p-4 m-2"` is a sortable class list, not a literal.
             if index > 0 && bytes[index - 1] == b'~' {
                 index = end.max(index + 1);
                 continue;

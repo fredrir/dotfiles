@@ -1,10 +1,3 @@
-//! `Dialect::detect` conformance: only strong Tailwind markers count, and
-//! markers inside comments/strings (or dashed-only `@apply` CSS mixins) do not.
-//!
-//! Run: `cargo test -p dotfmt-css --test tailwind_detect`
-//!
-//! Pending: `Dialect::detect` is owned by the CSS workstream. The recognition
-//! workstream already calls it from CLI/LSP, so this file is the API contract.
 
 #![forbid(unsafe_code)]
 

@@ -1,42 +1,16 @@
-//! Native Tailwind CSS v3 candidate placement.
-//!
-//! v3 has no property-signature order. `context.getClassOrder` sorts the whole
-//! candidate set with plain `<`, generates a rule per candidate and sorts the
-//! rules with `Offsets.compare`, which only looks at the generating plugin's
-//! registration offset (and, for variants, the variant bitfield). Equal offsets
-//! keep their input order, so the emitted order is:
-//!
-//! `layer -> parent layer -> variant bits -> plugin rank -> ASCII bytes`
-//!
-//! That is measured, not assumed: sorting all 11,344 default v3 classes this
-//! way reproduces official `getClassOrder` exactly (see
-//! `tests/fixtures/tailwind/README.md`). Values are never ranked, which is why
-//! v3 emits `p-10 p-2` and `inset-10 inset-2`.
-//!
-//! Resolution here is textual, mirroring v3's `candidatePermutations`: split the
-//! variants off the right, strip a legacy leading `!`, strip the (concatenated)
-//! prefix, strip a leading `-`, then match the longest registered root. The rank
-//! comes from the root's plugin branches, disambiguated by value shape when one
-//! root belongs to several plugins (`border` is width *and* colour).
 
 use std::cmp::Ordering;
 
 use super::design_system::TailwindDesignSystem;
 use super::preset_v3::{V3_COLOURS, V3_KEYWORD_SETS, V3_ROOTS, V3_STATIC_RANKS, V3_VARIANTS};
 
-/// How a root's value is matched against a plugin branch.
 #[derive(Clone, Copy, Debug)]
 pub(super) enum V3Values {
-    /// A key of the default v3 colour palette (`red-500`, `inherit`, …).
     Colour,
-    /// A bare percentage (`from-25%`).
     Percentage,
-    /// Index into [`V3_KEYWORD_SETS`].
     Keywords(u16),
 }
 
-/// The CSS kind an arbitrary value (`border-[3px]`) infers to, used to pick the
-/// plugin when one root is shared by several plugins.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum V3Arbitrary {
     Colour,
@@ -47,11 +21,9 @@ pub(super) enum V3Arbitrary {
     Position,
     Family,
     Shadow,
-    /// Any value; only used by single-plugin roots.
     Any,
 }
 
-/// One plugin that registers a root.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct V3Branch {
     pub(super) rank: u32,
@@ -59,48 +31,30 @@ pub(super) struct V3Branch {
     pub(super) arbitrary: V3Arbitrary,
 }
 
-/// Every plugin that registers a root, ordered by rank.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct V3Root {
     pub(super) branches: &'static [V3Branch],
-    /// Whether v3 registers negative forms for this root (`-mt-2`, not `-p-1`).
     pub(super) negative: bool,
 }
 
-/// A placed v3 candidate: the plugin rank plus the variant bitfield v3 compares
-/// ahead of it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct V3Placement {
     pub(crate) rank: u32,
     pub(crate) variants: V3VariantWeight,
-    /// The breakpoint a screen variant stands for. v3 compares these before the
-    /// variant bits when both candidates come from the same screen family
-    /// (`min-screens` for `sm…2xl` and `min-*`, a separate id for `max-*`), so
-    /// `min-[700px]` sorts between `sm` and `md`.
     pub(crate) screen: Option<V3Screen>,
 }
 
-/// One screen breakpoint, in thousandths of the unit-less number v3's
-/// `compareScreens` reads with `parseFloat` (so `30rem` compares as `30`).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct V3Screen {
-    /// `max-*` sorts descending, `min-*` and the named screens ascending.
     pub(crate) descending: bool,
     pub(crate) value: i64,
 }
 
-/// v3's variant bitfield, compared as one big integer (`a.variants - b.variants`).
-///
-/// Official v3 reserves 167 bits for its 165 variants; project `@custom-variant`
-/// names continue above them. Four words keep the pathological case bounded.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct V3VariantWeight([u64; 4]);
 
-/// The highest bit [`V3VariantWeight`] can hold.
 const V3_MAX_VARIANT_BIT: u16 = 255;
 
-/// Rank given to classes a project stylesheet declares: after every built-in
-/// utility, so a project design never reorders the built-ins.
 const V3_PROJECT_UTILITY_RANK: u32 = 4_000_000;
 
 impl V3VariantWeight {
@@ -124,12 +78,6 @@ impl V3VariantWeight {
     }
 }
 
-/// Resolve `candidate` to its v3 placement, or `None` when v3 generates no rule
-/// for it.
-///
-/// `prefix` is the v3 (concatenated) project prefix without a separator, such as
-/// `tw-`. v3 applies it to the utility name, after the variants and after a
-/// leading negative sign: `hover:tw-flex`, `-tw-mt-2`.
 pub(crate) fn place(
     candidate: &str,
     design: &TailwindDesignSystem,
@@ -151,13 +99,10 @@ pub(crate) fn place(
             screen = Some(found);
         }
     }
-    // Two screen variants in one candidate: v3 compares the option pairs, which
-    // we cannot reproduce with one value, so fall back to the variant bits.
     if screen_count > 1 {
         screen = None;
     }
 
-    // Legacy important marker. v3 only knows `!p-4`; `p-4!` is not a v3 class.
     let core = core.strip_prefix('!').unwrap_or(core);
     let (negative, core) = match core.strip_prefix('-') {
         Some(rest) => (true, rest),
@@ -176,8 +121,6 @@ pub(crate) fn place(
         });
     }
 
-    // A stylesheet utility is placed after every built-in one: v3 knows nothing
-    // about it, so keeping built-ins stable is the honest choice.
     if design.is_project_utility(core)
         || (!negative && design.project_functional_root(core).is_some())
     {
@@ -189,9 +132,6 @@ pub(crate) fn place(
     }
 
     let body = core;
-    // v3 tries the whole candidate as a registered name first (a bare root such
-    // as `flex`, `border` or `rounded`), then the longest prefix ending at a
-    // top-level `-` or `/`.
     let mut ends = top_level_boundaries(body);
     ends.push(body.len());
     for end in ends.into_iter().rev() {
@@ -215,8 +155,6 @@ pub(crate) fn place(
     None
 }
 
-/// Split a candidate on top-level `:` separators, so arbitrary variants such as
-/// `[&:hover]:` stay intact.
 fn split_variants(candidate: &str) -> Vec<&str> {
     let mut segments = Vec::with_capacity(2);
     let bytes = candidate.as_bytes();
@@ -243,8 +181,6 @@ fn split_variants(candidate: &str) -> Vec<&str> {
     segments
 }
 
-/// The offsets of top-level `-` and `/` bytes, ascending. v3 tries the longest
-/// prefix first, so callers walk this in reverse.
 fn top_level_boundaries(body: &str) -> Vec<usize> {
     let bytes = body.as_bytes();
     let mut offsets = Vec::with_capacity(4);
@@ -266,21 +202,13 @@ fn top_level_boundaries(body: &str) -> Vec<usize> {
     offsets
 }
 
-/// The variant bit v3 reserves for `segment`.
 fn variant_bit(segment: &str, design: &TailwindDesignSystem) -> Option<u16> {
     if let Some(bit) = V3_VARIANTS.get(segment) {
         return Some(*bit);
     }
-    // A project variant continues above the built-in bits.
     if let Some(index) = design.variant(segment) {
         return Some(167 + index);
     }
-    // A value-carrying variant (`min-[400px]`, `aria-checked`, `group-hover`,
-    // `nth-3`, `[&>*]`). v3 records these at generation time, so their order is
-    // not stable between content sets; we give every instance of one family the
-    // family's bit, which keeps our output deterministic and inside the same
-    // slot. `[`-prefixed arbitrary variants are remapped alphabetically by v3
-    // but still sort after every built-in variant.
     if segment.starts_with('[') {
         return Some(V3_MAX_VARIANT_BIT);
     }
@@ -299,7 +227,6 @@ fn variant_bit(segment: &str, design: &TailwindDesignSystem) -> Option<u16> {
     best.map(|(_, bit)| bit)
 }
 
-/// The default v3 breakpoints, in the order v3 registers them.
 const V3_SCREENS: [(&str, i64); 5] = [
     ("sm", 640_000),
     ("md", 768_000),
@@ -308,11 +235,6 @@ const V3_SCREENS: [(&str, i64); 5] = [
     ("2xl", 1_536_000),
 ];
 
-/// The breakpoint a screen variant stands for, if any.
-///
-/// `sm`/`md`/… carry the screen they name; `min-<value>` and `max-<value>` take a
-/// screen name or an arbitrary value. v3 reads the number with `parseFloat`, so
-/// the unit is dropped (`30rem` compares as `30`) — a v3 quirk kept as-is.
 fn screen_of(segment: &str) -> Option<V3Screen> {
     if let Some((_, value)) = V3_SCREENS.iter().find(|(name, _)| *name == segment) {
         return Some(V3Screen {
@@ -337,7 +259,6 @@ fn screen_of(segment: &str) -> Option<V3Screen> {
     Some(V3Screen { descending, value })
 }
 
-/// `parseFloat` on a screen value, in thousandths.
 fn parse_screen_number(text: &str) -> Option<i64> {
     let text = text.trim();
     let mut end = 0;
@@ -367,14 +288,10 @@ fn parse_screen_number(text: &str) -> Option<i64> {
     Some((number * 1000.0).round() as i64)
 }
 
-/// The rank of the plugin that accepts `value` for `root`.
 fn branch_rank(root: &V3Root, value: &str) -> Option<u32> {
     if let Some(rank) = matching_branch(root, value) {
         return Some(rank);
     }
-    // v3 splits a `/modifier` off the value after the root matched
-    // (`bg-red-500/50`, `text-lg/8`). `w-1/2` is a value, not a modifier, and is
-    // already handled by the exact lookup above.
     if let Some((base, _modifier)) = value.rsplit_once('/')
         && let Some(rank) = matching_branch(root, base)
     {
@@ -387,7 +304,6 @@ fn branch_rank(root: &V3Root, value: &str) -> Option<u32> {
             return Some(branch.rank);
         }
     }
-    // v3 warns and accepts the value when a root belongs to one plugin only.
     root.branches.first().map(|branch| branch.rank)
 }
 
@@ -415,11 +331,8 @@ fn is_bare_percentage(value: &str) -> bool {
     !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit() || b == b'.')
 }
 
-/// Classify an arbitrary value the way v3's `inferDataType` does, as far as the
-/// plugin choice needs it.
 fn infer_arbitrary(value: &str) -> V3Arbitrary {
     let value = value.trim();
-    // A leading type hint is authoritative: `border-[length:--x]`.
     if let Some((hint, _rest)) = value.split_once(':')
         && let Some(kind) = hinted_kind(hint.trim())
     {
@@ -524,19 +437,15 @@ mod tests {
 
     #[test]
     fn shared_roots_pick_the_plugin_by_value_shape() {
-        // Width vs colour vs style.
         assert_eq!(rank("border-2"), Some(3_000_296));
         assert_eq!(rank("border-red-500"), Some(3_000_305));
-        // A bare root resolves through its `DEFAULT` value.
         assert_eq!(rank("border"), Some(3_000_296));
         assert_eq!(
             rank("rounded"),
             rank("rounded-lg").map(|_| rank("rounded").unwrap())
         );
-        // Font size vs colour.
         assert_eq!(rank("text-sm"), Some(3_000_369));
         assert_eq!(rank("text-red-500"), Some(3_000_388));
-        // Arbitrary values follow the inferred CSS kind.
         assert_eq!(rank("border-[3px]"), Some(3_000_296));
         assert_eq!(rank("border-[#fff]"), Some(3_000_305));
         assert_eq!(rank("bg-[#fff]"), Some(3_000_309));
@@ -546,7 +455,6 @@ mod tests {
     #[test]
     fn shared_roots_resolve_modifiers_and_fractions() {
         assert_eq!(rank("bg-red-500/50"), Some(3_000_309));
-        // `1/2` is a width value, not a modifier.
         assert_eq!(rank("w-1/2"), rank("w-full"));
         assert!(rank("p-[3px]").is_some());
     }
@@ -554,10 +462,8 @@ mod tests {
     #[test]
     fn negative_and_important_follow_v3() {
         assert!(rank("-mt-2").is_some());
-        // v3 registers no negative form for padding.
         assert_eq!(rank("-p-1"), None);
         assert!(rank("!p-4").is_some());
-        // Trailing `!` is a v4 spelling; v3 never generates it.
         assert_eq!(rank("p-4!"), None);
     }
 
@@ -568,9 +474,7 @@ mod tests {
         let plain = place("flex", &TailwindDesignSystem::v3(), None).unwrap();
         assert!(plain.variants.is_empty());
         assert!(plain.variants.cmp(&hover.variants) == Ordering::Less);
-        // v3 registers `sm` after `hover`.
         assert!(hover.variants.cmp(&sm.variants) == Ordering::Less);
-        // A value-carrying variant stays in its family's slot.
         assert!(place("min-[400px]:flex", &TailwindDesignSystem::v3(), None).is_some());
         assert_eq!(place("nope:flex", &TailwindDesignSystem::v3(), None), None);
     }
@@ -590,7 +494,6 @@ mod tests {
             place("hover:tw-flex", &design, Some("tw-")).map(|p| p.rank),
             place("hover:flex", &design, None).map(|p| p.rank)
         );
-        // v4 spelling: the prefix belongs to the utility name in v3.
         assert_eq!(place("tw-hover:flex", &design, Some("tw-")), None);
     }
 }

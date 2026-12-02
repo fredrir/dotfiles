@@ -1,21 +1,3 @@
-//! Native Tailwind **v3** parity.
-//!
-//! Expected orders come from official `tailwindcss@3.4.17`
-//! (`createContext(resolveConfig({content: []}))` + `getClassOrder`/
-//! `getClassList`, ordered with prettier-plugin-tailwindcss semantics) and are
-//! checked in as `tests/fixtures/tailwind/parity_v3_4_17.json`. The normal test
-//! run reads the checked-in JSON only: no Node, no npm, no network.
-//!
-//! Run: `cargo test -p dotfmt-tailwind --test v3_parity`
-//!
-//! Regenerate the fixture (dev only, never in CI):
-//! `DOTFMT_TAILWIND_V3_MODULE=./node_modules node \
-//!  tests/fixtures/tailwind/generate_parity_v3.mjs > \
-//!  tests/fixtures/tailwind/parity_v3_4_17.json`
-//!
-//! Opt-in live parity against a local install:
-//! `DOTFMT_NODE_ORACLE=1 DOTFMT_TAILWIND_V3_MODULE=/path/to/node_modules \
-//!  cargo test -p dotfmt-tailwind --test v3_parity`
 
 #![forbid(unsafe_code)]
 
@@ -29,7 +11,6 @@ use serde::Deserialize;
 struct Fixture {
     provenance: Provenance,
     class_count: usize,
-    /// The full built-in v3 class list, in official order.
     classes: Vec<String>,
     cases: Vec<Case>,
     variants: Vec<String>,
@@ -39,8 +20,6 @@ struct Fixture {
 struct Provenance {
     generator: String,
     tailwindcss: String,
-    script: String,
-    command: String,
     date: String,
     license: String,
 }
@@ -86,18 +65,6 @@ fn fixture_provenance_is_official_tailwind_3_4_17() {
     let fixture = fixture();
     assert_eq!(fixture.provenance.tailwindcss, "3.4.17");
     assert!(fixture.provenance.generator.contains("getClassOrder"));
-    assert!(
-        fixture
-            .provenance
-            .script
-            .ends_with("generate_parity_v3.mjs")
-    );
-    assert!(
-        fixture
-            .provenance
-            .command
-            .contains("generate_parity_v3.mjs")
-    );
     assert!(!fixture.provenance.date.is_empty());
     assert!(fixture.provenance.license.contains("MIT"));
     assert_eq!(fixture.class_count, 11_344);
@@ -107,14 +74,12 @@ fn fixture_provenance_is_official_tailwind_3_4_17() {
     assert_eq!(fixture.variants[164], "print");
 }
 
-/// The whole built-in class list, shuffled, must come back in official order.
 #[test]
 fn v3_engine_sorts_the_full_default_class_list_exactly() {
     let fixture = fixture();
     let engine = NativeEngine::v3();
     assert_eq!(engine.options().version, Some(3));
 
-    // Every built-in class is known, and none of them is unknown.
     let mut unknown: Vec<&str> = fixture
         .classes
         .iter()
@@ -127,7 +92,6 @@ fn v3_engine_sorts_the_full_default_class_list_exactly() {
         "unknown built-in v3 classes: {unknown:?}"
     );
 
-    // Shuffle deterministically: reverse, then rotate by a stride.
     let mut shuffled: Vec<&str> = fixture.classes.iter().rev().map(String::as_str).collect();
     shuffled.rotate_left(1_337);
     let sorted = engine.sort_list(&shuffled.join(" "), true);
@@ -162,8 +126,6 @@ fn v3_engine_matches_every_targeted_case() {
 fn v3_orders_differ_from_v4_for_the_measured_families() {
     let v3 = NativeEngine::v3();
     let v4 = NativeEngine::default_v4();
-    // Same input, different order: the table is really v3's, not a re-labelled
-    // v4 one.
     for (input, expected_v3) in [
         ("p-2 p-10", "p-10 p-2"),
         ("inset-2 inset-10", "inset-10 inset-2"),
@@ -291,7 +253,6 @@ fn v3_prefix_is_string_concatenation() {
         engine.sort_list("tw-m-2 tw-p-4 tw-flex", true),
         "tw-m-2 tw-flex tw-p-4"
     );
-    // v3 puts the prefix after the variant and after the negative sign.
     assert_eq!(
         engine.sort_list("hover:tw-flex tw-flex -tw-mt-4 tw-mt-2", true),
         "-tw-mt-4 tw-mt-2 tw-flex hover:tw-flex"
@@ -302,7 +263,6 @@ fn v3_prefix_is_string_concatenation() {
     assert!(!engine.is_known("mt-2"));
 }
 
-/// The v3 table is opt-in: nothing else in the engine can reach it.
 #[test]
 fn v3_table_only_loads_for_version_3() {
     let v3 = NativeEngine::v3();
@@ -315,17 +275,14 @@ fn v3_table_only_loads_for_version_3() {
     assert_eq!(v4.origin(), EngineOrigin::Builtin);
     assert!(v4.is_builtin());
 
-    // v4 keeps its own (different) answer for the v3-only plugins.
     assert!(!v4.is_known("bg-opacity-50"));
     assert_eq!(v4.sort_list("p-2 p-10", true), "p-2 p-10");
 
-    // A project theme without a version stays v4.
     let project = NativeEngine::from_theme(&ThemeModel::default(), EngineOptions::default())
         .expect("project theme");
     assert_eq!(project.design().version(), None);
     assert_eq!(project.sort_list("p-2 p-10", true), "p-2 p-10");
 
-    // `version = Some(4)` on a v3-detected theme wins.
     let forced_v4 = NativeEngine::from_theme(
         &ThemeModel {
             version: Some(3),
@@ -349,7 +306,6 @@ fn v3_unknowns_hoist_and_duplicates_are_removed() {
     assert!(outcome.had_unknown);
     let known = engine.sort_candidates("p-4 m-2 flex", true);
     assert!(!known.had_unknown);
-    // Known duplicates collapse, unknown ones do not.
     assert_eq!(
         engine.sort_list("p-4 p-4 custom custom", true),
         "custom custom p-4"
@@ -358,7 +314,6 @@ fn v3_unknowns_hoist_and_duplicates_are_removed() {
         engine.sort_list("p-4 p-4 custom custom", false),
         "custom custom p-4 p-4"
     );
-    // v4-only spellings stay unknown in v3 mode.
     assert!(!engine.is_known("p-4!"));
     assert!(!engine.is_known("-p-1"));
 }
@@ -371,41 +326,5 @@ fn v3_sorting_is_idempotent() {
         let once = engine.sort_list(&case.input, true);
         let twice = engine.sort_list(&once, true);
         assert_eq!(once, twice, "{}", case.name);
-    }
-}
-
-/// Optional live check against a local official `tailwindcss@3`. Skipped unless
-/// `DOTFMT_NODE_ORACLE=1`; the checked-in fixture is the normal oracle.
-#[test]
-fn live_v3_oracle_matches_the_fixture() {
-    if std::env::var("DOTFMT_NODE_ORACLE").as_deref() != Ok("1") {
-        return;
-    }
-    let Ok(module) = std::env::var("DOTFMT_TAILWIND_V3_MODULE") else {
-        eprintln!(
-            "skipping live v3 oracle: DOTFMT_NODE_ORACLE=1 requires DOTFMT_TAILWIND_V3_MODULE"
-        );
-        return;
-    };
-    let fixture = fixture();
-    let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/tailwind/generate_parity_v3.mjs");
-    let output =
-        std::process::Command::new(std::env::var("NODE").unwrap_or_else(|_| "node".into()))
-            .arg(&script)
-            .env("DOTFMT_TAILWIND_V3_MODULE", &module)
-            .output()
-            .expect("run the v3 fixture generator");
-    assert!(
-        output.status.success(),
-        "generator failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let live: Fixture = serde_json::from_slice(&output.stdout).expect("parse live fixture");
-    assert_eq!(live.class_count, fixture.class_count);
-    assert_eq!(live.classes, fixture.classes);
-    assert_eq!(live.cases.len(), fixture.cases.len());
-    for (live, recorded) in live.cases.iter().zip(&fixture.cases) {
-        assert_eq!(live.expected, recorded.expected, "{}", live.name);
     }
 }

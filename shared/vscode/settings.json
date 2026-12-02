@@ -199,6 +199,7 @@
   "json.schemaDownload.trustedDomains": {
     "https://biomejs.dev": true,
     "https://developer.microsoft.com/json-schemas/": true,
+    "https://docs.renovatebot.com": true,
     "https://json-schema.org/": true,
     "https://json.schemastore.org/": true,
     "https://pi.dev": true,

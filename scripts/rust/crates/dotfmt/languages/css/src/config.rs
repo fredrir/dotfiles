@@ -203,8 +203,6 @@ impl Config {
                     }
                 }
             }
-            // `stylesheet` and `config` carry the declaring file's directory as
-            // their base, so they stay here instead of in `apply_setting`.
             "tailwind_stylesheet" => {
                 self.tailwind.stylesheet = Some(value.into());
                 self.tailwind.stylesheet_base = setting_base(global, source);

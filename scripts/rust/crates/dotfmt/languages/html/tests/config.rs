@@ -279,8 +279,6 @@ fn tailwind_pattern_settings_are_validated_at_config_time() {
         Config::from_settings(&settings(&[("tailwind_attributes", "class, /^data-tw-/")])).unwrap();
     assert_eq!(config.tailwind.attributes, ["class", "/^data-tw-/"]);
 
-    // A pattern that does not compile is a configuration diagnostic, never a
-    // literal name and never a per-file formatting failure.
     for (key, value) in [
         ("tailwind_attributes", "class, /(/"),
         ("tailwind_attributes", "/x/q"),
@@ -302,15 +300,12 @@ fn tailwind_pattern_settings_are_validated_at_config_time() {
         );
     }
 
-    // An empty list clears the setting and stays valid.
     let config = Config::from_settings(&settings(&[("tailwind_attributes", "")])).unwrap();
     assert!(config.tailwind.attributes.is_empty());
 }
 
 #[test]
 fn tailwind_consumers_match_what_html_reads() {
-    // HTML reads attribute patterns only; function patterns belong to the
-    // TypeScript/JavaScript formatters.
     let error = Config::from_settings(&settings(&[("tailwind_functions", "cn")])).unwrap_err();
     assert_eq!(error.kind, DiagnosticKind::Configuration);
     assert_eq!(error.message, "unknown setting: tailwind_functions");

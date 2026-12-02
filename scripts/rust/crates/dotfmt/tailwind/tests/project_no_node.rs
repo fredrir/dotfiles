@@ -1,5 +1,3 @@
-//! Guard: the native Tailwind project/engine path must not spawn Node or any
-//! other process. The legacy Node bridge has been deleted.
 
 use std::fs;
 use std::path::Path;

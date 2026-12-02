@@ -70,8 +70,6 @@ fn run_preserved(path: &str, dialect: Dialect, input: &str) -> String {
     run_with(path, dialect, input, &config(true))
 }
 
-/// Formatting without the Tailwind sorter. Expression forms that must be left
-/// untouched have to match this output exactly.
 fn baseline(path: &str, dialect: Dialect, input: &str) -> String {
     let config = Config {
         tailwind: TailwindConfig {
@@ -335,8 +333,6 @@ fn regex_attribute_settings_match_attributes_end_to_end() {
     );
     assert!(sorted.contains("flex p-4"), "{sorted}");
 
-    // `/^data-tw-/` is a prefix, so the leading `x` disqualifies the name and
-    // the value is not a class list: leave it byte-for-byte alone.
     let untouched = run_with(
         "document.html",
         Dialect::Html,
@@ -349,8 +345,6 @@ fn regex_attribute_settings_match_attributes_end_to_end() {
 
 #[test]
 fn unanchored_regex_patterns_never_match_a_substring_of_a_name() {
-    // `/class/` has no anchor of its own, so it means the whole name `class`.
-    // A non-class attribute that merely contains "class" keeps its value.
     let config = config_with_attributes(&["class", "/class/"]);
     for name in ["x-class", "myClassList"] {
         let input = format!(r#"<div {name}="p-4 flex"></div>"#);
@@ -359,7 +353,6 @@ fn unanchored_regex_patterns_never_match_a_substring_of_a_name() {
         assert!(!output.contains("flex p-4"), "{name}: {output}");
     }
 
-    // The real `class` attribute is still sorted.
     let sorted = run_with(
         "document.html",
         Dialect::Html,

@@ -43,11 +43,6 @@ proptest! {
     }
 }
 
-/// The conflict merger ranks a candidate by its position in Tailwind's
-/// generated CSS, and that order never depends on the attribute order. These
-/// are the pairs whose properties are equal, so the rank alone decides which
-/// one wins. The assertion is on the *merged* result (`merge = true`), the only
-/// output the rank actually controls: the unmerged sorter keeps both classes.
 #[test]
 fn native_merge_decides_conflicting_pairs_independently_of_input_order() {
     let engine = NativeEngine::default_v4();
@@ -59,9 +54,6 @@ fn native_merge_decides_conflicting_pairs_independently_of_input_order() {
             ..Config::default()
         },
     );
-    // The same sorter without `merge`: the pair survives, which is what makes
-    // the survivor assertion below a merge regression test rather than a sort
-    // test.
     let unmerged = Sorter::native(
         Arc::new(NativeEngine::default_v4()),
         Config {
@@ -92,8 +84,6 @@ fn native_merge_decides_conflicting_pairs_independently_of_input_order() {
             "{left} vs {right}"
         );
 
-        // One of the two survives, with the same winner for either input
-        // order. A merger reverted to a no-op keeps both and fails here.
         let forward = sorter.sort_list(&format!("{left} {right}"));
         let backward = sorter.sort_list(&format!("{right} {left}"));
         assert_eq!(forward, backward, "{left} vs {right}");

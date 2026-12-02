@@ -1,10 +1,3 @@
-//! Independent LSP conformance for the `tailwindcss` language id.
-//!
-//! Drives the real `dotfmt-lsp` binary over JSON-RPC. The workspace contains a
-//! v4 entry stylesheet with a deliberate missing import; all commands must
-//! succeed without Node. Runs without Node, npm, or network access.
-//!
-//! Run: `cargo test -p dotfmt-lsp --test tailwind_css`
 
 #![forbid(unsafe_code)]
 
@@ -105,8 +98,6 @@ impl Lsp {
                         "result": { "applied": true }
                     }));
                 } else {
-                    // Capability registration and progress requests are not
-                    // under test; acknowledge them so the server can continue.
                     self.send(json!({ "jsonrpc": "2.0", "id": request_id, "result": null }));
                 }
                 continue;
@@ -119,7 +110,6 @@ impl Lsp {
                 }
                 return message.get("result").cloned().unwrap_or(Value::Null);
             }
-            // Notifications (logs, diagnostics, progress) are ignored.
         }
     }
 
@@ -287,8 +277,6 @@ fn explain_and_status_report_the_tailwindcss_dialect() {
         "{explanation:?}"
     );
 
-    // `dotfmt.doctor` is the status payload the VS Code status item and doctor
-    // command consume. It must stay healthy and include this workspace.
     let status = lsp.request("dotfmt/doctor", json!({}));
     assert_eq!(status["server"]["name"], json!("dotfmt-lsp"), "{status:?}");
     assert_eq!(status["trusted"], json!(true), "{status:?}");

@@ -1,14 +1,3 @@
-//! Tailwind CSS shield/import/directive/apply conformance goldens.
-//!
-//! Fixtures: `tests/fixtures/tailwind/`. These tests are deliberately scoped to
-//! `dotfmt-css`; they use an explicit tiny order table so they do not depend on
-//! the native engine or on Node/project discovery.
-//!
-//! Run: `cargo test -p dotfmt-css --test tailwind_shield`
-//!
-//! Pending: the shield and `@apply` fixes are being implemented by the CSS
-//! workstream. Until then the exact goldens/corpus checks here are the intended
-//! acceptance tests.
 
 #![forbid(unsafe_code)]
 
@@ -201,13 +190,11 @@ fn full_v4_feature_fixture_is_preserved_and_idempotent() {
     ] {
         assert!(output.contains(marker), "missing {marker:?} in:\n{output}");
     }
-    // Ignored nodes stay byte-for-byte even inside a large fixture.
     assert!(
         output.contains("@theme{--color-ignored:oklch(0.5  0.1 200);}"),
         "{output}"
     );
     assert!(output.contains(".ignored{@apply p-4   m-2;}"), "{output}");
-    // Strings/comments that merely look like directives are untouched.
     assert!(output.contains("content: \"@apply p-4 m-2;\";"), "{output}");
     assert!(
         output.contains("data:image/svg+xml;charset=utf-8,<svg"),
@@ -335,7 +322,6 @@ fn tricky_strings_and_arbitrary_values_survive_formatting() {
 
 #[test]
 fn explicit_css_dialect_can_opt_out_of_tailwind_handling() {
-    // An explicit `dialect = css` stays ordinary CSS even for a Tailwind file.
     let mut css = config();
     css.dialect = Dialect::Css;
     let output = run("@theme{--color-brand:red}", &css, Dialect::Auto);

@@ -10,16 +10,12 @@ use super::sort_variants::{VariantGroups, VariantWeight};
 use super::v3_order::{self, V3Placement};
 use crate::engine::{CandidatePlacement, Signature, TailwindDesignSystem};
 
-/// One sorted candidate and whether Tailwind recognizes it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SortedClass {
     pub text: String,
     pub known: bool,
 }
 
-/// The result of sorting a candidate list. `had_unknown` is true when at
-/// least one utility was not recognized by the design system; spread markers
-/// (`...`/`…`) are not counted as unknown.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct SortOutcome {
     pub classes: Vec<SortedClass>,
@@ -45,14 +41,6 @@ impl SortOutcome {
     }
 }
 
-/// Sort the candidates of a parsed Tailwind class list, reporting the
-/// individual candidates and whether any utility was unknown. Callers that
-/// need conservative fallback or whitespace preservation use this instead of
-/// a joined string. `design` adds the user's theme values, utilities, and
-/// variants to the default configuration. When `dedupe` is set, repeated
-/// candidates that Tailwind recognizes are removed; unknown candidates keep
-/// their duplicates and their relative input order. `...` and `…` always sort
-/// last, matching the Prettier plugin.
 pub fn sort_candidates(root: &TwRoot, design: &TailwindDesignSystem, dedupe: bool) -> SortOutcome {
     let mut classified = Vec::with_capacity(root.candidates().len());
     for candidate in root.candidates().iter().flatten() {
@@ -63,13 +51,6 @@ pub fn sort_candidates(root: &TwRoot, design: &TailwindDesignSystem, dedupe: boo
     sort_classified(classified, dedupe)
 }
 
-/// Tokenize a class list and resolve each token independently.
-///
-/// This is used for prefix projects (where each token is looked up after
-/// stripping the prefix) and as a tolerant fallback when the whole-list
-/// parser reports a malformed token. A token that parses with errors or into
-/// more than one candidate is kept as one unknown class instead of being
-/// split — `flex!!` must stay `flex!!`, not become `! flex!`.
 pub(crate) fn sort_tokens(
     list: &str,
     design: &TailwindDesignSystem,
@@ -107,9 +88,6 @@ fn single_placement(text: &str, design: &TailwindDesignSystem) -> Option<Candida
     CandidatePlacement::of(&candidate, design)
 }
 
-/// Sort already-parsed candidate text and placements. Used by both the normal
-/// parser path and the prefix path, where the placement comes from parsing the
-/// prefix-stripped token while the emitted text keeps the prefix.
 fn sort_classified(
     classified: Vec<(String, Option<CandidatePlacement>)>,
     dedupe: bool,
@@ -122,8 +100,6 @@ fn sort_classified(
         })
         .collect();
 
-    // A variant's weight depends on the whole list, so classify first and
-    // weight in a second pass.
     let variant_groups = VariantGroups::new(
         pending
             .iter()
@@ -135,15 +111,11 @@ fn sort_classified(
         .map(|pending| pending.into_sort_key(&variant_groups))
         .collect();
 
-    // The plugin always places the spread markers after every class, even
-    // when they are unknown to Tailwind. Keep their relative order.
     let (mut keyed, ellipses): (Vec<_>, Vec<_>) =
         keyed.into_iter().partition(|key| !key.is_ellipsis());
 
     let had_unknown = keyed.iter().any(|key| matches!(key, SortKey::Unknown(_)));
 
-    // `Vec::sort_by` is stable, so Unknown-vs-Unknown comparisons returning
-    // `Equal` keep input order.
     keyed.sort_by(compare);
 
     if dedupe {
@@ -212,17 +184,9 @@ impl PendingClass {
 enum SortKey {
     Unknown(CandidateText),
     Known {
-        /// Variant weight (`hover:`, `sm:`, …), empty for a plain
-        /// utility. The outermost sort key, so variantless utilities
-        /// sort first.
         variant_weight: VariantWeight,
         signature: Signature,
-        /// Total declaration count — Tailwind's tie-break after the
-        /// signature (wider utilities sort first).
         count: u8,
-        /// The whole candidate text (variants, sign, name, `!`).
-        /// Tailwind's last tiebreak compares this text with
-        /// [TwNameCollator].
         text: CandidateText,
     },
 }
@@ -256,17 +220,6 @@ impl SortKey {
     }
 }
 
-/// Sort a class list with the built-in Tailwind v3 order.
-///
-/// v3 has no property signatures. `context.getClassOrder` sorts the candidate
-/// set with plain `<`, generates a rule per candidate and sorts the rules by
-/// the generating plugin's offset, keeping the input order on ties. The emitted
-/// order is therefore
-/// `layer -> parent layer -> variant bits -> plugin rank -> ASCII bytes`,
-/// which is why v3 gives `p-10 p-2` and `inset-10 inset-2`. See
-/// [`super::v3_order`] and `tests/fixtures/tailwind/README.md`.
-///
-/// `prefix` is the v3 concatenated project prefix, such as `tw-`.
 pub(crate) fn sort_v3_tokens(
     list: &str,
     design: &TailwindDesignSystem,
@@ -293,8 +246,6 @@ pub(crate) fn sort_v3_tokens(
         pending.into_iter().partition(|key| !key.is_ellipsis());
     let had_unknown = keyed.iter().any(|key| matches!(key, V3Key::Unknown(_)));
 
-    // `Vec::sort_by` is stable, so Unknown-vs-Unknown comparisons returning
-    // `Equal` keep input order, matching the official comparator.
     keyed.sort_by(compare_v3);
 
     if dedupe {
@@ -356,13 +307,10 @@ impl V3Key {
     }
 }
 
-/// v3's layer position for rules carrying variants (`variants` in `Offsets`).
 const V3_VARIANTS_LAYER: u32 = 5;
 
 fn compare_v3(a: &V3Key, b: &V3Key) -> Ordering {
     match (a, b) {
-        // Unknowns float to the front; relative order between unknowns is
-        // preserved by the stable sort. Official v3 sorts a `null` order first.
         (V3Key::Unknown(_), V3Key::Unknown(_)) => Ordering::Equal,
         (V3Key::Unknown(_), V3Key::Known { .. }) => Ordering::Less,
         (V3Key::Known { .. }, V3Key::Unknown(_)) => Ordering::Greater,
@@ -379,14 +327,9 @@ fn compare_v3(a: &V3Key, b: &V3Key) -> Ordering {
             v3_layer(p1)
                 .cmp(&v3_layer(p2))
                 .then_with(|| v3_parent_layer(p1).cmp(&v3_parent_layer(p2)))
-                // v3 compares screen values before the variant bits when both
-                // candidates belong to the same screen family.
                 .then_with(|| compare_v3_screen(p1, p2))
                 .then_with(|| p1.variants.cmp(&p2.variants))
                 .then_with(|| p1.rank.cmp(&p2.rank))
-                // v3's last tiebreak is the candidate text, compared as UTF-16
-                // code units (`<` on JS strings); for the ASCII class names
-                // Tailwind emits that is plain byte order.
                 .then_with(|| t1.0.as_bytes().cmp(t2.0.as_bytes()))
         }
     }
@@ -405,8 +348,6 @@ fn compare_v3_screen(a: &V3Placement, b: &V3Placement) -> Ordering {
     }
 }
 
-/// The `Offsets` layer v3 compares first: a plain utility keeps its own layer,
-/// a variant lands in the `variants` layer, after every plain utility.
 fn v3_layer(placement: &V3Placement) -> u32 {
     if placement.variants.is_empty() {
         v3_parent_layer(placement)
@@ -415,13 +356,10 @@ fn v3_layer(placement: &V3Placement) -> u32 {
     }
 }
 
-/// The layer of the rule the variant is applied to (`parentLayer`).
 fn v3_parent_layer(placement: &V3Placement) -> u32 {
     placement.rank / V3_UTILITIES_LAYER
 }
 
-/// A candidate's whole text, compared the way Tailwind's `compare()` orders
-/// raw candidates.
 #[derive(Clone, Debug, Eq, PartialEq)]
 struct CandidateText(String);
 
@@ -431,20 +369,6 @@ impl CandidateText {
     }
 }
 
-/// Orders candidates inside one (variant weight, signature, count)
-/// bucket the way Tailwind's own `compare()` does on the whole
-/// candidate text: plain code-point order, except that digit sequences
-/// compare as integers (`p-75` < `p-700`, `red-50` < `red-100`). Code-point
-/// order places `!` and `-` before digits, digits before `[`, and `[`
-/// before letters (`-m-4` < `m-4`, `w-4` < `w-[1px]` < `w-auto`,
-/// `flex` < `flex!`), matching the order Tailwind emits candidates in —
-/// which is why this does not reuse
-/// [biome_string_case::CldrAsciiCollator]: CLDR collation places
-/// punctuation before digits and interleaves letter case.
-///
-/// Because the text starts with the variants, two candidates whose
-/// variants weigh the same but read differently (`hover:sm:flex` and
-/// `sm:hover:block`) order by their variant spelling before their name.
 struct TwNameCollator;
 
 impl Collator for TwNameCollator {
@@ -461,8 +385,6 @@ impl Collator for TwNameCollator {
 
 fn compare(a: &SortKey, b: &SortKey) -> Ordering {
     match (a, b) {
-        // Unknowns float to the front; relative order between unknowns is
-        // preserved by the stable sort.
         (SortKey::Unknown(_), SortKey::Unknown(_)) => Ordering::Equal,
         (SortKey::Unknown(_), SortKey::Known { .. }) => Ordering::Less,
         (SortKey::Known { .. }, SortKey::Unknown(_)) => Ordering::Greater,
@@ -479,17 +401,10 @@ fn compare(a: &SortKey, b: &SortKey) -> Ordering {
                 count: c2,
                 text: t2,
             },
-            // Variants sort outermost — a plain utility before any
-            // variant (`flex hover:flex sm:flex`).
         ) => v1
             .cmp(v2)
             .then_with(|| s1.cmp(s2))
-            // Wider utilities (e.g. `sr-only` setting 9 properties) win
-            // a signature tie so they sort before narrower utilities.
             .then_with(|| c2.cmp(c1))
-            // Bucket ties order by the whole candidate text, the way
-            // Tailwind emits them (`m-2 m-4 m-auto m-px`,
-            // `collapse invisible visible`, `flex flex!`).
             .then_with(|| t1.compare(t2)),
     }
 }

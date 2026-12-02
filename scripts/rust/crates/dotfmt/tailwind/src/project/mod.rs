@@ -1,16 +1,10 @@
-//! Project stylesheet discovery and the neutral theme model consumed by the
-//! native engine.
-//!
-//! Everything here is pure Rust: stylesheets are parsed as CSS, JavaScript
-//! configs and plugins are reported as warnings, and no process, Node, or
-//! network access is used. Warnings are returned to the caller; nothing in
-//! this module prints.
-
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime};
+
+use dotfmt_core::path::Spelling;
 
 use crate::config::{Config, OrderSource, Version};
 use crate::engine::{EngineOptions, NativeEngine};
@@ -20,7 +14,6 @@ pub mod stylesheet;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ThemeModel {
-    /// Tailwind major version detected for this stylesheet.
     pub version: Option<u32>,
     pub theme: Vec<ThemeVariable>,
     pub utilities: Vec<UtilityDefinition>,
@@ -40,7 +33,6 @@ pub struct ThemeVariable {
 pub struct UtilityDefinition {
     pub name: String,
     pub declarations: Vec<(String, String)>,
-    /// Raw body, used for nested rules and `@apply` signatures.
     pub body: String,
 }
 
@@ -51,34 +43,20 @@ pub struct CustomVariant {
     pub body: Option<String>,
 }
 
-/// A configured path that does not exist. The caller decides whether that is a
-/// warning (`Auto`) or an error (`Project`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MissingPath {
     Stylesheet(PathBuf),
     Config(PathBuf),
 }
 
-/// Why a design system is incomplete.
-///
-/// A project can be incomplete for both reasons at once, and a notice that
-/// names one cause must not hide the other, so this is a set rather than a
-/// boolean.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct DesignIncomplete(u8);
 
 impl DesignIncomplete {
-    /// No active cause.
     pub const EMPTY: Self = Self(0);
-    /// `@plugin`, `@config`, or a discovered `tailwind.config.*`: JavaScript
-    /// that this crate never executes, so whatever it would add is missing.
     pub const JAVASCRIPT: Self = Self(1 << 0);
-    /// Part of the CSS graph could not be read or resolved: an `@import` or
-    /// `@reference` target that is missing, is not a stylesheet, or a scan that
-    /// hit its limit.
     pub const STYLESHEET_GRAPH: Self = Self(1 << 1);
 
-    /// [`Self::STYLESHEET_GRAPH`] when `truncated`, [`Self::EMPTY`] otherwise.
     pub const fn stylesheet_graph(truncated: bool) -> Self {
         if truncated {
             Self::STYLESHEET_GRAPH
@@ -91,7 +69,6 @@ impl DesignIncomplete {
         self.0 == 0
     }
 
-    /// Whether `cause` (a single-bit value) is active.
     pub const fn contains(self, cause: Self) -> bool {
         self.0 & cause.0 != 0
     }
@@ -100,7 +77,6 @@ impl DesignIncomplete {
         Self(self.0 | other.0)
     }
 
-    /// The causes in `self` that `stated` does not already name.
     pub const fn difference(self, stated: Self) -> Self {
         Self(self.0 & !stated.0)
     }
@@ -109,14 +85,12 @@ impl DesignIncomplete {
         self.0 |= cause.0;
     }
 
-    /// The active causes, in a stable order.
     pub fn iter(self) -> impl Iterator<Item = Self> {
         [Self::JAVASCRIPT, Self::STYLESHEET_GRAPH]
             .into_iter()
             .filter(move |cause| self.contains(*cause))
     }
 
-    /// The active causes as a clause for a notice, in a stable order.
     pub fn describe(self) -> String {
         self.iter()
             .map(|cause| {
@@ -145,23 +119,11 @@ impl std::ops::BitOrAssign for DesignIncomplete {
     }
 }
 
-/// The selected stylesheet belongs to another package and their Tailwind
-/// versions disagree.
-///
-/// A strong v4 CSS marker beating a `^3` range is the right precedence — for the
-/// package that owns the stylesheet. When discovery picked a stylesheet from a
-/// *sibling* package, the source package is sorted with a table its own
-/// `package.json` contradicts, and that must be said out loud instead of being
-/// left in the `--verbose` warnings.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VersionConflict {
-    /// The `tailwindcss` range this package declares.
     pub package_version: String,
-    /// The major that range asks for.
     pub package_major: u32,
-    /// The stylesheet the order was taken from instead.
     pub stylesheet: PathBuf,
-    /// The major that stylesheet's own markers ask for.
     pub stylesheet_major: u32,
 }
 
@@ -172,34 +134,8 @@ pub struct Discovery {
     pub stylesheet: Option<PathBuf>,
     pub config: Option<PathBuf>,
     pub tailwind_version: Option<String>,
-    /// The Tailwind major version detected from the project itself — a strong v4
-    /// CSS marker, then the `package.json`/installed range, then the weak v3
-    /// `@tailwind` marker — *before* any `tailwind_version` override. `None` when
-    /// nothing was detected.
-    ///
-    /// Not a version source of its own: [`project_order_for`] copies it out of
-    /// the parsed [`ThemeModel::version`], and [`discover_project`] falls back to
-    /// the manifest major because it does not load a theme. It exists so a
-    /// caller can report "this is a v3 project" even when the engine in use has a
-    /// different version — `tailwind_order = rust` always builds v4.
     pub project_version: Option<u32>,
-    /// The design system is missing something the project's JavaScript would
-    /// have contributed (`@plugin`/`@config`/`tailwind.config.*`), or part of its
-    /// CSS graph could not be read or resolved. `dotfmt` never executes that
-    /// code, so the resulting order is incomplete and must not be presented as
-    /// the project's own.
-    ///
-    /// [`project_order_for`] fills this from the parsed stylesheet graph, which
-    /// includes `@import`/`@reference`; [`discover_project`] also reports a
-    /// truncated discovery scan, plus what the entry stylesheet itself says,
-    /// because it does not load a theme.
-    ///
-    /// A set, not a boolean: both causes can be active, and a notice that names
-    /// one must not hide the other. See [`Self::design_incomplete_causes`].
     pub design_incomplete: DesignIncomplete,
-    /// The chosen stylesheet belongs to another package and disagrees with this
-    /// package's own `tailwindcss` range. Reported unconditionally, because the
-    /// resulting order is not the one `package.json` promises.
     pub version_conflict: Option<VersionConflict>,
     pub warnings: Vec<String>,
     pub dependencies: Vec<PathBuf>,
@@ -219,8 +155,6 @@ pub struct ProjectTheme {
     pub package_root: PathBuf,
     pub dependencies: Vec<PathBuf>,
     pub model: ThemeModel,
-    /// See [`Discovery::design_incomplete`]. Derived from the parsed stylesheet
-    /// graph (including `@import`/`@reference`) and the discovered config.
     pub design_incomplete: DesignIncomplete,
     pub warnings: Vec<String>,
 }
@@ -271,33 +205,15 @@ impl Discovery {
         }
     }
 
-    /// Why [`Self::design_incomplete`] is set.
-    ///
-    /// A notice is suppressed only when *every* active cause has already been
-    /// stated by another notice, so callers must reason over the set instead of
-    /// a boolean: a v3 project can be incomplete because of its JavaScript
-    /// config *and* because of an unreadable `@import` at the same time.
     pub fn design_incomplete_causes(&self) -> DesignIncomplete {
         self.design_incomplete
     }
 
-    /// Whether the design system is incomplete at all.
     pub fn is_design_incomplete(&self) -> bool {
         !self.design_incomplete.is_empty()
     }
 }
 
-/// The causes the *entry stylesheet itself* declares.
-///
-/// This is the answer [`discover_project`] always gives: the directives of the
-/// entry file alone, never of imported files, so it does not depend on whether
-/// an earlier call happened to parse (and cache) the whole theme. Reading the
-/// file unconditionally is deliberate — a cached graph answer made
-/// `discover_project` report an imported `@plugin` (or an imported broken
-/// `@import`) only when the cache happened to be warm.
-///
-/// [`project_order_for`] replaces it with the theme-derived set, which covers the
-/// whole directive graph.
 fn entry_stylesheet_causes(path: &Path) -> DesignIncomplete {
     if stylesheet::has_javascript_directives(path) {
         DesignIncomplete::JAVASCRIPT
@@ -306,17 +222,12 @@ fn entry_stylesheet_causes(path: &Path) -> DesignIncomplete {
     }
 }
 
-/// Discover the nearest Tailwind entry for `source` and parse it.
-///
-/// This is deliberately lenient: an unreadable stylesheet, unresolved import,
-/// unsupported JavaScript plugin/config, or unknown Tailwind version produces
-/// warnings and a best-effort model instead of an error.
 pub fn discover(
     root: &Path,
     source: Option<&Path>,
     config: &Config,
 ) -> Result<Option<ProjectTheme>, ProjectError> {
-    let discovery = Discovery::from_entry(stylesheet::discover_entry(root, source, config));
+    let discovery = Discovery::from_entry(spelled_entry(root, source, config));
     if discovery.stylesheet.is_none() && discovery.config.is_none() {
         return Ok(None);
     }
@@ -355,16 +266,21 @@ pub fn discover_project(
         config_base: config_base.map(Path::to_path_buf),
         ..Config::default()
     };
-    Ok(Discovery::from_entry(stylesheet::discover_entry(
+    Ok(Discovery::from_entry(spelled_entry(
         root, source, &selector,
     )))
 }
 
-/// Resolve the ordering engine for `root`.
-///
-/// `version` is the `tailwind_version` override: [`Version::Auto`] keeps the
-/// major detected from the project, [`Version::V3`] selects the native v3
-/// order table, [`Version::V4`] the built-in v4 design.
+fn spelled_entry(
+    root: &Path,
+    source: Option<&Path>,
+    config: &Config,
+) -> stylesheet::EntryDiscovery {
+    let mut entry = stylesheet::discover_entry(root, source, config);
+    entry.respell(&Spelling::of(&stylesheet::absolute(source.unwrap_or(root))));
+    entry
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn project_order_for(
     root: &Path,
@@ -406,16 +322,8 @@ pub fn project_order_for(
             Some(theme) => {
                 let effective = forced.or(theme.model.version);
                 if strict && matches!(version, Version::Auto) && effective == Some(3) {
-                    // `tailwind_order = project` promises the project's own
-                    // order, which only its JavaScript config can produce.
-                    // Silently using the native v3 table would be the M3 bug.
-                    // An explicit `tailwind_version = 3` is the escape hatch:
-                    // the caller has said which table it wants, and strict
-                    // discovery still guarantees the project exists.
                     return Err(ProjectError::V3Order(discovery.package_root.clone()));
                 }
-                // The parsed theme is authoritative: it sees the whole
-                // directive graph, not just the entry stylesheet.
                 discovery.design_incomplete = theme.design_incomplete;
                 discovery.project_version = theme.model.version.or(discovery.project_version);
                 engine_for(
@@ -423,8 +331,6 @@ pub fn project_order_for(
                     EngineOptions {
                         prefix: theme.model.prefix.clone(),
                         important: theme.model.important,
-                        // The detected or forced version: `Some(3)` selects the
-                        // native v3 order.
                         version: effective,
                     },
                     strict,
@@ -434,13 +340,6 @@ pub fn project_order_for(
             None if strict => {
                 return Err(ProjectError::NotFound(discovery.package_root.clone()));
             }
-            // Nothing to parse: no stylesheet and no config. A forced
-            // `tailwind_version` still applies, and so does a version the
-            // project itself declares — a `tailwindcss@^3` manifest without any
-            // CSS is a v3 project, and handing it the v4 order used to be the
-            // silent M3 mismatch. `NativeEngine::v3()` is `ProjectPartial`, so
-            // unknown classes keep their input order. A bare project (no
-            // manifest, no CSS) keeps the built-in v4 engine.
             None => match forced.or(discovery.project_version) {
                 Some(3) => Arc::new(NativeEngine::v3()),
                 _ => Arc::new(NativeEngine::default_v4()),
@@ -451,25 +350,6 @@ pub fn project_order_for(
     Ok(ProjectOrder { engine, discovery })
 }
 
-/// `tailwind_order = rust` uses the checked-in preset, never a project theme.
-///
-/// Discovery still runs: the class prefix and `important` flag are part of the
-/// class syntax, so ignoring them would leave `tw:p-4 tw:m-2` unsorted. Theme
-/// variables, utilities and variants are deliberately dropped from the order.
-///
-/// The order is a fixed reference order, but the *rewrites* still depend on
-/// project facts, and those facts must not be replaced by
-/// [`ThemeModel::default`]: canonicalizing `p-[10px]` to `p-2.5` is only sound
-/// when `--spacing` is still the built-in `0.25rem`, and collapsing
-/// `pt-2 pr-2 pb-2 pl-2` into `p-2` is only sound when the project does not
-/// define `@utility p-*`. Both answers live in the theme that is dropped here,
-/// so the dropped half is marked unprovable and the guards in the sorter fire.
-///
-/// The two halves are marked *separately*. Marking both whenever the theme is
-/// non-empty over-reaches: a theme of colour variables only (`@theme {
-/// --color-brand: red; }`) cannot define `@utility p-*`, so blocking the
-/// collapse there throws away a rewrite that is provably safe. A bare project
-/// keeps the plain engine, so `mt-[16px]` still canonicalizes.
 fn rust_engine(
     discovery: &mut Discovery,
     forced: Option<u32>,
@@ -477,9 +357,6 @@ fn rust_engine(
 ) -> Result<Arc<NativeEngine>, ProjectError> {
     let theme = load_theme(discovery, false, warnings)?;
     if let Some(theme) = &theme {
-        // The reporting flags describe the project, not the engine, so they are
-        // filled in for this mode too. The parsed theme is authoritative: it
-        // sees the whole directive graph.
         discovery.design_incomplete = theme.design_incomplete;
         discovery.project_version = theme.model.version.or(discovery.project_version);
     }
@@ -492,9 +369,6 @@ fn rust_engine(
                 important: theme.model.important,
                 ..ThemeModel::default()
             },
-            // Exactly the halves this engine drops: `theme` variables and
-            // `@utility` definitions are not part of `model`, so each non-empty
-            // one is a fact the engine cannot answer.
             !theme.model.theme.is_empty(),
             !theme.model.utilities.is_empty(),
         ),
@@ -516,17 +390,11 @@ fn rust_engine(
         utilities,
     };
     if options.prefix.is_none() && !options.important && options.version.is_none() {
-        // Nothing from the project applies to the class syntax; keep the plain
-        // built-in engine so the caller keeps its built-in origin and behaviour.
-        // The unprovable markers are free, so they are kept for the rewrites.
         return Ok(Arc::new(kind.apply(NativeEngine::default_v4())));
     }
     engine_cached(key, stamp, &model, options, false, kind, false, warnings)
 }
 
-/// Whether `root` belongs to a project that uses Tailwind.
-///
-/// Cheap and cached: callers use this on every file under `tailwind = auto`.
 pub fn is_tailwind_project(root: &Path) -> bool {
     let key = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
     {
@@ -573,7 +441,6 @@ fn manifest_uses_tailwind(package_root: &Path) -> bool {
     })
 }
 
-/// Drop every project discovery and design-system cache.
 pub fn invalidate_caches() {
     stylesheet::invalidate();
     theme_cache()
@@ -613,8 +480,6 @@ fn load_theme(
                 version,
                 ..ThemeModel::default()
             },
-            // A discovered `tailwind.config.*` is JavaScript this crate never
-            // executes.
             design_incomplete: discovery
                 .design_incomplete
                 .union(DesignIncomplete::JAVASCRIPT),
@@ -665,8 +530,6 @@ fn load_stylesheet_theme(
                 package_root: discovery.package_root.clone(),
                 dependencies: discovery.dependencies.clone(),
                 model: ThemeModel::default(),
-                // Nothing could be read: every `@theme`/`@utility` the project
-                // declares is missing from the engine.
                 design_incomplete: discovery
                     .design_incomplete
                     .union(DesignIncomplete::STYLESHEET_GRAPH),
@@ -690,9 +553,6 @@ fn load_stylesheet_theme(
     };
     let mut seen = HashSet::new();
     let mut theme_warnings = Vec::new();
-    // Discovery already knows what the entry stylesheet says about
-    // `@plugin`/`@config` and whether its scan was truncated; the graph walk
-    // below adds everything reachable only through `@import`/`@reference`.
     let mut incomplete = discovery.design_incomplete;
     merge_stylesheet_file(
         path,
@@ -730,9 +590,6 @@ fn load_stylesheet_theme(
     Ok(Some(theme))
 }
 
-/// The `@import`/`@reference` depth this module follows. Deeper graphs are
-/// truncated, which makes the design system incomplete rather than silently
-/// shorter.
 const MAX_THEME_IMPORT_DEPTH: usize = 16;
 
 fn merge_stylesheet_file(
@@ -745,8 +602,6 @@ fn merge_stylesheet_file(
     incomplete: &mut DesignIncomplete,
 ) {
     if depth > MAX_THEME_IMPORT_DEPTH {
-        // Truncating the graph drops whatever `@theme`/`@utility` the deeper
-        // files declare, so the result is not the project's design system.
         *incomplete |= DesignIncomplete::STYLESHEET_GRAPH;
         warnings.push(format!(
             "Tailwind @import depth limit ({MAX_THEME_IMPORT_DEPTH}) reached at {}; the design system is incomplete",
@@ -770,10 +625,6 @@ fn merge_stylesheet_file(
         }
     };
     let parsed = parse::parse_with_metadata(&text, None);
-    // `@plugin`/`@config` are JavaScript this crate never executes, so the
-    // design system is missing whatever they would have contributed. This is
-    // the JavaScript cause, not the CSS-graph one: the notice names them
-    // separately.
     if !parsed.plugins.is_empty() || !parsed.configs.is_empty() {
         *incomplete |= DesignIncomplete::JAVASCRIPT;
     }
@@ -849,18 +700,6 @@ fn merge_stylesheet_file(
     merge_model(model, parsed.model);
 }
 
-/// Follow one `@import`/`@reference` target.
-///
-/// A target that is *dropped* makes the design system incomplete: the file may
-/// have declared `@theme`, `@utility` or `@custom-variant`. A resolvable target
-/// that is a directory or not CSS used to be dropped with no warning at all,
-/// which is the silent half of C3.
-///
-/// A remote specifier is not a dropped target. Tailwind itself does not follow
-/// `@import url("https://fonts.googleapis.com/…")`, `@import "https://…"` or
-/// `data:` URIs, so skipping one is the correct behaviour and says nothing about
-/// the design system. Treating it like a failure disabled sorting and printed an
-/// alarm for one of the most common lines in a real stylesheet.
 #[allow(clippy::too_many_arguments)]
 fn merge_directive_target(
     origin: &Path,
@@ -929,12 +768,6 @@ fn merge_model(model: &mut ThemeModel, parsed: ThemeModel) {
     model.important |= parsed.important;
 }
 
-/// Build (or reuse) the design system for a parsed project theme.
-///
-/// Partial-ness is derived here from the parsed stylesheet (see
-/// [`ProjectTheme::design_incomplete`]) and baked into the engine *before* it is
-/// cached; a caller must never mark the returned engine afterwards, or the
-/// cached copy would disagree with it.
 fn engine_for(
     theme: &ProjectTheme,
     options: EngineOptions,
@@ -961,25 +794,9 @@ fn engine_key(theme: &ProjectTheme) -> PathBuf {
         .unwrap_or_else(|| theme.package_root.clone())
 }
 
-/// Which model an engine was built from.
-///
-/// [`engine_cached`] compares this alongside the key, so a stripped
-/// `tailwind_order = rust` engine is never handed to a `tailwind_order = auto`
-/// caller that discovers the same stylesheet (monorepo, or an LSP session with
-/// nested dotfiles) — or the other way round.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum EngineKind {
-    /// The full parsed [`ThemeModel`], as built for `auto`/`project`.
     Full,
-    /// `tailwind_order = rust`: `prefix`/`important` only.
-    ///
-    /// The two dropped theme halves are tracked separately, because the markers
-    /// they justify are not the same: `@theme` variables are the only reason to
-    /// distrust `--spacing` (canonicalization), `@utility` definitions are the
-    /// only reason to distrust a collapse target. Marking both whenever either
-    /// exists disabled the collapse for a colour-only theme, which cannot define
-    /// `@utility p-*`. Both flags are part of the cache key, or a cached engine
-    /// could be reused with the wrong markers.
     Stripped {
         theme_variables: bool,
         utilities: bool,
@@ -987,7 +804,6 @@ enum EngineKind {
 }
 
 impl EngineKind {
-    /// Apply the unprovable markers this kind was built with.
     fn apply(self, mut engine: NativeEngine) -> NativeEngine {
         if let Self::Stripped {
             theme_variables,
@@ -1005,13 +821,6 @@ impl EngineKind {
     }
 }
 
-/// The engine cache keyed by its inputs.
-///
-/// The key must cover everything the engine is built from: the stylesheet or
-/// config path, its dependency stamp, the [`EngineOptions`] (`prefix`,
-/// `important`, `version`), the derived partial flag, and the [`EngineKind`].
-/// Keying on the file alone would hand a `tailwind_version = 3` caller a cached
-/// v4 engine, or a `tailwind_order = auto` caller the stripped `rust` engine.
 #[allow(clippy::too_many_arguments)]
 fn engine_cached(
     key: PathBuf,
@@ -1141,9 +950,6 @@ fn is_css(path: &Path) -> bool {
         .is_some_and(|extension| extension.eq_ignore_ascii_case("css"))
 }
 
-/// The Tailwind major version in a `package.json` range or an installed
-/// version string: `^4.1.0`, `~3`, `4.0.0`, `v3.4.17` and
-/// `tailwindcss@3.4.17` all resolve.
 pub fn version_major(version: &str) -> Option<u32> {
     let version = version.trim_start_matches('v');
     let version = version.rsplit('@').next().unwrap_or(version);
@@ -1338,12 +1144,7 @@ mod tests {
         assert!(theme.stylesheet.is_none());
         assert_eq!(
             theme.config.as_deref(),
-            Some(
-                root.join("tailwind.config.js")
-                    .canonicalize()
-                    .unwrap()
-                    .as_path()
-            )
+            Some(root.join("tailwind.config.js").as_path())
         );
         assert!(
             theme

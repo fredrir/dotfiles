@@ -1,16 +1,3 @@
-//! The Tailwind CSS v4 design system shared by candidate resolution and
-//! sorting.
-//!
-//! This is Biome's native v4 design system adapted to dotfmt's neutral
-//! [`ThemeModel`]: the default configuration comes from the generated preset,
-//! and a project stylesheet contributes `@theme` values, `@utility`
-//! definitions, `@custom-variant` names, and its prefix/important settings.
-//! Candidate resolution consults this type before the generated defaults:
-//! theme values make classes like `bg-brand` known, `@utility` rules add static
-//! and functional utilities, custom variants get an order, and breakpoint and
-//! container values change how size variants compare.
-//!
-//! Lowering is pure Rust and does not execute any JavaScript.
 
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
@@ -25,128 +12,71 @@ use super::EngineError;
 use super::preset::PROPERTY_INDEX;
 use super::preset_types::{CssDataType, ThemeNamespace};
 
-/// How a configured class prefix joins the utility name.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PrefixStyle {
-    /// Tailwind v4: the prefix is a separator-separated first token, `tw:`.
     Separator,
-    /// Tailwind v3: the prefix is concatenated with the utility name,
-    /// `tw-` + `p-4` = `tw-p-4`, and follows the variants and the negative
-    /// sign (`hover:tw-flex`, `-tw-mt-2`).
     Concatenated,
 }
 
-/// The parts of a project's Tailwind CSS configuration that change which
-/// classes Tailwind knows and the CSS it generates for them. The default value
-/// describes the built-in Tailwind v4 configuration; [`Self::v3`] describes the
-/// built-in Tailwind v3 configuration.
 #[derive(Debug, Default, Eq, PartialEq)]
 pub struct TailwindDesignSystem {
     theme: HashMap<ThemeNamespace, ThemeValues>,
-    /// Every theme variable the stylesheet defines, such as
-    /// `--percentage-50`, including those outside the known namespaces, mapped
-    /// to the value in effect (an `initial` reset removes the entry).
     theme_variables: HashMap<Box<str>, Box<str>>,
-    /// The subset of [Self::theme_variables] declared by an `@theme default`
-    /// block.
     default_theme_variables: HashSet<Box<str>>,
-    /// Variables removed one at a time with `value: initial`, including names
-    /// that only the built-in theme defines, such as `--spacing`.
     removed_theme_variables: HashSet<Box<str>>,
-    /// `Some(3)` for the built-in Tailwind v3 design system, `None` for v4.
     version: Option<u32>,
     utilities: HashMap<Box<str>, CustomUtility>,
-    /// Utilities declared with `@utility <name>-*`, by name. A negative
-    /// utility's name keeps its sign, as in `-zoom-in`. Tailwind compiles
-    /// every definition of a name.
     functional_utilities: HashMap<Box<str>, Vec<CustomFunctionalUtility>>,
-    /// The names of [Self::functional_utilities] without their sign.
     functional_roots: HashSet<Box<str>>,
-    /// Custom variant names, mapped to their declaration index. Tailwind
-    /// registers them after its own variants, in declaration order.
     variants: HashMap<Box<str>, u16>,
-    /// The built-in dashed basenames and the roots of the stylesheet's
-    /// functional utilities, when it declares any with a dash.
     base_names: Option<BaseNameStore>,
-    /// The class prefix configured by `@import`/`@theme`/config.
     pub(super) prefix: Option<String>,
-    /// Whether generated utilities are important by default.
     pub(super) important: bool,
 }
 
 #[derive(Debug, Default, Eq, PartialEq)]
 struct ThemeValues {
-    /// Whether `--<namespace>-*: initial` removed the default values.
     reset: bool,
-    /// Keys defined by the stylesheet, mapped to their values.
     values: HashMap<Box<str>, Box<str>>,
-    /// The subset of [Self::values] declared by an `@theme default` block.
     defaults: HashSet<Box<str>>,
-    /// Keys removed one at a time, as in `--color-red-500: initial`.
     removed: HashSet<Box<str>>,
 }
 
-/// A static utility declared with `@utility`.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(super) struct CustomUtility {
-    /// Ascending indices into Tailwind's property order of the properties the
-    /// utility sets.
     pub(super) signature: Box<[u16]>,
-    /// The number of declarations, Tailwind's tie-break after the signature.
     pub(super) count: u8,
-    /// See [declared_properties]. `None` as well when the stylesheet declares
-    /// the name more than once.
     pub(super) properties: Option<Arc<[Box<str>]>>,
 }
 
-/// A utility declared with `@utility <name>-*`.
 #[derive(Debug, Eq, PartialEq)]
 pub(super) struct CustomFunctionalUtility {
-    /// The declarations, including those of nested rules, in source order.
     pub(super) declarations: Box<[CustomDeclaration]>,
-    /// Whether the rule holds only plain declarations, with no nested rule or
-    /// at-rule such as `@apply`.
     pub(super) has_only_declarations: bool,
 }
 
-/// A declaration of a [CustomFunctionalUtility].
 #[derive(Debug, Eq, PartialEq)]
 pub(super) struct CustomDeclaration {
-    /// The property name, such as `tab-size` or `--tw-enter-opacity`.
     pub(super) name: Box<str>,
-    /// The index of the property in Tailwind's property order, or `None` for
-    /// a custom property or a property outside the order.
     pub(super) property: Option<u16>,
-    /// The `--value(…)` and `--modifier(…)` functions of the value, in source
-    /// order.
     pub(super) functions: Box<[ValueFunction]>,
 }
 
-/// A `--value(…)` or `--modifier(…)` function.
 #[derive(Debug, Eq, PartialEq)]
 pub(super) struct ValueFunction {
     pub(super) is_modifier: bool,
     pub(super) arguments: Box<[ValueArgument]>,
 }
 
-/// An argument of a [ValueFunction] that Tailwind can match a value against.
 #[derive(Debug, Eq, PartialEq)]
 pub(super) enum ValueArgument {
-    /// A bare value of a type, such as `integer` in `--value(integer)`.
     Bare(BareValueType),
-    /// Any arbitrary value: `--value([*])`.
     AnyArbitrary,
-    /// An arbitrary value of a type, such as `length` in `--value([length])`,
-    /// or `None` for a type Tailwind can't infer, such as `duration`.
     Arbitrary(Option<CssDataType>),
-    /// A key of a theme namespace, such as `--tab-size` in
-    /// `--value(--tab-size-*)`.
     Theme(Box<str>),
-    /// A literal value, such as `auto` in `--value("auto")`.
     Literal(Box<str>),
 }
 
-/// The bare value types `--value(…)` accepts.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum BareValueType {
     Integer,
@@ -155,28 +85,19 @@ pub(super) enum BareValueType {
     Ratio,
 }
 
-/// What the stylesheet says about a theme key.
 pub(super) enum ThemeLookup<'a> {
-    /// The stylesheet defines the key with this value.
     Defined(&'a str),
-    /// The stylesheet removed the key, or the namespace's default values, and
-    /// didn't define the key again.
     Removed,
-    /// The default configuration decides.
     Default,
 }
 
 static DEFAULT: LazyLock<TailwindDesignSystem> = LazyLock::new(TailwindDesignSystem::default);
 
 impl TailwindDesignSystem {
-    /// The default configuration, for analyses without a stylesheet.
     pub fn default_ref() -> &'static Self {
         &DEFAULT
     }
 
-    /// The built-in Tailwind CSS v3 design system. Its ordering comes from
-    /// `v3_order`; the theme values here only serve option lookups such as
-    /// [`Self::theme_value`].
     pub fn v3() -> Self {
         Self {
             version: Some(3),
@@ -184,15 +105,10 @@ impl TailwindDesignSystem {
         }
     }
 
-    /// Reads a project stylesheet model into a design system. The result
-    /// describes the default configuration when the model has no theme,
-    /// utilities, or variants.
     pub fn from_theme(theme: &ThemeModel) -> Result<Self, EngineError> {
         Self::build(theme, Self::default())
     }
 
-    /// Reads a project stylesheet model on top of the built-in v3 design
-    /// system.
     pub fn from_theme_v3(theme: &ThemeModel) -> Result<Self, EngineError> {
         Self::build(theme, Self::v3())
     }
@@ -219,7 +135,6 @@ impl TailwindDesignSystem {
         Ok(design)
     }
 
-    /// Whether the design system has nothing beyond the default configuration.
     pub fn is_default(&self) -> bool {
         self.theme.is_empty()
             && self.utilities.is_empty()
@@ -227,18 +142,14 @@ impl TailwindDesignSystem {
             && self.variants.is_empty()
     }
 
-    /// The Tailwind major version this design system describes: `Some(3)` for
-    /// the built-in v3 order, `None` for v4.
     pub fn version(&self) -> Option<u32> {
         self.version
     }
 
-    /// The configured class prefix, if any.
     pub fn prefix(&self) -> Option<&str> {
         self.prefix.as_deref()
     }
 
-    /// The configured class prefix and how it joins the utility name, if any.
     pub fn prefix_style(&self) -> Option<(PrefixStyle, &str)> {
         let prefix = self.prefix.as_deref()?;
         Some((
@@ -251,14 +162,6 @@ impl TailwindDesignSystem {
         ))
     }
 
-    /// The v3 prefix as a candidate spells it, with the separator that joins it
-    /// to the utility name (`tw-`), or `None` outside a v3 prefix project.
-    ///
-    /// Discovery yields the configured prefix without its trailing separator
-    /// (`tw`), while v3 classes concatenate the two (`tw-p-4`). A stored prefix
-    /// that already ends with `-` or `_` (a raw `tailwind.config.js` value) is
-    /// used as written. v4 uses [`Self::prefix_style`] and its `:` separator
-    /// instead.
     pub(crate) fn concatenated_prefix(&self) -> Option<Cow<'_, str>> {
         if self.version != Some(3) {
             return None;
@@ -271,12 +174,6 @@ impl TailwindDesignSystem {
         })
     }
 
-    /// The value in effect for a theme variable, such as `0.25rem` for
-    /// `--spacing`. `initial` resets and namespace resets remove the entry, so
-    /// this is always the effective value.
-    ///
-    /// The built-in themes declare `--spacing` as a bare value rather than a
-    /// scale, so both built-in versions answer it without a stylesheet.
     pub fn theme_value(&self, name: &str) -> Option<&str> {
         if let Some(value) = self.theme_variables.get(name) {
             return Some(value);
@@ -284,7 +181,6 @@ impl TailwindDesignSystem {
         if self.removed_theme_variables.contains(name) {
             return None;
         }
-        // A namespace reset removes the built-in value too.
         let reset = name
             .strip_prefix("--")
             .and_then(|rest| rest.split('-').next())
@@ -298,22 +194,14 @@ impl TailwindDesignSystem {
         }
     }
 
-    /// Whether the stylesheet touched `name` at all: declared it, or removed it
-    /// with `value: initial`. A caller that must not inherit a built-in value
-    /// has to check this before trusting [`Self::theme_value`].
     pub fn theme_touched(&self, name: &str) -> bool {
         self.theme_variables.contains_key(name) || self.removed_theme_variables.contains(name)
     }
 
-    /// Whether the stylesheet declares `@utility <root>` or
-    /// `@utility <root>-*`, so a caller must not treat the family as a pure
-    /// built-in.
     pub fn is_project_utility(&self, root: &str) -> bool {
         self.utilities.contains_key(root) || self.functional_roots.contains(root)
     }
 
-    /// The longest `@utility <root>-*` root that `name` carries, such as `tab`
-    /// for `tab-4`.
     pub(super) fn project_functional_root<'a>(&'a self, name: &'a str) -> Option<&'a str> {
         self.functional_roots
             .iter()
@@ -325,17 +213,14 @@ impl TailwindDesignSystem {
             .max_by_key(|root| root.len())
     }
 
-    /// Whether generated utilities are important by default.
     pub fn important(&self) -> bool {
         self.important
     }
 
-    /// Overrides the class prefix, for example from engine options.
     pub fn set_prefix(&mut self, prefix: Option<String>) {
         self.prefix = normalize_prefix(prefix.as_deref(), self.version);
     }
 
-    /// Overrides the important setting, for example from engine options.
     pub fn set_important(&mut self, important: bool) {
         self.important = important;
     }
@@ -357,9 +242,6 @@ impl TailwindDesignSystem {
         }
     }
 
-    /// Records a theme variable such as `--color-brand: #00f`. The value
-    /// `initial` removes the key, as in `--color-red-500: initial`, while
-    /// `--color-*: initial` and `--*: initial` reset namespaces.
     pub fn add_theme_variable(&mut self, name: &str, value: &str) {
         self.add_theme_variable_with_options(name, value, false);
     }
@@ -371,26 +253,19 @@ impl TailwindDesignSystem {
             return;
         }
 
-        // A namespace reset happens before Tailwind's `default` precedence
-        // check. It removes defaults regardless of which block asks for it.
         if name == "--*" {
             if value == "initial" {
                 self.reset_theme("--");
             }
-            // A wildcard with any other value is invalid in Tailwind.
             return;
         }
         if let Some(reference) = name.strip_suffix("-*") {
             if value == "initial" {
                 self.reset_theme(reference);
             }
-            // A wildcard with any other value is invalid in Tailwind.
             return;
         }
 
-        // `@theme default` never overrides a value declared outside a default
-        // block, regardless of source order. A later default block does
-        // replace an earlier default one.
         if is_default
             && self.theme_variables.contains_key(name)
             && !self.default_theme_variables.contains(name)
@@ -437,9 +312,6 @@ impl TailwindDesignSystem {
         values.removed.insert(key.into());
     }
 
-    /// Records a reset such as `--color-*: initial`, where `reference` is the
-    /// part before `-*` (`--color`). `--*: initial` (reference `--`) resets
-    /// every namespace.
     pub fn reset_theme(&mut self, reference: &str) {
         let reference = reference.trim_end_matches("-*");
         let Some(name) = reference.strip_prefix("--") else {
@@ -455,11 +327,6 @@ impl TailwindDesignSystem {
             return;
         }
 
-        // Reset the raw variables as well, so sub-properties such as
-        // `--text-lg--line-height` don't survive a namespace reset. Sibling
-        // namespaces that share a prefix (`--text-shadow`, `--font-weight`,
-        // `--inset-shadow`, …) keep their values, matching Tailwind's
-        // `clearNamespace`.
         self.theme_variables
             .retain(|variable, _| !matches_theme_reset(variable, reference));
         self.removed_theme_variables
@@ -480,10 +347,6 @@ impl TailwindDesignSystem {
         values.removed.clear();
     }
 
-    /// Records a static utility declared with `@utility`, given the property
-    /// names of its declarations and their count. `declared` holds the
-    /// property names, custom properties included, of a rule that holds only
-    /// plain declarations, and is `None` for any other rule.
     pub fn add_utility<'a>(
         &mut self,
         name: &str,
@@ -502,8 +365,6 @@ impl TailwindDesignSystem {
             CustomUtility {
                 signature: signature.into_boxed_slice(),
                 count: u8::try_from(declaration_count).unwrap_or(u8::MAX),
-                // Tailwind compiles every declaration of a name, so the
-                // properties of one don't describe the class.
                 properties: if self.utilities.contains_key(name) {
                     None
                 } else {
@@ -513,7 +374,6 @@ impl TailwindDesignSystem {
         );
     }
 
-    /// Records a variant declared with `@custom-variant`.
     pub fn add_variant(&mut self, name: &str) {
         let index = u16::try_from(self.variants.len()).unwrap_or(u16::MAX);
         self.variants.entry(name.into()).or_insert(index);
@@ -551,7 +411,6 @@ impl TailwindDesignSystem {
             return;
         }
 
-        // A `*` that isn't the functional `-*` suffix is invalid.
         if name.contains('*') {
             return;
         }
@@ -581,14 +440,12 @@ impl TailwindDesignSystem {
             self.base_names = None;
             return;
         }
-        // Sorted so that equal stylesheets build equal stores.
         names.sort_unstable();
         let mut all = names;
         all.extend_from_slice(BASENAMES_WITH_DASHES);
         self.base_names = Some(BaseNameStore::new(&all));
     }
 
-    /// Whether `key` is a value of the theme `namespace`.
     pub(super) fn has_theme_key(&self, namespace: ThemeNamespace, key: &str) -> bool {
         match self.theme_lookup(namespace, key) {
             ThemeLookup::Defined(_) => true,
@@ -608,8 +465,6 @@ impl TailwindDesignSystem {
         }
     }
 
-    /// The colors the stylesheet defines, with their values, such as `brand`
-    /// and `#00f` for `--color-brand: #00f`. The order is unspecified.
     pub fn stylesheet_colors(&self) -> impl Iterator<Item = (&str, &str)> {
         self.theme
             .get(&ThemeNamespace::Color)
@@ -618,8 +473,6 @@ impl TailwindDesignSystem {
             .map(|(name, value)| (name.as_ref(), value.as_ref()))
     }
 
-    /// The value the stylesheet gives the color `name`, such as `#00f` for
-    /// `brand` with `--color-brand: #00f`.
     pub fn stylesheet_color(&self, name: &str) -> Option<&str> {
         self.theme
             .get(&ThemeNamespace::Color)?
@@ -632,8 +485,6 @@ impl TailwindDesignSystem {
         self.utilities.get(name)
     }
 
-    /// The definitions of the functional utility `name`, such as `tab` for
-    /// `@utility tab-*`.
     pub(super) fn functional_utility(&self, name: &str) -> &[CustomFunctionalUtility] {
         self.functional_utilities
             .get(name)
@@ -644,14 +495,10 @@ impl TailwindDesignSystem {
         !self.functional_utilities.is_empty()
     }
 
-    /// Whether a functional utility, negative or not, has the root `name`,
-    /// such as `zoom-in` for `@utility -zoom-in-*`.
     pub(super) fn is_functional_root(&self, name: &str) -> bool {
         self.functional_roots.contains(name)
     }
 
-    /// Whether the theme namespace `reference`, such as `--color` or
-    /// `--percentage`, has the key `key`.
     pub(super) fn has_theme_value(&self, reference: &str, key: &str) -> bool {
         let reference = normalize_theme_reference(reference);
         if let Some(namespace) = reference
@@ -667,9 +514,6 @@ impl TailwindDesignSystem {
         self.theme_variables.contains_key(name.as_str())
     }
 
-    /// Whether the theme pairs `key` of `namespace` with a value for
-    /// `property`, as `--text-lg--line-height` does for `line-height`. A
-    /// utility that takes `key` sets `property` too.
     pub(super) fn theme_pairs(&self, namespace: ThemeNamespace, key: &str, property: &str) -> bool {
         if !self.theme_variables.is_empty() {
             let name = format!("--{}-{key}--{property}", namespace.css_name());
@@ -677,8 +521,6 @@ impl TailwindDesignSystem {
                 return true;
             }
         }
-        // The default theme only pairs its font sizes, each with a line
-        // height.
         namespace == ThemeNamespace::Text
             && property == "line-height"
             && namespace.keys().contains(key)
@@ -692,13 +534,10 @@ impl TailwindDesignSystem {
         !self.utilities.is_empty()
     }
 
-    /// The declaration index of a custom variant.
     pub(super) fn variant(&self, name: &str) -> Option<u16> {
         self.variants.get(name).copied()
     }
 
-    /// Options for parsing class strings, aware of the stylesheet's utility
-    /// roots.
     pub fn parser_options(&self) -> TailwindParserOptions<'_> {
         match &self.base_names {
             Some(base_names) => TailwindParserOptions::with_base_names(base_names),
@@ -707,13 +546,6 @@ impl TailwindDesignSystem {
     }
 }
 
-/// The property names a utility declared with `@utility` sets, in ascending
-/// order, given those of its declarations. Tailwind compiles a rule that holds
-/// only plain declarations to exactly these, outside any selector or at-rule.
-///
-/// Returns `None` when the utility sets no property, or sets one more than
-/// once: Tailwind-based tools compare the declarations themselves, so a set of
-/// names can't stand in for them.
 pub(super) fn declared_properties<'a>(
     names: impl IntoIterator<Item = &'a str>,
 ) -> Option<Arc<[Box<str>]>> {
@@ -736,8 +568,6 @@ fn normalize_prefix(prefix: Option<&str>, version: Option<u32>) -> Option<String
     if prefix.is_empty() {
         return None;
     }
-    // v4 `prefix(tw)` is a lowercase identifier the engine joins with `:`.
-    // v3 prefixes are raw strings, conventionally `tw-` or `tw_`.
     if version == Some(3) {
         return prefix
             .bytes()
@@ -754,14 +584,8 @@ fn normalize_theme_reference(reference: &str) -> &str {
     reference.split("-*").next().unwrap_or(reference)
 }
 
-/// Splits a theme variable name into its namespace and key:
-/// `--color-brand-500` is key `brand-500` of the color namespace. Returns
-/// `None` for variables outside the known namespaces and for sub-properties
-/// such as `--text-lg--line-height`.
 fn theme_key(name: &str) -> Option<(ThemeNamespace, &str)> {
     let name = name.strip_prefix("--")?;
-    // Namespaces such as `text` and `text-shadow` share a prefix, so the
-    // longest match wins.
     let (namespace, key) = ThemeNamespace::ALL
         .iter()
         .filter_map(|&namespace| {
@@ -772,8 +596,6 @@ fn theme_key(name: &str) -> Option<(ThemeNamespace, &str)> {
     (!key.is_empty() && !key.contains("--")).then_some((namespace, key))
 }
 
-/// The sibling theme namespaces Tailwind keeps when a shared prefix is reset.
-/// `--font-*: initial` must not remove `--font-weight-*`, for example.
 fn ignored_by_theme_reset(namespace: &str) -> &'static [&'static str] {
     match namespace {
         "--font" => &["--font-weight", "--font-size"],
@@ -807,13 +629,11 @@ fn matches_theme_reset(variable: &str, reference: &str) -> bool {
         .any(|ignored| variable == *ignored || variable.starts_with(&format!("{ignored}-")))
 }
 
-/// A declaration scanned from an `@utility` body.
 struct ParsedDeclaration {
     name: String,
     value: String,
 }
 
-/// The declarations and shape of an `@utility` body.
 struct ParsedUtilityBody {
     declarations: Vec<ParsedDeclaration>,
     has_only_declarations: bool,
@@ -836,8 +656,6 @@ impl ParsedUtilityBody {
             );
         }
 
-        // The discovery layer also exposes the plain declarations directly,
-        // which keeps the design system useful when only that list is filled.
         if declarations.is_empty() && !utility.declarations.is_empty() {
             declarations = utility
                 .declarations
@@ -864,8 +682,6 @@ fn strip_outer_braces(body: &str) -> &str {
     }
 }
 
-/// Strip `/* … */` CSS comments. Used for values (a comment is not part of a
-/// value) and for `@utility` bodies.
 pub(super) fn strip_css_comments(input: &str) -> String {
     let bytes = input.as_bytes();
     let mut output = String::with_capacity(input.len());
@@ -980,9 +796,6 @@ fn scan_utility_block(
 
         match terminator.map(|(_, byte)| byte) {
             Some(b'{') => {
-                // A nested rule or block at-rule. Its declarations still
-                // participate in the utility's property signature, but the
-                // rule no longer consists only of top-level declarations.
                 *has_only_declarations = false;
                 *position = end + 1;
                 scan_utility_block(input, position, declarations, has_only_declarations);
@@ -1014,8 +827,6 @@ fn push_utility_statement(
         return;
     }
     if statement.starts_with('@') {
-        // `@apply`, `@media`, `@supports`, and other nested at-rules are not
-        // executed by the native engine.
         *has_only_declarations = false;
         return;
     }
@@ -1256,8 +1067,6 @@ fn parse_value_argument(raw: &str) -> Option<ValueArgument> {
         return Some(ValueArgument::Literal(literal.into()));
     }
 
-    // Tailwind normalizes whitespace inside theme references and arbitrary
-    // values before matching them.
     let compact: String = if argument.starts_with("--") || argument.starts_with('[') {
         argument
             .chars()

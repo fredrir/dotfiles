@@ -267,6 +267,7 @@ impl Tsc {
     }
 
     pub fn schedule(&self, path: PathBuf, root: PathBuf, settings: Settings) {
+        let root = crate::workspace::normalize(&root);
         let tsconfigs = nearest_tsconfigs(&path, &root);
         if tsconfigs.is_empty() {
             return;
@@ -2419,7 +2420,11 @@ mod tests {
         fs::write(&base, r#"{"compilerOptions":{"strict":true}}"#).unwrap();
         let after = fingerprint(&config, project, &compiler, None);
         assert_ne!(before.0, after.0);
-        assert!(before.1.contains(&project.join("tsconfig.json")));
+        assert!(
+            before
+                .1
+                .contains(&crate::workspace::normalize(&project.join("tsconfig.json")))
+        );
         assert_eq!(config_chain(&config).len(), 2);
     }
 

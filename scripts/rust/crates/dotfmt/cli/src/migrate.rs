@@ -346,20 +346,7 @@ fn push_tailwind_settings(
     }
 }
 
-/// Join a `tailwindFunctions` / `tailwindAttributes` array into one setting
-/// value.
-///
-/// Every entry is kept verbatim, including `/.../flags` regexes: `Config::list`
-/// splits the value without breaking a pattern apart and every formatter expands
-/// the patterns against its own source, so a regex is no longer a reason to drop
-/// an entry.
-///
-/// An entry the config parser rejects is dropped instead, and named in a
 /// warning: `dotfmt --migrate prettier > dotfmt.dotfile` is the documented
-/// usage, so a migration must never write a dotfile the tool itself refuses to
-/// read. Every surviving entry is proven to round-trip through
-/// [`Config::apply_setting`], which is the same validation the dotfile reader
-/// runs.
 fn pattern_list(
     config: &Map<String, Value>,
     key: &str,
@@ -371,8 +358,6 @@ fn pattern_list(
         let Some(entry) = value.as_str() else {
             continue;
         };
-        // A broken pattern would make the migrated dotfile fail on its first
-        // format run, so it is dropped here rather than emitted.
         let rejected = dotfmt_tailwind::matcher::Pattern::parse(entry)
             .err()
             .or_else(|| {
@@ -394,7 +379,6 @@ fn pattern_list(
     }
 }
 
-/// `entries` plus `entry`, as the dotfile setting value would spell it.
 fn joined_with(entries: &[&str], entry: &str) -> String {
     let mut joined = entries.join(", ");
     if !joined.is_empty() {
@@ -431,7 +415,6 @@ mod tests {
         for expected in [
             "  dialect = tailwindcss",
             "  tailwind              = auto",
-            // Patterns are kept verbatim; `^data-` is a literal name, not a regex.
             r#"  tailwind_functions    = "cn, /^tw-[a-z]*$/""#,
             r#"  tailwind_attributes   = "class, ^data-""#,
             "  tailwind_stylesheet   = \"./src/app.css\"",
@@ -450,7 +433,6 @@ mod tests {
         let value = json!({"tailwindFunctions": ["cn", "/(/", "tw"]});
         let mut warnings = Vec::new();
         let output = render(value.as_object().unwrap(), &mut warnings);
-        // The invalid entry is gone; the valid ones stay, in order.
         assert!(
             output.contains(r#"  tailwind_functions    = "cn, tw""#),
             "{output}"
@@ -463,9 +445,6 @@ mod tests {
 
     #[test]
     fn an_entry_is_dropped_unless_the_joined_value_is_accepted() {
-        // A comma inside a regex must not split the emitted value into two
-        // broken patterns, so the whole joined value is validated, not just the
-        // entry on its own.
         let value = json!({"tailwindFunctions": ["cn", "/(/", "/x{1,3}/"]});
         let mut warnings = Vec::new();
         let output = render(value.as_object().unwrap(), &mut warnings);
@@ -475,8 +454,6 @@ mod tests {
         );
         assert!(!output.contains("/(/"), "{output}");
         assert_eq!(warnings.len(), 1, "{warnings:?}");
-        // `quoted` leaves this value untouched, so the emitted text and the
-        // validated text are the same string.
         Config::default()
             .apply_setting("functions", "cn, /x{1,3}/")
             .expect("the emitted pattern list is accepted");
@@ -550,9 +527,6 @@ mod tests {
         let mut warnings = Vec::new();
         let output = render(value.as_object().unwrap(), &mut warnings);
         assert!(warnings.is_empty(), "{warnings:?}");
-        // The migrator writes a dotfile, whose parser hands `\\x` sequences through
-        // as escape pairs: emitting `\\w` is what makes the file and the parsed
-        // value agree on a single `\\w`.
         assert!(
             output.contains(r#"  tailwind_functions    = "cn, /^tw[A-Z]\\w*$/""#),
             "{output}"
@@ -570,8 +544,6 @@ mod tests {
         let effective = resolver
             .for_file(&directory.path().join("App.tsx"))
             .expect("generated config parses");
-        // `apply_setting` validates every pattern, so a successful parse also
-        // proves the emitted text is a pattern `Matchers` can compile.
         let typescript = dotfmt_typescript::Config::from_settings(
             effective.settings(dotfmt_core::language::Language::TypeScript),
         )
@@ -589,8 +561,6 @@ mod tests {
             dotfmt_tailwind::matcher::Matchers::new(&typescript.tailwind.attributes).unwrap();
         assert!(compiled.matches("data-tw-card"));
 
-        // And the emitted text really is what a *literal* comparison sees:
-        // `tw$` and `cn` must not be rewritten or dropped.
         let value = json!({
             "plugins": ["prettier-plugin-tailwindcss"],
             "tailwindFunctions": ["cn", "tw$"]

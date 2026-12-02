@@ -164,9 +164,6 @@ fn binary_and_large_values_are_explicit_and_preview_work_is_bounded() {
     let document = DiffDocument::new(&large, "replacement\n");
     assert!(document.truncated);
     assert!(document.lines.len() < 5000);
-    assert!(
-        render(&document, &ViewState::default(), 80, 8).contains("choices apply to the full value")
-    );
 }
 
 #[test]

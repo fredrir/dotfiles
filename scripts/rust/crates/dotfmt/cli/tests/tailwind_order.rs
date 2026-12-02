@@ -119,9 +119,6 @@ fn sibling_package_stylesheet_warns_only_with_verbose() {
     );
 }
 
-/// A project under `app/` (not the tempdir itself): the test harness points
-/// `HOME` at the tempdir, and discovery deliberately refuses to scan the home
-/// directory.
 fn nested_project(root: &Path, package_json: &str, dotfile: &str) -> PathBuf {
     let app = root.join("app");
     fs::create_dir_all(app.join("src")).expect("src");
@@ -130,9 +127,6 @@ fn nested_project(root: &Path, package_json: &str, dotfile: &str) -> PathBuf {
     app
 }
 
-/// `tailwind_order = project` on a v3 project cannot be honoured silently: the
-/// project's order needs its JavaScript config, and JavaScript is never
-/// executed. This used to succeed with the v4 order.
 #[test]
 fn project_order_on_a_v3_project_is_a_configuration_error_that_says_what_to_do() {
     let root = tempfile::tempdir().expect("project");
@@ -161,8 +155,6 @@ fn project_order_on_a_v3_project_is_a_configuration_error_that_says_what_to_do()
     );
 }
 
-/// The v3 notice is unconditional (`--verbose` is not required) and appears
-/// once per project, not once per file.
 #[test]
 fn auto_order_on_a_v3_project_reports_the_native_v3_order_once_per_project() {
     let root = tempfile::tempdir().expect("project");
@@ -187,7 +179,6 @@ fn auto_order_on_a_v3_project_reports_the_native_v3_order_once_per_project() {
         output.stderr.contains("native v3 order"),
         "the notice must be self-explanatory: {output:?}"
     );
-    // What the user loses must be named, not just "v3".
     for needle in ["theme.extend", "plugins", "prefix/separator", "corePlugins"] {
         assert!(
             output.stderr.contains(needle),
@@ -202,8 +193,6 @@ fn auto_order_on_a_v3_project_reports_the_native_v3_order_once_per_project() {
     );
 }
 
-/// `tailwind_order = rust` keeps the discovered prefix. This used to leave
-/// `tw:p-4 tw:m-2 tw:flex` untouched because the CLI skipped discovery.
 #[test]
 fn rust_order_keeps_the_discovered_prefix() {
     let root = tempfile::tempdir().expect("project");
@@ -233,9 +222,6 @@ fn rust_order_keeps_the_discovered_prefix() {
     );
 }
 
-/// `tailwind_order = rust` always builds the built-in v4 order, but the project
-/// can still be v3. The notice used to be keyed on the *engine* version, so this
-/// case printed nothing at all.
 #[test]
 fn rust_order_on_a_v3_project_says_which_order_it_used() {
     let root = tempfile::tempdir().expect("project");
@@ -265,8 +251,6 @@ fn rust_order_on_a_v3_project_says_which_order_it_used() {
     );
 }
 
-/// A design system that is missing its `@plugin` utilities must say so on the
-/// default path, not only under `--verbose` and not only in the LSP.
 #[test]
 fn an_incomplete_design_system_is_reported_once_per_project() {
     let root = tempfile::tempdir().expect("project");
@@ -280,8 +264,6 @@ fn an_incomplete_design_system_is_reported_once_per_project() {
         "@import \"tailwindcss\";\n@plugin \"@tailwindcss/typography\";\n",
     )
     .expect("globals");
-    // `prose` comes from the plugin, so the design system is incomplete and the
-    // list must keep its input order.
     let source = "export const A=()=> <div className=\"prose p-4 flex\"/>;\n";
     for name in ["a.tsx", "b.tsx"] {
         fs::write(app.join("src").join(name), source).expect("source");
@@ -317,9 +299,6 @@ fn an_incomplete_design_system_is_reported_once_per_project() {
     );
 }
 
-/// A remote `@import` is not a design-system gap: Tailwind skips it too. This
-/// used to report "the design system is incomplete", return the class list
-/// unchanged, and make `--check` call a file clean.
 #[test]
 fn a_google_fonts_import_does_not_disable_sorting() {
     let root = tempfile::tempdir().expect("project");
@@ -352,9 +331,6 @@ fn a_google_fonts_import_does_not_disable_sorting() {
     );
 }
 
-/// `app.css` with an `@plugin` (JavaScript, never executed) and a theme, for the
-/// three `tailwind_order` modes. The incomplete notice must describe what each
-/// mode actually does with an unknown class.
 fn incomplete_project(root: &Path, order: &str) -> PathBuf {
     let app = nested_project(
         root,
@@ -373,10 +349,6 @@ fn incomplete_project(root: &Path, order: &str) -> PathBuf {
 
 const PROSE: &str = "export const A=()=> <div className=\"flex p-4 prose\"/>;\n";
 
-/// `tailwind_order = rust` keeps the built-in engine, and
-/// `conservative_fallback` deliberately does not apply there: the unknown class
-/// is hoisted and the known ones are sorted. The notice used to promise the
-/// opposite ("class lists containing them keep their input order").
 #[test]
 fn the_incomplete_notice_describes_the_rust_order() {
     let root = tempfile::tempdir().expect("project");
@@ -403,7 +375,6 @@ fn the_incomplete_notice_describes_the_rust_order() {
     );
 }
 
-/// `auto` and `project` keep the input order, so their notice says so.
 #[test]
 fn the_incomplete_notice_describes_the_auto_and_project_orders() {
     for order in ["auto", "project"] {
@@ -432,11 +403,6 @@ fn the_incomplete_notice_describes_the_auto_and_project_orders() {
     }
 }
 
-/// A v3 project can be incomplete for its config *and* for an unreadable
-/// `@import`. The v3 notice already covers the JavaScript cause, so the
-/// incomplete notice must still name the CSS-graph one — the old rule matched
-/// the warning text, so both causes collapsed into "JavaScript" and the missing
-/// import was never reported.
 #[test]
 fn a_v3_project_names_the_css_graph_cause_next_to_the_javascript_one() {
     let root = tempfile::tempdir().expect("project");
@@ -490,9 +456,6 @@ fn a_v3_project_names_the_css_graph_cause_next_to_the_javascript_one() {
     );
 }
 
-/// Root manifest plus a workspace. `packages/legacy` pins v3, but discovery
-/// picks the v4 stylesheet of `packages/modern`, which is outside the source
-/// package.
 fn sibling_stylesheet_project(root: &Path, legacy_own_stylesheet: bool) -> PathBuf {
     fs::write(
         root.join("package.json"),
@@ -525,10 +488,6 @@ fn sibling_stylesheet_project(root: &Path, legacy_own_stylesheet: bool) -> PathB
     legacy
 }
 
-/// A strong v4 CSS marker beats a `^3` range — right for the package that owns
-/// the stylesheet, wrong to keep quiet about when the stylesheet came from a
-/// sibling package. The notice used to be `--verbose` only, so a v3 package
-/// sorted with a v4 table looked healthy.
 #[test]
 fn a_sibling_stylesheet_that_outranks_the_manifest_is_reported() {
     let root = tempfile::tempdir().expect("monorepo");
@@ -571,8 +530,6 @@ fn a_sibling_stylesheet_that_outranks_the_manifest_is_reported() {
     );
 }
 
-/// The control: a stylesheet inside the source package keeps the current
-/// behaviour and adds no notice.
 #[test]
 fn a_stylesheet_inside_the_source_package_adds_no_conflict_notice() {
     let root = tempfile::tempdir().expect("monorepo");

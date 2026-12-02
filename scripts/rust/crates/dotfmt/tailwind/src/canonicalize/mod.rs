@@ -1,75 +1,12 @@
-//! Conservative native Tailwind class canonicalization.
-//!
-//! This is intentionally a small, opt-in subset of Tailwind v4's
-//! canonicalization, not full Tailwind/IntelliSense parity. It only rewrites
-//! cases that can be proven locally without a design-system/theme lookup:
-//! legacy `!` importants, shortenable arbitrary hex colors, simple `rem`/`px`
-//! arbitrary spacing values, optional axis/shorthand collapsing, and optional
-//! logical-to-physical axis collapsing. Unknown, custom, ambiguous, or complex
-//! classes are left byte-for-byte unchanged.
-//!
-//! # Soundness boundaries
-//!
-//! Nothing in this module consults a theme, a design system, or the project
-//! CSS: every rule is decided from the token text plus [`Options`]. That
-//! locality is what makes the module cheap and dependency-free, and it is also
-//! where the limits are. Three consequences are load bearing and every caller
-//! must honour them.
-//!
-//! * [`Options::collapse`] matches utility roots against the static
-//!   `FAMILY_ROOTS` table. It is only sound for a project that has **not**
-//!   redefined one of those roots with `@utility` (`@utility m-*`,
-//!   `@utility inset-*`, `@utility gap-*`, ...). Such a project can make `m-2`
-//!   mean something other than "2 spacing steps on all four sides", so a
-//!   caller that cannot rule the redefinition out must either leave `collapse`
-//!   off or verify every emitted token with `NativeEngine::is_known` (and
-//!   ideally refuse the collapse when the root overlaps a project utility).
-//! * [`Options::spacing_rewrite`] is on by default and rewrites an arbitrary
-//!   length to a spacing step. It is only sound when the project's `--spacing`
-//!   scale and root font size are the ones in [`Options`]; see the flag's own
-//!   documentation.
-//! * [`Options::logical_to_physical`] never rewrites a logical utility to a
-//!   physical left/right one. `ms-2 me-2` -> `mx-2` is safe because
-//!   `margin-inline` is `margin-inline-start`/`-end` in either writing
-//!   direction; `ms-2` -> `ml-2` would not be, and no rule here does it.
 
 use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Debug)]
 pub struct Options {
-    /// Root font size in pixels, used to convert `px` arbitrary values to
-    /// `rem`. A project whose `html` font size is not this value makes every
-    /// `px` -> step rewrite unsound; such a caller must turn
-    /// [`Options::spacing_rewrite`] off. Must be finite and positive.
     pub root_font_px: f64,
-    /// One step of the spacing scale, in `rem` (`--spacing`; `0.25` is the
-    /// Tailwind default). Must be finite and positive: a nonsensical scale
-    /// disables the arbitrary-length rewrite instead of dividing by zero.
     pub spacing_rem: f64,
-    /// Collapse physical axis/side longhands into shorthands:
-    /// `mt-2 mr-2 mb-2 ml-2` -> `m-2`, `mt-2 mb-2` -> `my-2`.
-    ///
-    /// Only sound when the project has not redefined those roots with
-    /// `@utility`; see the module documentation. Within that limit the pass is
-    /// deliberately narrow: a group collapses only when every member shares the
-    /// exact variant string, the same importance, the same sign and the same
-    /// bare spacing value, and only when no member carries an arbitrary value
-    /// (`mt-[10px]`), a modifier (`mt-2/50`), a type hint (`mt-(length:--x)`) or
-    /// a negative zero (`-mt-0`). Anything else is left byte-for-byte
-    /// unchanged.
     pub collapse: bool,
-    /// Convert a complete logical inline pair to the physical inline axis:
-    /// `ms-2 me-2` -> `mx-2`, `ps-2 pe-2` -> `px-2`, `start-2 end-2` ->
-    /// `inset-x-2`. Limited to margin, padding and inset, requires both members
-    /// to have the same variant string, value, sign and importance, and never
-    /// rewrites a lone logical utility to a physical left/right one.
     pub logical_to_physical: bool,
-    /// Rewrite an arbitrary length to a spacing step: `mt-[16px]` -> `mt-4`.
-    ///
-    /// `false` disables the arbitrary-length -> spacing-step rewrite
-    /// (`mt-[16px]` -> `mt-4`) because the project theme overrides `--spacing`
-    /// in a way that cannot be proven to be a plain rem/px scalar. The rewrite
-    /// is only sound when the scale is known.
     pub spacing_rewrite: bool,
 }
 
@@ -85,11 +22,6 @@ impl Default for Options {
     }
 }
 
-/// Canonicalize a whitespace-separated Tailwind class list.
-///
-/// Tokens are processed independently and joined with single spaces. Ordering
-/// and variants are preserved except where `Options::collapse` or
-/// `Options::logical_to_physical` explicitly combine equivalent utilities.
 pub fn canonicalize_list(list: &str, options: &Options) -> String {
     let tokens = crate::sorter::split_classes(list);
     if tokens.is_empty() {
@@ -103,12 +35,6 @@ pub fn canonicalize_list(list: &str, options: &Options) -> String {
     finish(output, options)
 }
 
-/// Canonicalize a class list from a prefix project.
-///
-/// Only tokens carrying the project prefix are rewritten; the prefix is
-/// stripped for the conservative rules and re-added afterwards. Unprefixed or
-/// incorrectly prefixed tokens stay byte-for-byte unchanged, matching the
-/// engine's rule that they are unknown in a prefix project.
 pub fn canonicalize_list_prefixed(list: &str, options: &Options, prefix: &str) -> String {
     let tokens = crate::sorter::split_classes(list);
     if tokens.is_empty() {
@@ -125,8 +51,6 @@ pub fn canonicalize_list_prefixed(list: &str, options: &Options, prefix: &str) -
         })
         .collect();
 
-    // Optional whole-list transforms only make sense when every token is
-    // prefixed; mixed lists keep the conservative per-token result.
     if tokens.iter().all(|token| {
         token
             .strip_prefix(&prefix)
@@ -168,8 +92,6 @@ fn canonicalize_token(token: &str, options: &Options) -> String {
 
     let leading_important = core.starts_with('!');
     if leading_important {
-        // Both legacy and v4 importants, a bare `!`, or `!important` are not
-        // something we can safely normalize.
         if trailing_important || core == "!" || core == "!important" || core[1..].starts_with('!') {
             return token.to_owned();
         }
@@ -397,16 +319,6 @@ fn pairs_match(digits: &[char]) -> bool {
         .all(|index| digits[index] == digits[index + 1])
 }
 
-/// Rewrite `root-[length]` to the equivalent spacing step (`mt-[16px]` ->
-/// `mt-4`) or to the scale-independent `px` keyword (`p-[1px]` -> `p-px`).
-///
-/// Every step here is exact. The arbitrary length, [`Options::spacing_rem`]
-/// and [`Options::root_font_px`] are read as decimal fractions and combined
-/// with checked integer arithmetic (`Ratio`), so a rewrite is emitted only
-/// when the replacement is provably the same length: a value that is off the
-/// scale, out of range, not a plain decimal, or read through an option that is
-/// not a finite positive number all return `None` and leave the token
-/// byte-identical.
 fn canonicalize_spacing_utility(core: &str, options: &Options) -> Option<String> {
     if !options.spacing_rewrite {
         return None;
@@ -436,8 +348,6 @@ fn canonicalize_spacing_utility(core: &str, options: &Options) -> Option<String>
     };
 
     let (length, unit) = parse_dimension(value)?;
-    // `None` for a non-finite or non-positive scale, which disables the rewrite
-    // instead of dividing by (or towards) zero.
     let spacing = Ratio::from_f64(options.spacing_rem)?;
     let root_font = Ratio::from_f64(options.root_font_px)?;
 
@@ -447,8 +357,6 @@ fn canonicalize_spacing_utility(core: &str, options: &Options) -> Option<String>
         _ => return None,
     };
 
-    // `px` is the one scale-independent name: one pixel is one pixel whatever
-    // the spacing scale or root font size is.
     let canonical_value = if rem.equals(Ratio::ONE.checked_div(root_font)?) {
         "px".to_owned()
     } else {
@@ -456,9 +364,6 @@ fn canonicalize_spacing_utility(core: &str, options: &Options) -> Option<String>
     };
 
     let negative = negative ^ value_negative;
-    // `-mt-0` computes the same zero we just wrote, but it is not a utility the
-    // design system is guaranteed to generate, so a negative zero is left as
-    // the arbitrary value it was.
     if negative && canonical_value == "0" {
         return None;
     }
@@ -467,21 +372,10 @@ fn canonicalize_spacing_utility(core: &str, options: &Options) -> Option<String>
     Some(format!("{sign}{root}-{canonical_value}"))
 }
 
-/// Longest decimal literal, in significant digits, that either side of the
-/// arithmetic may carry. Realistic inputs stay far inside `i128` (`10^36 <
-/// i128::MAX`); anything that still overflows is refused by the checked
-/// operations instead of producing a wrong rewrite.
 const MAX_DECIMAL_DIGITS: usize = 18;
 
-/// Largest spacing step a rewrite may produce (`100_000` steps).
 const MAX_SPACING_STEPS: i128 = 400_000;
 
-/// An exact, non-negative rational number in lowest terms.
-///
-/// Used by the arbitrary-length rewrite so that "is this value on the spacing
-/// scale?" is decided by integer equality rather than by comparing floats:
-/// `0.9rem` is exactly `3 * 0.3rem` here, and `0.2500000001rem` is exactly
-/// *not* `0.25rem`, no matter what binary floating point says.
 #[derive(Clone, Copy, Debug)]
 struct Ratio {
     numerator: i128,
@@ -494,7 +388,6 @@ impl Ratio {
         denominator: 1,
     };
 
-    /// `numerator / denominator` in lowest terms.
     fn new(numerator: i128, denominator: i128) -> Option<Self> {
         if numerator < 0 || denominator <= 0 {
             return None;
@@ -506,13 +399,10 @@ impl Ratio {
         })
     }
 
-    /// The exact value of `mantissa / 10^scale`.
     fn from_decimal(mantissa: i128, scale: u32) -> Option<Self> {
         Self::new(mantissa, 10i128.checked_pow(scale)?)
     }
 
-    /// The exact value of an `f64` option, read as its shortest decimal
-    /// representation (`0.25` -> `1/4`, `16.0` -> `16`).
     fn from_f64(value: f64) -> Option<Self> {
         if !value.is_finite() || value <= 0.0 {
             return None;
@@ -528,8 +418,6 @@ impl Ratio {
         )
     }
 
-    /// Exact equality by cross-multiplication. An overflow means equality
-    /// cannot be proven, which must read as "not equal".
     fn equals(self, other: Self) -> bool {
         match (
             self.numerator.checked_mul(other.denominator),
@@ -540,8 +428,6 @@ impl Ratio {
         }
     }
 
-    /// `self * 4` as an integer number of quarter steps, or `None` when `self`
-    /// is not an exact multiple of `1/4` or the step count is out of range.
     fn quarter_steps(self) -> Option<i64> {
         let scaled = self.numerator.checked_mul(4)?;
         if scaled % self.denominator != 0 {
@@ -563,8 +449,6 @@ fn greatest_common_divisor(mut left: i128, mut right: i128) -> i128 {
     left.max(1)
 }
 
-/// Parse a plain non-negative decimal (`0`, `16`, `0.25`, `.5`) as an exact
-/// `mantissa / 10^scale` pair.
 fn parse_decimal(input: &str) -> Option<(i128, u32)> {
     let (whole, fraction) = match input.split_once('.') {
         Some((whole, fraction)) => (whole, fraction),
@@ -593,7 +477,6 @@ fn parse_decimal(input: &str) -> Option<(i128, u32)> {
     Some((mantissa, u32::try_from(fraction.len()).ok()?))
 }
 
-/// Split `16px` / `0.5rem` into an exact length and its unit.
 fn parse_dimension(input: &str) -> Option<(Ratio, &str)> {
     let split = input.find(|character: char| !(character.is_ascii_digit() || character == '.'))?;
     let (number, unit) = input.split_at(split);
@@ -605,9 +488,6 @@ fn parse_dimension(input: &str) -> Option<(Ratio, &str)> {
     Some((Ratio::from_decimal(mantissa, scale)?, unit))
 }
 
-/// `value * 4` is a whole number. Only used to validate an already-canonical
-/// bare spacing value (`mt-1.25`); the arbitrary-length rewrite uses
-/// `Ratio::quarter_steps` instead so it never depends on float rounding.
 fn is_quarter_step(value: f64) -> bool {
     let scaled = value * 4.0;
     scaled.is_finite() && (scaled - scaled.round()).abs() < 1e-9
@@ -799,8 +679,6 @@ const AXIS_X: u8 = 1;
 const AXIS_Y: u8 = 2;
 const AXES_ALL: u8 = AXIS_X | AXIS_Y;
 
-// `None` marks logical roots. They are never collapsed directly; they only
-// block a physical collapse unless the logical pair was converted first.
 const FAMILY_ROOTS: &[(&str, Family, Option<Part>)] = &[
     ("m", Family::Margin, Some(Part::All)),
     ("mx", Family::Margin, Some(Part::X)),
@@ -900,9 +778,6 @@ fn parse_collapse_member(token: &str) -> Option<CollapseMember> {
     };
     let (root, family, part, value) = split_family_root(rest)?;
     let value = collapse_value(family, value);
-    // `-mt-0` computes the same zero as `mt-0` but is not a utility the design
-    // system is guaranteed to emit, so a negative zero never takes part in a
-    // rewrite.
     if negative && value.as_deref() == Some("0") {
         return None;
     }
@@ -1012,8 +887,6 @@ fn convert_logical_pairs(tokens: Vec<String>) -> Vec<String> {
             continue;
         }
 
-        // Only convert when every member of this family uses the same value;
-        // this keeps the rewrite independent of CSS declaration order.
         let negative = members[0].negative;
         let value = members[0].value.as_ref().expect("checked above");
         if members
@@ -1028,10 +901,6 @@ fn convert_logical_pairs(tokens: Vec<String>) -> Vec<String> {
         let mut unsupported = false;
         for (&index, member) in indices.iter().zip(&members) {
             if let Some(part) = member.part {
-                // A physical member that already sets the inline axis would make
-                // the converted token a duplicate (`ms-2 me-2 mx-2`), so refuse.
-                // Physical members on the other axis are disjoint and are left
-                // for `collapse_families` to merge afterwards.
                 if part_mask(family, part) & (LEFT | RIGHT) != 0 {
                     unsupported = true;
                     break;
@@ -1092,18 +961,6 @@ fn logical_side(root: &str) -> Option<LogicalSide> {
 fn collapse_families(tokens: Vec<String>) -> Vec<String> {
     let mut current = tokens;
 
-    // A pass can expose a second shorthand (`ms-2 me-2 mt-2 mb-2` ->
-    // `mx-2 mt-2 mb-2` -> `mx-2 my-2` -> `m-2`), so iterate to a fixed point.
-    //
-    // The bound is not a guess. `canonical_family_utilities` emits at most two
-    // utilities for one group, so a productive pass over a group of three or
-    // more members removes at least one token. A productive pass over a
-    // two-member group can only differ from its input when it collapses the
-    // pair into the single utility spanning both parts (a two-utility result on
-    // two members is exactly the input, and is skipped), so it removes one
-    // token too. Every productive pass therefore strictly shortens the list,
-    // which bounds the loop by the initial length; the last pass is the one
-    // that observes no change and breaks.
     let passes = current.len().saturating_add(1);
     for _ in 0..passes {
         let parsed: Vec<Option<CollapseMember>> = current
@@ -1400,18 +1257,13 @@ mod tests {
 
     #[test]
     fn spacing_rewrite_is_exact_in_every_direction() {
-        // rem -> steps
         assert_eq!(canonical("mt-[0.5rem]"), "mt-2");
-        // px -> the scale-independent `px` keyword
         assert_eq!(canonical("p-[1px]"), "p-px");
         assert_eq!(canonical("p-[0.0625rem]"), "p-px");
-        // off-scale values are never rounded onto the scale
         assert_eq!(canonical("mt-[3.2px]"), "mt-[3.2px]");
         assert_eq!(canonical("mt-[1.5px]"), "mt-[1.5px]");
         assert_eq!(canonical("mt-[0.3rem]"), "mt-[0.3rem]");
-        // a float epsilon must not be rounded away: this is a value change
         assert_eq!(canonical("mt-[0.2500000001rem]"), "mt-[0.2500000001rem]");
-        // px -> steps against an explicit root font size
         let options = Options {
             root_font_px: 16.0,
             ..Options::default()
@@ -1419,7 +1271,6 @@ mod tests {
         assert_eq!(canonicalize_list("mt-[16px]", &options), "mt-4");
         assert_eq!(canonical("mt-[16px]"), "mt-4");
         assert_eq!(canonical("p-[8px]"), "p-2");
-        // px -> steps at a non-default root font size and spacing scale
         let options = Options {
             root_font_px: 10.0,
             spacing_rem: 0.5,
@@ -1429,8 +1280,6 @@ mod tests {
             canonicalize_list("mt-[5px] mt-[2rem]", &options),
             "mt-1 mt-4"
         );
-        // a scale that is not a binary fraction stays exact: 0.9rem is exactly
-        // three 0.3rem steps, 0.1rem is not one
         let options = Options {
             spacing_rem: 0.3,
             ..Options::default()
@@ -1439,7 +1288,6 @@ mod tests {
             canonicalize_list("mt-[0.9rem] mt-[0.1rem]", &options),
             "mt-3 mt-[0.1rem]"
         );
-        // a negative zero is not a utility we can prove exists
         assert_eq!(canonical("mt-[0px]"), "mt-0");
         assert_eq!(canonical("-mt-[0px]"), "-mt-[0px]");
         assert_eq!(canonical("mt-[-0px]"), "mt-[-0px]");
@@ -1451,17 +1299,14 @@ mod tests {
             spacing_rewrite: false,
             ..Options::default()
         };
-        // only the arbitrary-length rewrite is turned off ...
         assert_eq!(
             canonicalize_list("mt-[16px] p-[0.25rem] m-[0px] p-[1px]", &options),
             "mt-[16px] p-[0.25rem] m-[0px] p-[1px]"
         );
-        // ... the rest of the per-token path still runs
         assert_eq!(
             canonicalize_list("!mt-[16px] bg-[#ffffff] mt-[0.3rem]", &options),
             "mt-[16px]! bg-[#fff] mt-[0.3rem]"
         );
-        // and it does not leak into the collapse passes
         let options = Options {
             spacing_rewrite: false,
             collapse: true,
@@ -1631,17 +1476,12 @@ mod tests {
             "mt-2 mr-2 mb-4 ml-2"
         );
         assert_eq!(canonicalize_list("mt-2 mb-2", &options), "my-2");
-        // padding-inline and margin-inline are different properties: only the
-        // members of one family can merge, and `px-2` is alone here
         assert_eq!(canonicalize_list("px-2 mx-2", &options), "px-2 mx-2");
         assert_eq!(
             canonicalize_list("hover:pt-2 hover:pr-2 hover:pb-2 hover:pl-2", &options),
             "hover:p-2"
         );
 
-        // `!` is part of the group key, so an important member never merges
-        // with a plain one; the plain members collapse among themselves and
-        // every token keeps its own flag byte-for-byte
         assert_eq!(
             canonicalize_list("pt-2 pr-2 pb-2 pl-2!", &options),
             "py-2 pr-2 pl-2!"
@@ -1651,13 +1491,10 @@ mod tests {
             "mt-2! mx-2 mb-2"
         );
 
-        // 10px is exactly 2.5 default spacing steps, so the per-token rewrite
-        // runs first and the collapse then merges the already-canonical values
         assert_eq!(
             canonicalize_list("mt-[10px] mr-[10px] mb-[10px] ml-[10px]", &options),
             "m-2.5"
         );
-        // off-scale arbitrary values block the collapse entirely
         assert_eq!(
             canonicalize_list("mt-[10.5px] mr-[10.5px] mb-[10.5px] ml-[10.5px]", &options),
             "mt-[10.5px] mr-[10.5px] mb-[10.5px] ml-[10.5px]"
@@ -1668,19 +1505,12 @@ mod tests {
     fn collapse_refuses_values_it_cannot_prove() {
         let options = collapse_options();
         for input in [
-            // modifier
             "mt-2/50 mr-2/50 mb-2/50 ml-2/50",
-            // type hint
             "mt-(length:--x) mr-(length:--x) mb-(length:--x) ml-(length:--x)",
-            // arbitrary value
             "mt-[0.3rem] mr-[0.3rem] mb-[0.3rem] ml-[0.3rem]",
-            // named value outside the scale
             "mt-card mr-card mb-card ml-card",
-            // mixed signs
             "mt-2 -mr-2 mb-2 -ml-2",
-            // negative zero
             "-mt-0 -mr-0 -mb-0 -ml-0",
-            // a different value anywhere in the group
             "mt-2 mr-2 mb-2 ml-2 mx-3",
         ] {
             assert_eq!(canonicalize_list(input, &options), input, "{input}");
@@ -1692,8 +1522,6 @@ mod tests {
     #[test]
     fn collapse_groups_are_scoped_by_variant() {
         let options = collapse_options();
-        // a variant-scoped member is its own group: it never merges with the
-        // unprefixed ones and never blocks their collapse
         assert_eq!(
             canonicalize_list("mt-2 mr-2 mb-2 dark:ml-2", &options),
             "my-2 mr-2 dark:ml-2"
@@ -1707,7 +1535,6 @@ mod tests {
     #[test]
     fn collapse_keeps_token_positions_and_order() {
         let options = collapse_options();
-        // the merged shorthand takes the position of the group's first member
         assert_eq!(
             canonicalize_list("p-4 mt-2 mr-2 mb-2 ml-2 flex", &options),
             "p-4 m-2 flex"
@@ -1716,10 +1543,8 @@ mod tests {
             canonicalize_list("flex mt-2 mr-2 mb-2 ml-2 gap-2", &options),
             "flex m-2 gap-2"
         );
-        // orthogonal longhands are already canonical in either order
         assert_eq!(canonicalize_list("mt-2 mr-2", &options), "mt-2 mr-2");
         assert_eq!(canonicalize_list("mr-2 mt-2", &options), "mr-2 mt-2");
-        // two productive passes are needed here: mx+mt+mb -> mx+my -> m-2
         assert_eq!(canonicalize_list("mx-2 mt-2 mb-2", &options), "m-2");
         assert_eq!(canonicalize_list("mx-2 my-2", &options), "m-2");
     }
@@ -1736,50 +1561,36 @@ mod tests {
             "hover:mx-2"
         );
         assert_eq!(canonicalize_list("-ms-2 -me-2", &logical), "-mx-2");
-        // the converted token takes the position of the first member
         assert_eq!(
             canonicalize_list("flex ms-2 me-2 gap-2", &logical),
             "flex mx-2 gap-2"
         );
 
         for input in [
-            // a lone logical utility is never rewritten to a physical one
             "ms-2",
             "ps-2",
             "start-2",
             "mbs-2",
             "inset-s-2",
             "scroll-ms-2",
-            // differing values
             "ms-2 me-4",
-            // a third logical member that would be dropped
             "ms-2 me-2 me-auto",
-            // differing importance
             "ms-2 me-2!",
-            // a physical inline member already covers the axis: converting
-            // would only duplicate it
             "ms-2 me-2 mx-2",
             "ps-2 pe-2 px-2",
-            // mixed families do not pair up
             "ms-2 pe-2",
         ] {
             assert_eq!(canonicalize_list(input, &logical), input, "{input}");
         }
 
-        // collapse alone never touches logical utilities
         assert_eq!(
             canonicalize_list("ms-2 me-2", &collapse_options()),
             "ms-2 me-2"
         );
-        // both passes compose: the pair converts, then the axis merges
         let both = collapse_and_logical_options();
         assert_eq!(canonicalize_list("ms-2 me-2 ps-2 pe-2", &both), "mx-2 px-2");
         assert_eq!(canonicalize_list("ms-2 me-2 mt-2 mb-2", &both), "m-2");
-        // a block-axis physical member with the same value is disjoint from the
-        // inline pair, so the pair still converts
         assert_eq!(canonicalize_list("ms-2 me-2 mt-2", &logical), "mx-2 mt-2");
-        // ... but every member of the group must agree on the value, so an
-        // unrelated value in the same family keeps the pair unchanged
         assert_eq!(
             canonicalize_list("ms-2 me-2 mt-3", &logical),
             "ms-2 me-2 mt-3"
