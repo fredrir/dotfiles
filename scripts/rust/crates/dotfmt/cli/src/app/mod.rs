@@ -59,12 +59,14 @@ pub struct Request {
 pub struct Options {
     pub workers: Option<usize>,
     pub verbose: bool,
+    pub no_ignore: bool,
 }
 
 pub struct Session {
     resolver: Resolver,
     engines: engine::Engines,
     context: engine::DirectoryContext,
+    ignores: ignore::Ignores,
     options: Options,
     pool: OnceLock<Result<rayon::ThreadPool, Diagnostic>>,
 }
@@ -83,6 +85,7 @@ impl Session {
             resolver,
             engines,
             context: engine::DirectoryContext::default(),
+            ignores: ignore::Ignores::new(!options.no_ignore),
             options,
             pool: OnceLock::new(),
         }

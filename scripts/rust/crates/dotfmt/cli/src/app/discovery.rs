@@ -1,11 +1,16 @@
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use dotfmt_core::config::Resolver;
 use dotfmt_core::diagnostic::{Diagnostic, DiagnosticKind};
+use ignore::{DirEntry, WalkBuilder, WalkState};
+use workstation::walk::SKIP;
 pub use workstation::walk::Symlinks;
 
-use super::ignore::ScanPolicy;
+pub use super::ignore::Ignores;
 
 #[derive(Debug)]
 pub struct Gathered {
@@ -16,6 +21,7 @@ pub struct Gathered {
 pub fn gather(
     target: &Path,
     symlinks: Symlinks,
+    ignores: &Ignores,
     accepts: impl Fn(&Path) -> bool + Sync,
 ) -> Result<Gathered, Diagnostic> {
     let found = fs::metadata(target).map_err(|error| {
@@ -33,31 +39,77 @@ pub fn gather(
             unreadable: 0,
         });
     }
+    if ignores.ignored(target, true) {
+        return Ok(Gathered {
+            files: Vec::new(),
+            unreadable: 0,
+        });
+    }
 
-    let walked = workstation::walk::walk(
-        target,
-        &ScanPolicy::at(target).walk().symlinks(symlinks),
-        |_directory, entries| {
-            entries
-                .iter()
-                .filter(|entry| entry.is_file() || entry.is_symlink())
-                .filter(|entry| accepts(&entry.path))
-                .map(|entry| entry.path.clone())
-                .collect()
-        },
-    );
-    let mut files = walked.items;
+    let files = Mutex::new(Vec::new());
+    let unreadable = AtomicUsize::new(0);
+    let root = target.to_path_buf();
+    let base = fs::canonicalize(target).unwrap_or_else(|_| root.clone());
+    let filter = ignores.clone();
+    WalkBuilder::new(target)
+        .standard_filters(false)
+        .threads(rayon::current_num_threads())
+        .filter_entry(move |entry| admitted(entry, &filter, &root, &base))
+        .build_parallel()
+        .run(|| {
+            Box::new(|walked| {
+                match walked {
+                    Ok(entry) if entry.depth() > 0 && wanted(&entry, symlinks) => {
+                        if accepts(entry.path()) {
+                            files
+                                .lock()
+                                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                                .push(entry.into_path());
+                        }
+                    }
+                    Ok(_) => {}
+                    Err(_) => {
+                        unreadable.fetch_add(1, Ordering::Relaxed);
+                    }
+                }
+                WalkState::Continue
+            })
+        });
+    let mut files = files
+        .into_inner()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     files.sort();
     Ok(Gathered {
         files,
-        unreadable: walked.unreadable,
+        unreadable: unreadable.into_inner(),
     })
+}
+
+fn admitted(entry: &DirEntry, ignores: &Ignores, root: &Path, base: &Path) -> bool {
+    let is_dir = entry.file_type().is_some_and(|kind| kind.is_dir());
+    if is_dir
+        && SKIP
+            .iter()
+            .any(|skip| entry.file_name() == OsStr::new(skip))
+    {
+        return false;
+    }
+    if !ignores.enabled() {
+        return true;
+    }
+    let relative = entry.path().strip_prefix(root).unwrap_or(entry.path());
+    !ignores.matched(&base.join(relative), is_dir)
+}
+
+fn wanted(entry: &DirEntry, symlinks: Symlinks) -> bool {
+    entry
+        .file_type()
+        .is_some_and(|kind| kind.is_file() || (kind.is_symlink() && symlinks == Symlinks::Report))
 }
 
 pub(super) struct Candidate {
     pub path: PathBuf,
     pub absolute: PathBuf,
-    pub root: PathBuf,
     pub explicit: bool,
 }
 
@@ -69,7 +121,7 @@ pub(super) struct Discovered {
     pub unreadable: usize,
 }
 
-pub(super) fn discover(targets: &[PathBuf], resolver: &Resolver) -> Discovered {
+pub(super) fn discover(targets: &[PathBuf], resolver: &Resolver, ignores: &Ignores) -> Discovered {
     let mut result = Discovered::default();
     let mut normalized = Vec::new();
     for target in targets {
@@ -92,7 +144,7 @@ pub(super) fn discover(targets: &[PathBuf], resolver: &Resolver) -> Discovered {
         if is_dir {
             result.directories.push(target.clone());
         }
-        match gather(&absolute, Symlinks::Report, |_| true) {
+        match gather(&absolute, Symlinks::Report, ignores, |_| true) {
             Ok(found) => {
                 if is_dir && found.unreadable == 0 {
                     roots.push(absolute.clone());
@@ -107,7 +159,6 @@ pub(super) fn discover(targets: &[PathBuf], resolver: &Resolver) -> Discovered {
                     result.candidates.push(Candidate {
                         path: shown,
                         absolute: path,
-                        root: absolute.clone(),
                         explicit: !is_dir,
                     });
                 }
@@ -136,7 +187,7 @@ fn directory_covered(root: &Path, target: &Path) -> bool {
         .all(|path| {
             !path
                 .file_name()
-                .is_some_and(|name| workstation::walk::SKIP.iter().any(|skip| name == *skip))
+                .is_some_and(|name| SKIP.iter().any(|skip| name == *skip))
                 && fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_dir())
         })
 }

@@ -89,6 +89,9 @@ pub struct Cli {
     #[arg(short, long)]
     pub force: bool,
 
+    #[arg(long, conflicts_with_all = ["add", "sync", "migrate"])]
+    pub no_ignore: bool,
+
     #[arg(short, long, conflicts_with = "quiet")]
     pub verbose: bool,
 

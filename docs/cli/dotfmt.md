@@ -89,6 +89,7 @@ A repair never invents a value, so `{"a":}` stays an error.
 | `--stdin <FILENAME>`      | Read standard input as the named file, using its configuration and dialect.                                                                                                                |
 | `--owns`                  | Read NUL-separated filenames and emit those selected by the effective configuration.                                                                                                       |
 | `-f`, `--force`           | Ignore included_languages and excluded_languages.                                                                                                                                          |
+| `--no-ignore`             | Include files matched by .gitignore, git excludes or .prettierignore.                                                                                                                      |
 | `-v`, `--verbose`         | Show detailed formatting results and each repair.                                                                                                                                          |
 | `-q`, `--quiet`           | Report only failures.                                                                                                                                                                      |
 | `-h`, `--help`            | Shows help for the selected command and exits.                                                                                                                                             |
@@ -179,7 +180,7 @@ excluded_files {
 
 The shipped config enables fifteen languages: the twelve config/data languages plus TypeScript, CSS and HTML/embedded markup. JavaScript is a separate, opt-in language because adding it by default would start formatting every `.js`/`.jsx` file on upgrade. The same defaults apply when no language block is declared at all, so `dotfmt` works without writing a config first. `dotfile sync` installs the shipped config; `--add` and `--sync` use that single configuration file.
 
-Discovery honors the nearest `.prettierignore` for Prettier compatibility. Explicitly named files still require `--lang` when their filename is unfamiliar; use `included_files` for custom mappings.
+Inside a git repository, discovery, named paths, `--explain` and `--owns` skip files matched by `.gitignore`, `.git/info/exclude`, the global git excludes file or `.prettierignore`, read from the repository root down; nested files and negations follow git precedence. Outside a repository only `.prettierignore` applies. `--no-ignore` turns both off. Explicitly named files still require `--lang` when their filename is unfamiliar; use `included_files` for custom mappings.
 
 ## TypeScript, CSS, HTML, Tailwind and fixes
 

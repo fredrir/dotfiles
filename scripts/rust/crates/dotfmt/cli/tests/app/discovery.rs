@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use super::{Symlinks, gather};
+use super::{Ignores, Symlinks, gather};
 
 fn matches(path: &Path) -> bool {
     path.extension().is_some_and(|extension| extension == "fmt")
@@ -25,7 +25,7 @@ fn directory_selection_is_sorted_and_uses_the_shared_skip_policy() {
         fs::write(path, "contents").unwrap();
     }
 
-    let found = gather(root.path(), Symlinks::Drop, matches).unwrap();
+    let found = gather(root.path(), Symlinks::Drop, &Ignores::new(true), matches).unwrap();
 
     assert_eq!(
         found.files,
@@ -40,7 +40,7 @@ fn explicit_files_bypass_filename_selection() {
     let target = root.path().join(".configuration");
     fs::write(&target, "contents").unwrap();
 
-    let found = gather(&target, Symlinks::Drop, matches).unwrap();
+    let found = gather(&target, Symlinks::Drop, &Ignores::new(true), matches).unwrap();
     assert_eq!(found.files, std::slice::from_ref(&target));
 }
 
@@ -49,7 +49,7 @@ fn missing_targets_are_errors_instead_of_empty_selections() {
     let root = tempfile::tempdir().unwrap();
     let target = root.path().join("absent.fmt");
 
-    let error = gather(&target, Symlinks::Drop, matches).unwrap_err();
+    let error = gather(&target, Symlinks::Drop, &Ignores::new(true), matches).unwrap_err();
 
     assert!(
         error.to_string().contains(&target.display().to_string()),
@@ -73,10 +73,10 @@ fn discovered_symlinks_follow_the_requested_policy_without_recursing() {
         std::os::unix::fs::symlink(source, root.path().join(name)).unwrap();
     }
 
-    let dropped = gather(root.path(), Symlinks::Drop, matches).unwrap();
+    let dropped = gather(root.path(), Symlinks::Drop, &Ignores::new(true), matches).unwrap();
     assert_eq!(dropped.files, [real]);
 
-    let reported = gather(root.path(), Symlinks::Report, matches).unwrap();
+    let reported = gather(root.path(), Symlinks::Report, &Ignores::new(true), matches).unwrap();
     assert_eq!(
         reported.files,
         ["broken.fmt", "directory.fmt", "link.fmt", "real.fmt"].map(|name| root.path().join(name))
@@ -92,7 +92,7 @@ fn explicit_symlinks_keep_the_supplied_path_even_when_discovery_drops_links() {
     fs::write(&real, "contents").unwrap();
     std::os::unix::fs::symlink(&real, &link).unwrap();
 
-    let found = gather(&link, Symlinks::Drop, matches).unwrap();
+    let found = gather(&link, Symlinks::Drop, &Ignores::new(true), matches).unwrap();
 
     assert_eq!(found.files, [link]);
 }
@@ -104,7 +104,7 @@ fn explicit_nonregular_targets_are_rejected() {
     let target = root.path().join("socket");
     let _socket = std::os::unix::net::UnixListener::bind(&target).unwrap();
 
-    let error = gather(&target, Symlinks::Drop, matches).unwrap_err();
+    let error = gather(&target, Symlinks::Drop, &Ignores::new(true), matches).unwrap_err();
     assert!(
         error
             .to_string()

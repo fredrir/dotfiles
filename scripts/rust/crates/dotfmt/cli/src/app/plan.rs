@@ -9,7 +9,7 @@ use dotfmt_core::language::Language;
 use dotfmt_markdown::dialect::Dialect;
 
 use super::engine::Engine;
-use super::ignore::ScanPolicy;
+use super::ignore::skipped;
 use super::{
     Buffer, Explanation, Operation, Request, Session, attach_path, configuration, discovery,
     forced, ordered, requested,
@@ -104,7 +104,7 @@ impl Session {
                         "dialect overrides do not apply to ownership queries",
                     )]);
                 }
-                let scan = ScanPolicy::current();
+                let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
                 for path in paths {
                     let absolute = match self.resolver.absolute_path(path) {
                         Ok(absolute) => absolute,
@@ -120,7 +120,7 @@ impl Session {
                             continue;
                         }
                     };
-                    if !scan.allows(&absolute) {
+                    if skipped(&cwd, &absolute) || self.ignores.ignored(&absolute, false) {
                         continue;
                     }
                     configs.insert(Arc::as_ptr(&config) as usize, Arc::clone(&config));
@@ -156,9 +156,9 @@ impl Session {
                     let found = if parallel {
                         self.pool()
                             .map_err(|error| vec![error])?
-                            .install(|| discovery::discover(targets, &self.resolver))
+                            .install(|| discovery::discover(targets, &self.resolver, &self.ignores))
                     } else {
-                        discovery::discover(targets, &self.resolver)
+                        discovery::discover(targets, &self.resolver, &self.ignores)
                     };
                     unreadable = found.unreadable;
                     errors.extend(found.diagnostics);
@@ -244,7 +244,7 @@ impl Session {
                             }
                             _ => continue,
                         };
-                        if !ScanPolicy::at(&candidate.root).allows(&candidate.absolute) {
+                        if candidate.explicit && self.ignores.ignored(&candidate.absolute, false) {
                             continue;
                         }
                         let canonical = match fs::canonicalize(&candidate.absolute) {
@@ -320,7 +320,11 @@ impl Session {
         let (config, selection) = self
             .resolve_buffer(request, path)
             .map_err(|error| vec![error])?;
-        if ScanPolicy::at(path).ignored(path) {
+        let absolute = self
+            .resolver
+            .absolute_path(path)
+            .map_err(|error| vec![error])?;
+        if self.ignores.ignored(&absolute, false) {
             return Ok(Explanation {
                 selection: Selection::Excluded,
                 dialect: None,
@@ -344,10 +348,6 @@ impl Session {
                     .engines
                     .get(&config, language, request.dialect.as_deref())
                     .map_err(|error| vec![attach_path(error, path)])?;
-                let absolute = self
-                    .resolver
-                    .absolute_path(path)
-                    .map_err(|error| vec![error])?;
                 let markdown = if language == Language::Markdown {
                     self.context.markdown(&absolute)
                 } else {

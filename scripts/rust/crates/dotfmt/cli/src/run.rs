@@ -145,6 +145,7 @@ pub fn run(mut cli: Cli) -> Result<ExitCode, String> {
             .and_then(|value| value.parse().ok())
             .filter(|workers| *workers > 0),
         verbose: cli.verbose,
+        no_ignore: cli.no_ignore,
     };
     let editor_input = match &operation {
         Operation::Format {
@@ -298,7 +299,10 @@ fn explain(
     });
     let explanation = Session::new(
         Resolver::new().ignore_language_lists(cli.force),
-        Options::default(),
+        Options {
+            no_ignore: cli.no_ignore,
+            ..Options::default()
+        },
     )
     .explain(path, languages.to_vec(), dialect)
     .map_err(joined)?;
