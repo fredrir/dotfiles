@@ -54,7 +54,7 @@ fn plan(context: &Context) -> Result<Option<Plan>, String> {
     }
     launch.initialization_options = context.section("gopls");
     launch.quiet = Duration::from_millis(1000);
-    Ok(Some(Plan::Lsp(launch)))
+    Ok(Some(Plan::Lsp(Box::new(launch))))
 }
 
 fn strings(value: &serde_json::Value) -> Vec<std::ffi::OsString> {

@@ -1,6 +1,5 @@
-output = ".cache/zsh/build"
+output = "~/dotfiles/.cache/zsh/build"
 
-# Read from the build environment; their runtime values are assumed to match
 ambient = [
   "HOME",
   "USER",
@@ -13,20 +12,21 @@ ambient = [
   "ZSH_COMPDUMP",
   "ZOXIDE_CMD_OVERRIDE",
   "ENABLE_CORRECTION",
+  "ZSH_THEME",
+  "FZF_BASE",
+  "MSYSTEM_PREFIX",
 ]
 
 [[target]]
 name    = "zshrc"
-source  = "shared/zsh/01-init.zsh"
-env     = ["shared/zsh/00-global.zsh"]
-profile = "shared/zsh/00-profile.zsh"
+source  = "~/dotfiles/shared/zsh/01-init.zsh"
+env     = ["~/dotfiles/shared/zsh/00-global.zsh"]
+profile = "~/dotfiles/shared/zsh/00-profile.zsh"
 system  = true
 
-# Global startup files; compiled in, and skipped by zsh, only when all of them compile
 [system]
 ambient = ["HOME", "USER"]
 
-# Run after the first prompt in their original order; in place when no prompt follows
 [defer]
 compinit = true
 plugins = [
@@ -46,9 +46,8 @@ plugins = [
   "npm",
   "postgres",
 ]
-files = ["shared/zsh/70-completions.zsh"]
+files = ["~/dotfiles/shared/zsh/70-completions.zsh"]
 
-# Output fixed between builds; folded at build time
 [fold]
 commands = [
   "brew --prefix",
@@ -58,3 +57,7 @@ commands = [
   "fzf --zsh",
   "zoxide init --cmd z zsh",
 ]
+
+[verify]
+ignore = ["ATUIN_SESSION"]
+env    = ["WEZTERM_*"]

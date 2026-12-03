@@ -89,7 +89,7 @@ fn plan(context: &Context) -> Result<Option<Plan>, String> {
         Some("python.analysis" | "basedpyright.analysis") => pyright["analysis"].clone(),
         _ => Value::Null,
     });
-    Ok(Some(Plan::Lsp(launch)))
+    Ok(Some(Plan::Lsp(Box::new(launch))))
 }
 
 pub fn venv(context: &Context) -> Option<PathBuf> {

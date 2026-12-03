@@ -57,5 +57,5 @@ fn plan(context: &Context) -> Result<Option<Plan>, String> {
     launch.ready = Ready::Quiescent {
         flycheck: check_on_save,
     };
-    Ok(Some(Plan::Lsp(launch)))
+    Ok(Some(Plan::Lsp(Box::new(launch))))
 }

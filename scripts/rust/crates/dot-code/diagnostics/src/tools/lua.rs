@@ -38,5 +38,5 @@ fn plan(context: &Context) -> Result<Option<Plan>, String> {
     });
     launch.ready = Ready::StatusIdle;
     launch.quiet = Duration::from_millis(1000);
-    Ok(Some(Plan::Lsp(launch)))
+    Ok(Some(Plan::Lsp(Box::new(launch))))
 }

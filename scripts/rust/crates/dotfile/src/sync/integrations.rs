@@ -4,44 +4,9 @@ use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, SystemTime};
 
-use serde::Deserialize;
-use serde::de::DeserializeOwned;
-
 use crate::config::Configuration;
 use crate::context::{Context, write_atomic};
 use crate::event::{Action, Event, EventSink, Phase};
-
-const DOT_ZSH: &str = "dot-zsh";
-const DOT_ZSH_CONFIG: &str = "config/zsh/build.toml";
-const DOT_ZSH_INSTALL: &str = "cargo install --locked --git https://github.com/fredrir/dot-zsh";
-/// Covers the shells a build records and `verify` starts, 30s each at most.
-const DOT_ZSH_TIMEOUT: Duration = Duration::from_secs(180);
-
-#[derive(Deserialize)]
-struct BundleTarget {
-    path: PathBuf,
-    changed: bool,
-    warnings: Vec<String>,
-    refreshed: Vec<PathBuf>,
-}
-
-#[derive(Deserialize)]
-struct VerifyReport {
-    differences: Vec<Difference>,
-}
-
-#[derive(Deserialize)]
-struct Difference {
-    table: String,
-    name: String,
-    excerpt: Excerpt,
-}
-
-#[derive(Deserialize)]
-struct Excerpt {
-    bundle: String,
-    sources: String,
-}
 
 #[derive(Default)]
 pub struct IntegrationOutcome {
@@ -80,7 +45,8 @@ pub fn synchronize(
     if command_exists("systemctl") {
         user_units(context, dry_run, events, &mut outcome, &mut warnings)?;
     }
-    zsh_bundle(context, dry_run, events, &mut outcome, &mut warnings)?;
+
+    exec_zsh(context)?;
     bat_themes(context, dry_run, events, &mut outcome, &mut warnings)?;
     let mut git_configs = git_config.join().unwrap_or_default();
     git_settings(
@@ -173,120 +139,19 @@ fn hyprland(
     Ok(())
 }
 
-fn zsh_bundle(
-    context: &Context,
-    dry_run: bool,
-    events: &dyn EventSink,
-    outcome: &mut IntegrationOutcome,
-    warnings: &mut Vec<(String, Option<String>)>,
-) -> Result<(), String> {
-    if !file_exists(&context.root.join(DOT_ZSH_CONFIG))? {
-        return Ok(());
-    }
-    let Some(program) = context.program(DOT_ZSH) else {
-        warnings.push((
-            format!("{DOT_ZSH}: not installed"),
-            Some(DOT_ZSH_INSTALL.to_string()),
+fn exec_zsh(context: &Context) -> Result<(), String> {
+    let built = context
+        .command("dot-zsh")
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|error| format!("dot-zsh: {error}"))?;
+    if !built.status.success() {
+        return Err(format!(
+            "dot-zsh: {}",
+            String::from_utf8_lossy(&built.stderr).trim()
         ));
-        return Ok(());
-    };
-    crate::cancel::check()?;
-    let mut arguments = vec!["--json"];
-    if dry_run {
-        arguments.push("--dry-run");
-    }
-    let built: Vec<BundleTarget> = match dot_zsh(context, &program, &arguments) {
-        Ok(built) => built,
-        Err(error) => {
-            crate::cancel::check()?;
-            warnings.push((format!("{DOT_ZSH}: {error}"), Some(DOT_ZSH.to_string())));
-            return Ok(());
-        }
-    };
-    let changed = built.iter().any(|target| target.changed);
-    for target in built {
-        outcome.checked += 1;
-        if target.changed {
-            outcome.changed += 1;
-            outcome.generated += 1;
-        }
-        warnings.extend(
-            target
-                .warnings
-                .into_iter()
-                .map(|note| (format!("{DOT_ZSH}: {note}"), None)),
-        );
-        for dump in target.refreshed {
-            outcome.changed += 1;
-            events.emit(Event::Item {
-                action: Action::Prune,
-                path: dump,
-                detail: "stale completion dump".to_string(),
-                changed: true,
-            });
-        }
-        events.emit(Event::Item {
-            action: Action::Generate,
-            path: target.path,
-            detail: if target.changed {
-                "zsh bundle"
-            } else {
-                "current"
-            }
-            .to_string(),
-            changed: target.changed,
-        });
-    }
-    if changed && !dry_run {
-        crate::cancel::check()?;
-        match dot_zsh::<VerifyReport>(context, &program, &["verify", "--json"]) {
-            Ok(report) => warnings.extend(verify_warnings(&report.differences)),
-            Err(error) => {
-                crate::cancel::check()?;
-                warnings.push((
-                    format!("{DOT_ZSH} verify: {error}"),
-                    Some(format!("{DOT_ZSH} verify")),
-                ));
-            }
-        }
     }
     Ok(())
-}
-
-/// Runs dot-zsh for its JSON; `verify` exits 1 with differences, so stdout decides.
-fn dot_zsh<T: DeserializeOwned>(
-    context: &Context,
-    program: &Path,
-    arguments: &[&str],
-) -> Result<T, String> {
-    let mut command = context.command(program);
-    command
-        .args(arguments)
-        .arg("--root")
-        .arg(&context.root)
-        .stdin(Stdio::null());
-    let output = crate::process::output(
-        &mut command,
-        crate::process::CaptureLimits {
-            stdout: 16 * 1024 * 1024,
-            stderr: 64 * 1024,
-        },
-        DOT_ZSH_TIMEOUT,
-    )
-    .map_err(|error| error.to_string())?;
-    if let Ok(parsed) = serde_json::from_slice(&output.stdout) {
-        return Ok(parsed);
-    }
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    let message = stderr.trim();
-    let message = message
-        .strip_prefix(&format!("{DOT_ZSH}: "))
-        .unwrap_or(message);
-    Err(if message.is_empty() {
-        output.status.to_string()
-    } else {
-        message.to_string()
-    })
 }
 
 fn bat_themes(
@@ -374,24 +239,6 @@ fn modified(path: &Path) -> Result<Option<SystemTime>, String> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(format!("read {}: {error}", path.display())),
     }
-}
-
-fn verify_warnings(differences: &[Difference]) -> Vec<(String, Option<String>)> {
-    differences
-        .iter()
-        .map(|difference| {
-            (
-                format!(
-                    "{DOT_ZSH} verify: {} {}: bundle {}, sources {}",
-                    difference.table,
-                    difference.name,
-                    difference.excerpt.bundle,
-                    difference.excerpt.sources
-                ),
-                Some(format!("{DOT_ZSH} verify -v")),
-            )
-        })
-        .collect()
 }
 
 fn user_units(
@@ -887,7 +734,3 @@ fn mode_of(path: &Path) -> Option<u32> {
 fn mode_of(_path: &Path) -> Option<u32> {
     None
 }
-
-#[cfg(test)]
-#[path = "../../tests/unit/sync/integrations_tests.rs"]
-mod tests;

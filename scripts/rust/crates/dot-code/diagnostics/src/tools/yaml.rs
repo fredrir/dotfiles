@@ -26,5 +26,5 @@ fn plan(context: &Context) -> Result<Option<Plan>, String> {
     launch.args = vec![server.into_os_string(), "--stdio".into()];
     launch.initialization_options = json!({ "l10nPath": extension.path.join("dist/l10n") });
     launch.quiet = Duration::from_millis(750);
-    Ok(Some(Plan::Lsp(launch)))
+    Ok(Some(Plan::Lsp(Box::new(launch))))
 }

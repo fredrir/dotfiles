@@ -171,7 +171,7 @@ fn run(plan: Plan, path: &Path, text: &str, deadline: Instant) -> Outcome {
         },
         Plan::Lsp(launch) => {
             let name = launch.name;
-            match Session::start(launch, path, text, deadline) {
+            match Session::start(*launch, path, text, deadline) {
                 Ok(mut session) => {
                     let (diagnostics, timed_out) = session.diagnostics(deadline);
                     Outcome {

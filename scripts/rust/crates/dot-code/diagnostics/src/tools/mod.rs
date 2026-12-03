@@ -34,7 +34,7 @@ pub struct Context<'a> {
 }
 
 pub enum Plan {
-    Lsp(Launch),
+    Lsp(Box<Launch>),
     Command(Run),
 }
 

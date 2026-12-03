@@ -50,5 +50,5 @@ fn plan(context: &Context) -> Result<Option<Plan>, String> {
     launch.args = vec!["server".into()];
     launch.initialization_options =
         json!({ "settings": [settings.clone()], "globalSettings": settings });
-    Ok(Some(Plan::Lsp(launch)))
+    Ok(Some(Plan::Lsp(Box::new(launch))))
 }

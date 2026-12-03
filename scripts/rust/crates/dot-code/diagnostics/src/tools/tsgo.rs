@@ -59,7 +59,7 @@ fn plan(context: &Context) -> Result<Option<Plan>, String> {
         Some("editor") => editor.clone(),
         _ => merged.clone(),
     });
-    Ok(Some(Plan::Lsp(launch)))
+    Ok(Some(Plan::Lsp(Box::new(launch))))
 }
 
 fn merged(context: &Context) -> Value {

@@ -42,5 +42,5 @@ fn plan(context: &Context) -> Result<Option<Plan>, String> {
         "configurationSection": "evenBetterToml",
         "cachePath": context.environment.user.join("globalStorage").join(TOOL.extension),
     });
-    Ok(Some(Plan::Lsp(launch)))
+    Ok(Some(Plan::Lsp(Box::new(launch))))
 }

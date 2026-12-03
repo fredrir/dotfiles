@@ -70,7 +70,7 @@ fn plan(context: &Context) -> Result<Option<Plan>, String> {
         Some("oxc_language_server") => options.clone(),
         _ => Value::Null,
     });
-    Ok(Some(Plan::Lsp(launch)))
+    Ok(Some(Plan::Lsp(Box::new(launch))))
 }
 
 fn enabled(context: &Context) -> bool {

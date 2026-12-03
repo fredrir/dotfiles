@@ -11,6 +11,14 @@
   "git.autofetch": true,
   "git.confirmSync": false,
   "git.openRepositoryInParentFolders": "always",
+  "files.exclude": {
+    "**/.git": true,
+    "**/.svn": true,
+    "**/.hg": true,
+    "**/.jj": true,
+    "**/.DS_Store": true,
+    "**/Thumbs.db": true
+  },
   "js/ts.experimental.useTsgo": true,
   "editor.linkedEditing": true,
   "python.terminal.useEnvFile": true,
