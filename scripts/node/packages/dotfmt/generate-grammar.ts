@@ -15,7 +15,8 @@ const NAME_START = "(?<![\\w-])";
 
 // themes color JSON keys to contrast with values; the .json segment reuses that
 const KEY_SCOPE = "support.type.property-name.json.dotfmt";
-const LANGUAGE_SCOPE = "entity.name.type.dotfmt";
+// section color where the theme has one, type color elsewhere
+const LANGUAGE_SCOPE = "entity.name.type.dotfmt entity.name.section.dotfmt";
 const FILES_SCOPE = "keyword.control.files.dotfmt";
 const ENUM_SCOPE = "constant.language.enum.dotfmt";
 

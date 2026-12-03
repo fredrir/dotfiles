@@ -191,7 +191,7 @@
         },
         {
           "match": "(?<![\\w-])(?:tailwindcss|javascript|typescript|gitignore|biblatex|markdown|tailwind|bibtex|dotenv|ignore|svelte|astro|latex|plist|conf|html|json|less|sass|scss|toml|yaml|bib|css|env|htm|ini|jsx|lua|tex|tsx|vue|yml|js|md|ts)(?![\\w-])",
-          "name": "entity.name.type.dotfmt"
+          "name": "entity.name.type.dotfmt entity.name.section.dotfmt"
         }
       ]
     },
@@ -324,7 +324,7 @@
       "begin": "(?<![\\w-])(biblatex|bibtex|bib)\\s*(\\{)",
       "beginCaptures": {
         "1": {
-          "name": "entity.name.type.dotfmt"
+          "name": "entity.name.type.dotfmt entity.name.section.dotfmt"
         },
         "2": {
           "name": "punctuation.section.block.begin.dotfmt"
@@ -436,7 +436,7 @@
       "begin": "(?<![\\w-])(conf)\\s*(\\{)",
       "beginCaptures": {
         "1": {
-          "name": "entity.name.type.dotfmt"
+          "name": "entity.name.type.dotfmt entity.name.section.dotfmt"
         },
         "2": {
           "name": "punctuation.section.block.begin.dotfmt"
@@ -485,7 +485,7 @@
       "begin": "(?<![\\w-])(tailwindcss|tailwind|less|sass|scss|css)\\s*(\\{)",
       "beginCaptures": {
         "1": {
-          "name": "entity.name.type.dotfmt"
+          "name": "entity.name.type.dotfmt entity.name.section.dotfmt"
         },
         "2": {
           "name": "punctuation.section.block.begin.dotfmt"
@@ -786,7 +786,7 @@
       "begin": "(?<![\\w-])(dotenv|env)\\s*(\\{)",
       "beginCaptures": {
         "1": {
-          "name": "entity.name.type.dotfmt"
+          "name": "entity.name.type.dotfmt entity.name.section.dotfmt"
         },
         "2": {
           "name": "punctuation.section.block.begin.dotfmt"
@@ -856,7 +856,7 @@
       "begin": "(?<![\\w-])(svelte|astro|html|htm|vue)\\s*(\\{)",
       "beginCaptures": {
         "1": {
-          "name": "entity.name.type.dotfmt"
+          "name": "entity.name.type.dotfmt entity.name.section.dotfmt"
         },
         "2": {
           "name": "punctuation.section.block.begin.dotfmt"
@@ -1073,7 +1073,7 @@
       "begin": "(?<![\\w-])(gitignore|ignore)\\s*(\\{)",
       "beginCaptures": {
         "1": {
-          "name": "entity.name.type.dotfmt"
+          "name": "entity.name.type.dotfmt entity.name.section.dotfmt"
         },
         "2": {
           "name": "punctuation.section.block.begin.dotfmt"
@@ -1164,7 +1164,7 @@
       "begin": "(?<![\\w-])(ini)\\s*(\\{)",
       "beginCaptures": {
         "1": {
-          "name": "entity.name.type.dotfmt"
+          "name": "entity.name.type.dotfmt entity.name.section.dotfmt"
         },
         "2": {
           "name": "punctuation.section.block.begin.dotfmt"
@@ -1276,7 +1276,7 @@
       "begin": "(?<![\\w-])(javascript|jsx|js)\\s*(\\{)",
       "beginCaptures": {
         "1": {
-          "name": "entity.name.type.dotfmt"
+          "name": "entity.name.type.dotfmt entity.name.section.dotfmt"
         },
         "2": {
           "name": "punctuation.section.block.begin.dotfmt"
@@ -1640,7 +1640,7 @@
       "begin": "(?<![\\w-])(json)\\s*(\\{)",
       "beginCaptures": {
         "1": {
-          "name": "entity.name.type.dotfmt"
+          "name": "entity.name.type.dotfmt entity.name.section.dotfmt"
         },
         "2": {
           "name": "punctuation.section.block.begin.dotfmt"
@@ -1731,7 +1731,7 @@
       "begin": "(?<![\\w-])(latex|tex)\\s*(\\{)",
       "beginCaptures": {
         "1": {
-          "name": "entity.name.type.dotfmt"
+          "name": "entity.name.type.dotfmt entity.name.section.dotfmt"
         },
         "2": {
           "name": "punctuation.section.block.begin.dotfmt"
@@ -1843,7 +1843,7 @@
       "begin": "(?<![\\w-])(lua)\\s*(\\{)",
       "beginCaptures": {
         "1": {
-          "name": "entity.name.type.dotfmt"
+          "name": "entity.name.type.dotfmt entity.name.section.dotfmt"
         },
         "2": {
           "name": "punctuation.section.block.begin.dotfmt"
@@ -2060,7 +2060,7 @@
       "begin": "(?<![\\w-])(markdown|md)\\s*(\\{)",
       "beginCaptures": {
         "1": {
-          "name": "entity.name.type.dotfmt"
+          "name": "entity.name.type.dotfmt entity.name.section.dotfmt"
         },
         "2": {
           "name": "punctuation.section.block.begin.dotfmt"
@@ -2172,7 +2172,7 @@
       "begin": "(?<![\\w-])(plist)\\s*(\\{)",
       "beginCaptures": {
         "1": {
-          "name": "entity.name.type.dotfmt"
+          "name": "entity.name.type.dotfmt entity.name.section.dotfmt"
         },
         "2": {
           "name": "punctuation.section.block.begin.dotfmt"
@@ -2305,7 +2305,7 @@
       "begin": "(?<![\\w-])(toml)\\s*(\\{)",
       "beginCaptures": {
         "1": {
-          "name": "entity.name.type.dotfmt"
+          "name": "entity.name.type.dotfmt entity.name.section.dotfmt"
         },
         "2": {
           "name": "punctuation.section.block.begin.dotfmt"
@@ -2375,7 +2375,7 @@
       "begin": "(?<![\\w-])(typescript|tsx|ts)\\s*(\\{)",
       "beginCaptures": {
         "1": {
-          "name": "entity.name.type.dotfmt"
+          "name": "entity.name.type.dotfmt entity.name.section.dotfmt"
         },
         "2": {
           "name": "punctuation.section.block.begin.dotfmt"
@@ -2739,7 +2739,7 @@
       "begin": "(?<![\\w-])(yaml|yml)\\s*(\\{)",
       "beginCaptures": {
         "1": {
-          "name": "entity.name.type.dotfmt"
+          "name": "entity.name.type.dotfmt entity.name.section.dotfmt"
         },
         "2": {
           "name": "punctuation.section.block.begin.dotfmt"
