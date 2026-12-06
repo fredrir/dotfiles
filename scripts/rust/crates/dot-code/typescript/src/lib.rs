@@ -2,6 +2,7 @@
 
 mod convert;
 mod extract;
+mod imports;
 mod layout;
 mod names;
 mod path;
@@ -12,6 +13,7 @@ use oxc_allocator::Allocator;
 use oxc_parser::{ParseOptions, Parser};
 use oxc_span::SourceType;
 
+pub use imports::remove_unused_imports;
 pub use settings::Settings;
 
 pub const EXTRACT_INTERFACE: &str = extract::INTERFACE;

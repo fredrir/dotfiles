@@ -1,16 +1,7 @@
 import * as vscode from "vscode";
 import { PURGE_COMMENTS } from "./lib/constants";
+import { applyEdits, type TextEdits } from "./lib/editor";
 import type { Server } from "./server";
-
-interface Position {
-  line: number;
-  character: number;
-}
-
-interface Purged {
-  edits: { range: { start: Position; end: Position }; newText: string }[];
-  skipped?: string;
-}
 
 export async function purgeComments(server: Server): Promise<void> {
   const editor = vscode.window.activeTextEditor;
@@ -19,7 +10,7 @@ export async function purgeComments(server: Server): Promise<void> {
   }
   const { document } = editor;
   const version = document.version;
-  const purged = await server.request<Purged>(PURGE_COMMENTS, {
+  const purged = await server.request<TextEdits>(PURGE_COMMENTS, {
     path: document.uri.fsPath,
     text: document.getText(),
   });
@@ -27,20 +18,5 @@ export async function purgeComments(server: Server): Promise<void> {
     void vscode.window.showWarningMessage(`doc-purge: ${purged.skipped}`);
     return;
   }
-  if (purged.edits.length === 0 || document.version !== version) {
-    return;
-  }
-  await editor.edit((builder) => {
-    for (const { range, newText } of purged.edits) {
-      builder.replace(
-        new vscode.Range(
-          range.start.line,
-          range.start.character,
-          range.end.line,
-          range.end.character,
-        ),
-        newText,
-      );
-    }
-  });
+  await applyEdits(editor, version, purged);
 }

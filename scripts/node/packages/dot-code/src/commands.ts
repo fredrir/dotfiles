@@ -2,6 +2,7 @@ import * as cp from "node:child_process";
 import * as util from "node:util";
 import * as vscode from "vscode";
 import { copyFileAsMarkdown, copyRelativeFilePath } from "./copy";
+import { removeUnusedImports } from "./imports";
 import { install } from "./install";
 import { navigate } from "./navigate";
 import { purgeComments } from "./purge";
@@ -67,6 +68,9 @@ export function registerCommands(
     ),
     vscode.commands.registerCommand("dotCode.purgeComments", () =>
       purgeComments(server),
+    ),
+    vscode.commands.registerCommand("dotCode.removeUnusedImports", () =>
+      removeUnusedImports(server),
     ),
     vscode.commands.registerCommand("dotCode.install", () =>
       install(server, outputChannel),

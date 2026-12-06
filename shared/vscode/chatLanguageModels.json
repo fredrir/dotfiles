@@ -9,7 +9,7 @@
     "name": "Copilot",
     "vendor": "agent-host-copilotcli",
     "settings": {
-      "litellm/fredrir/ntnu/deepseek-ai/DeepSeek-V4.1-Flash-1017": {
+      "ntnu/deepseek-ai/DeepSeek-V4.1-Flash-1017": {
         "thinkingLevel": "max"
       }
     }
@@ -40,20 +40,7 @@
           "temperature": 1,
           "top_p": 0.95
         }
-      }
-    ],
-    "settings": {
-      "ntnu/deepseek-ai/DeepSeek-V4.1-Flash-1017": {
-        "reasoningEffort": "max"
-      }
-    }
-  },
-  {
-    "name": "Infra LiteLLM",
-    "vendor": "customendpoint",
-    "apiKey": "${input:chat.lm.secret.7577b8a6}",
-    "apiType": "responses",
-    "models": [
+      },
       {
         "id": "deepseek/deepseek-flash",
         "name": "(Deepseek) DeepSeek V4.1 Flash 1017",

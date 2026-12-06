@@ -5,3 +5,4 @@ export const PACKAGE_MANAGER = "dotCode/packageManager";
 export const TRANSFORM_CASE = "dotCode/transformCase";
 export const FILE_MARKDOWN = "dotCode/fileMarkdown";
 export const PURGE_COMMENTS = "dotCode/purgeComments";
+export const REMOVE_UNUSED_IMPORTS = "dotCode/removeUnusedImports";

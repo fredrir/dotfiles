@@ -3,7 +3,8 @@
 use std::thread::{self, JoinHandle};
 
 use dot_code_server::{
-    FILE_MARKDOWN, PACKAGE_MANAGER, PURGE_COMMENTS, SIBLING_FILE, TRANSFORM_CASE,
+    FILE_MARKDOWN, PACKAGE_MANAGER, PURGE_COMMENTS, REMOVE_UNUSED_IMPORTS, SIBLING_FILE,
+    TRANSFORM_CASE,
 };
 use dot_code_typescript::{EXTRACT_INTERFACE, EXTRACT_TYPE};
 use lsp_server::{Connection, Message, Notification, Request, RequestId};
@@ -275,5 +276,50 @@ fn purge_comments_returns_utf16_edits_or_why_it_skipped() {
         skipped,
         json!({ "edits": [], "skipped": "not a file type doc-purge reads" })
     );
+    client.stop();
+}
+
+#[test]
+fn remove_unused_imports_returns_utf16_edits_or_why_it_skipped() {
+    let (mut client, _) = Client::start();
+    let range = |start: [u32; 2], end: [u32; 2]| {
+        json!({
+            "start": { "line": start[0], "character": start[1] },
+            "end": { "line": end[0], "character": end[1] },
+        })
+    };
+    let removed = client.request(
+        REMOVE_UNUSED_IMPORTS,
+        json!({
+            "path": "/project/a.tsx",
+            "language": "typescriptreact",
+            "text": "import { å, b } from \"x\";\nimport c from \"c\";\nb();\n",
+        }),
+    );
+    assert_eq!(
+        removed,
+        json!({ "edits": [
+            { "range": range([0, 9], [0, 12]), "newText": "" },
+            { "range": range([1, 0], [2, 0]), "newText": "" },
+        ] })
+    );
+    let lua = client.request(
+        REMOVE_UNUSED_IMPORTS,
+        json!({ "path": "/project/a.lua", "language": "lua", "text": "local a = require \"a\"\n" }),
+    );
+    assert_eq!(
+        lua,
+        json!({ "edits": [{ "range": range([0, 0], [1, 0]), "newText": "" }] })
+    );
+    for (language, text, reason) in [
+        ("python", "import os\n", "unsupported language"),
+        ("lua", "local a = (\n", "syntax error"),
+    ] {
+        let skipped = client.request(
+            REMOVE_UNUSED_IMPORTS,
+            json!({ "path": "/project/a", "language": language, "text": text }),
+        );
+        assert_eq!(skipped, json!({ "edits": [], "skipped": reason }));
+    }
     client.stop();
 }

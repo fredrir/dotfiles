@@ -17,6 +17,32 @@ impl Edit {
             text,
         }
     }
+
+    pub fn delete(range: Range<usize>) -> Self {
+        Self {
+            range,
+            text: String::new(),
+        }
+    }
+
+    pub fn delete_statement(source: &str, range: Range<usize>, comment: &str) -> Self {
+        let line_start = source[..range.start]
+            .rfind('\n')
+            .map_or(0, |index| index + 1);
+        let line_end = source[range.end..]
+            .find('\n')
+            .map_or(source.len(), |index| range.end + index);
+        let before = &source[line_start..range.start];
+        let trailing = &source[range.end..line_end];
+        let after = trailing.trim_start();
+        if !after.is_empty() && !after.starts_with(comment) {
+            return Self::delete(range.start..range.end + trailing.len() - after.len());
+        }
+        if before.trim().is_empty() {
+            return Self::delete(line_start..(line_end + 1).min(source.len()));
+        }
+        Self::delete(line_start + before.trim_end().len()..range.end)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

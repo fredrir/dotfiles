@@ -14,6 +14,7 @@ doc-purge-core.workspace      = true
 dot-code-case.workspace       = true
 dot-code-core.workspace       = true
 dot-code-diagnostics.workspace = true
+dot-code-lua.workspace        = true
 dot-code-typescript.workspace = true
 dot-code-workspace.workspace  = true
 line-index                    = "0.1.2"

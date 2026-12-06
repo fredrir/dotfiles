@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod documents;
+mod imports;
 mod purge;
 
 use std::collections::HashMap;
@@ -43,6 +44,8 @@ pub const TRANSFORM_CASE: &str = "dotCode/transformCase";
 pub const FILE_MARKDOWN: &str = "dotCode/fileMarkdown";
 
 pub const PURGE_COMMENTS: &str = "dotCode/purgeComments";
+
+pub const REMOVE_UNUSED_IMPORTS: &str = "dotCode/removeUnusedImports";
 
 pub fn features() -> Vec<Box<dyn Feature>> {
     vec![Box::new(dot_code_typescript::TypeScript::default())]
@@ -155,6 +158,7 @@ impl Server {
             TRANSFORM_CASE => reply(request, |params| Ok(self.memory.transform(&params))),
             FILE_MARKDOWN => reply(request, |params| Ok(snippet::markdown(&params))),
             PURGE_COMMENTS => reply(request, |params| Ok(purge::purge(params))),
+            REMOVE_UNUSED_IMPORTS => reply(request, |params| Ok(imports::remove_unused(params))),
             method => Response::new_err(
                 request.id,
                 ErrorCode::MethodNotFound as i32,

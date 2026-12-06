@@ -1,0 +1,14 @@
+[package]
+name              = "dot-code-lua"
+version.workspace = true
+description       = "Lua refactor-utilities for dot-code (../../../node/packages/dot-code)"
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+dot-code-core.workspace = true
+full_moon               = { version = "3.1.0", default-features = false, features = ["lua54", "luajit"] }
+selene-lib              = { version = "0.33.0", default-features = false, features = ["lua54", "luajit"] }

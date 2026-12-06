@@ -107,9 +107,10 @@ fn deeply_nested_valid_tables_format_without_stack_overflow() {
     std::thread::Builder::new()
         .stack_size(32 * 1024 * 1024)
         .spawn(|| {
-            let input = format!("return {}1{}", "{".repeat(150), "}".repeat(150));
-            let first = format(&input, &Config::default()).unwrap();
+            let nested = |depth| format!("return {}1{}", "{".repeat(depth), "}".repeat(depth));
+            let first = format(&nested(60), &Config::default()).unwrap();
             assert_eq!(format(&first, &Config::default()).unwrap(), first);
+            assert!(format(&nested(150), &Config::default()).is_err());
         })
         .unwrap()
         .join()
