@@ -122,6 +122,11 @@
         "category": "Dot Code"
       },
       {
+        "command": "dotCode.nextProblem",
+        "title": "Go to Next Problem in Workspace",
+        "category": "Dot Code"
+      },
+      {
         "command": "dotCode.install",
         "title": "Install Dependencies",
         "category": "Dot Code"
@@ -157,6 +162,10 @@
         "command": "dotCode.removeUnusedImports",
         "key": "ctrl+alt+cmd+q",
         "when": "editorTextFocus && !editorReadonly && editorLangId =~ /^((java|type)script(react)?|lua)$/"
+      },
+      {
+        "command": "dotCode.nextProblem",
+        "key": "ctrl+alt+cmd+e"
       }
     ],
     "menus": {
@@ -266,6 +275,21 @@
             "workbench.files.action.refreshFilesExplorer"
           ],
           "description": "Commands run after a successful install"
+        },
+        "dotCode.problems.commands": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "resource",
+          "markdownDescription": "Shell commands whose output lists problems as `file:line:column`, e.g. `bun check` or `oxlint`. Next Problem runs them when it moves past the problems VS Code knows in the current file, to reach files that are not open."
+        },
+        "dotCode.problems.cwd": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "Directory the problem commands run in, absolute or relative to the workspace folder. Empty uses the workspace folder."
         },
         "dotCode.trace.server": {
           "type": "string",

@@ -5,6 +5,7 @@ import { copyFileAsMarkdown, copyRelativeFilePath } from "./copy";
 import { removeUnusedImports } from "./imports";
 import { install } from "./install";
 import { navigate } from "./navigate";
+import { nextProblem } from "./problems";
 import { purgeComments } from "./purge";
 import { rename } from "./rename";
 import type { Server } from "./server";
@@ -71,6 +72,9 @@ export function registerCommands(
     ),
     vscode.commands.registerCommand("dotCode.removeUnusedImports", () =>
       removeUnusedImports(server),
+    ),
+    vscode.commands.registerCommand("dotCode.nextProblem", () =>
+      nextProblem(outputChannel),
     ),
     vscode.commands.registerCommand("dotCode.install", () =>
       install(server, outputChannel),
