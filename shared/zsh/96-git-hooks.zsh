@@ -1,4 +1,4 @@
-_git_status() {
+_dot_git_status.() {
   if [[ ! -t 1 ]]; then
     command git status "$@"
     return
@@ -17,7 +17,7 @@ git() {
   case "$1:$#" in
   diff:1) command dogit ;;
   log:1) command dogit log ;;
-  status:*) _git_status "${@:2}" ;;
+  status:*) _dot_git_status. "${@:2}" ;;
   *) command git "$@" ;;
   esac
 }

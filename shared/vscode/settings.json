@@ -17,14 +17,15 @@
     "**/.hg": true,
     "**/.jj": true,
     "**/.DS_Store": true,
-    "**/Thumbs.db": true
+    "**/Thumbs.db": true,
+    "**/node_modules/**": true,
   },
   "js/ts.experimental.useTsgo": true,
   "editor.linkedEditing": true,
   "python.terminal.useEnvFile": true,
-  "[python]": {
-    "editor.defaultFormatter": "charliermarsh.ruff"
-  },
+  // "[python]": {
+  //   "editor.defaultFormatter": "charliermarsh.ruff"
+  // },
   "[javascript]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
@@ -41,7 +42,9 @@
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
   "[tailwindcss]": {
-    "editor.defaultFormatter": "fredrir.dotfmt"
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true,
+    "files.autoSave": "off",
   },
   "[html]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
@@ -171,6 +174,7 @@
     "editor.defaultFormatter": "jkillian.custom-local-formatters"
   },
   "files.associations": {
+    "*.css": "tailwindcss",
     "*.hujson": "jsonc",
     "*.lua": "lua",
     "*.jsonlines": "jsonl",
@@ -498,5 +502,4 @@
   "editor.codeActionsOnSave": {
     "source.fixAll.oxc": "always"
   },
-  "oxc.fixKind": "safe_fix",
 }

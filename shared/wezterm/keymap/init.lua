@@ -115,8 +115,8 @@ local bindings = {
 
   -- Open Editors --
   keybind(open_vscode.cwd, MOD.SUPER_REV, "o"),
-  keybind(open_jetbrains.pycharm, MOD.SUPER_REV, "p"),
-  keybind(open_jetbrains.rustrover, MOD.UNIQUE_REV, "r"),
+  -- keybind(open_jetbrains.pycharm, MOD.SUPER_REV, "p"),
+  -- keybind(open_jetbrains.rustrover, MOD.UNIQUE_REV, "r"),
   keybind(open_github, MOD.UNIQUE_REV, "g"),
 
   keybind(act.QuickSelect, MOD.SUPER_REV, "Space"),
@@ -142,7 +142,9 @@ local bindings = {
   keybind(go_to "PYPARSER", { MOD.SHIFT_RIGHT }, "q"),
   keybind(go_to "PYPARSER/review-ui", { MOD.SHIFT_RIGHT }, "e"),
   keybind(go_to "HOME/rif", MOD.SHIFT_RIGHT, "r"),
-  keybind(go_to "HOME/ArchTeX", { MOD.SHIFT_RIGHT }, "a"),
+
+  keybind(go_to "HOME/ArchTeX/apps", { MOD.SHIFT_RIGHT }, "a"),
+  keybind(go_to "HOME/ArchTeX", { MOD.UNIQUE }, "a"),
 
   keybind(go_to "HOME/projects", MOD.SHIFT_RIGHT, "p"),
   keybind(go_to "HOME/projects/dogit", MOD.SHIFT_RIGHT, "x"),

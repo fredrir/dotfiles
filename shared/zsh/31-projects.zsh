@@ -22,3 +22,10 @@ alias rr='direnv exec "$PYPARSER" "$LLUNDE/pyparser/.venv/bin/pyparser-review"'
 
 # wez-vtabs
 alias ww="just --justfile $HOME/projects/wez-plugins/vertical-tabs/justfile"
+
+unset bi
+unset br
+unset bc
+alias bi="bun install"
+alias br="bun run dev"
+alias bc="bun check"

@@ -821,11 +821,6 @@
     "when": "issueReporterOpen"
   },
   {
-    "key": "shift+cmd+s",
-    "command": "editor.action.format",
-    "when": "editorFocus"
-  },
-  {
     "key": "ctrl+alt+cmd+tab",
     "command": "dotCode.nextFile"
   },
@@ -854,5 +849,55 @@
   {
     "key": "ctrl+alt+cmd+d",
     "command": "dotCode.purgeComments"
-  }
+  },
+  {
+    "key": "shift+cmd+backspace",
+    "command": "editor.action.deleteLines",
+    "when": "textInputFocus && !editorReadonly"
+  },
+  {
+    "key": "ctrl+shift+alt+cmd+r",
+    "command": "workbench.action.reloadWindow"
+  },
+  {
+    "key": "alt+cmd+r",
+    "command": "-revealFileInOS",
+    "when": "!editorFocus"
+  },
+  {
+    "key": "alt+-",
+    "command": "workbench.action.navigateBack",
+    "when": "canNavigateBack"
+  },
+  {
+    "key": "alt+-",
+    "command": "-decreaseSearchEditorContextLines",
+    "when": "inSearchEditor"
+  },
+  {
+    "key": "ctrl+alt+cmd+h",
+    "command": "editor.action.peekDefinition"
+  },
+  {
+    "key": "alt+[Period]",
+    "command": "editor.action.triggerSuggest"
+  },
+  {
+    "key": "cmd+i",
+    "command": "-editor.action.triggerSuggest",
+    "when": "editorHasCompletionItemProvider && textInputFocus && !editorReadonly && !suggestWidgetVisible"
+  },
+  {
+    "key": "shift+cmd+s",
+    "command": "editor.action.organizeImports",
+    "when": "textInputFocus && !editorReadonly && supportedCodeAction =~ /(\\s|^)source\\.organizeImports\\b/"
+  },
+  {
+    "key": "cmd+h",
+    "command": "editor.action.peekDefinition"
+  },
+  {
+    "key": "ctrl+alt+cmd+s",
+    "command": "search.action.openNewEditor"
+  },
 ]

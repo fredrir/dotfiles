@@ -13,6 +13,9 @@
 
 | Key | Action | Description |
 | --- | --- | --- |
+| <code>alt+-</code> | [<code>-decreaseSearchEditorContextLines</code>](../../shared/vscode/keybindings.json#L872) | Decrease Search Editor Context Lines<br><code>inSearchEditor; remove binding</code> |
+| <code>alt+-</code> | [<code>workbench.action.navigateBack</code>](../../shared/vscode/keybindings.json#L867) | Navigate Back<br><code>canNavigateBack</code> |
+| <code>alt+&#91;Period&#93;</code> | [<code>editor.action.triggerSuggest</code>](../../shared/vscode/keybindings.json#L881) | Editor action trigger Suggest |
 | <code>alt+e</code> | [<code>editor.action.jumpToBracket</code>](../../shared/vscode/keybindings.json#L447) | Editor action jump To Bracket |
 | <code>alt+enter</code> | [<code>-notebook.cell.executeAndInsertBelow</code>](../../shared/vscode/keybindings.json#L432) | Notebook cell execute And Insert Below<br><code>notebookCellListFocused &amp;&amp; notebookCellType == 'markup' &#124;&#124; notebookCellListFocused &amp;&amp; notebookMissingKernelExtension &amp;&amp; !notebookCellExecuting &amp;&amp; notebookCellType == 'code' &#124;&#124; notebookCellListFocused &amp;&amp; !notebookCellExecuting &amp;&amp; notebookCellType == 'code' &amp;&amp; notebookKernelCount &gt; 0 &#124;&#124; notebookCellListFocused &amp;&amp; !notebookCellExecuting &amp;&amp; notebookCellType == 'code' &amp;&amp; notebookKernelSourceCount &gt; 0; remove binding</code> |
 | <code>alt+enter</code> | [<code>-workbench.action.terminal.chat.insertCommand</code>](../../shared/vscode/keybindings.json#L422) | Terminal chat insert Command<br><code>chatIsEnabled &amp;&amp; terminalChatResponseContainsCodeBlock &amp;&amp; terminalHasBeenCreated &amp;&amp; !terminalChatActiveRequest &amp;&amp; !terminalChatResponseContainsMultipleCodeBlocks &#124;&#124; chatIsEnabled &amp;&amp; terminalChatResponseContainsCodeBlock &amp;&amp; terminalProcessSupported &amp;&amp; !terminalChatActiveRequest &amp;&amp; !terminalChatResponseContainsMultipleCodeBlocks; remove binding</code> |
@@ -42,7 +45,7 @@
 | <code>ctrl+d</code> | [<code>workbench.action.closeWindow</code>](../../shared/vscode/keybindings.json#L195) | Close Window<br><code>!editorIsOpen &amp;&amp; !multipleEditorGroups</code> |
 | <code>ctrl+d</code> | [<code>workbench.action.terminal.killEditor</code>](../../shared/vscode/keybindings.json#L200) | Terminal kill Editor<br><code>terminalEditorFocus &amp;&amp; terminalFocus &amp;&amp; terminalHasBeenCreated &#124;&#124; terminalEditorFocus &amp;&amp; terminalFocus &amp;&amp; terminalProcessSupported</code> |
 | <code>ctrl+g</code> | [<code>-workbench.action.gotoLine</code>](../../shared/vscode/keybindings.json#L408) | Goto Line<br><code>global; remove binding</code> |
-| <code>ctrl+shift+&#91;Period&#93;</code> | [<code>dotCode.copyFileWithErrors</code>](../../shared/vscode/keybindings.json#L850) | Dot Code copy File With Errors |
+| <code>ctrl+shift+&#91;Period&#93;</code> | [<code>dotCode.copyFileWithErrors</code>](../../shared/vscode/keybindings.json#L845) | Dot Code copy File With Errors |
 | <code>ctrl+shift+alt+c</code> | [<code>copyFilePath</code>](../../shared/vscode/keybindings.json#L95) | Copy File Path<br><code>!editorFocus</code> |
 | <code>ctrl+shift+g</code> | [<code>-workbench.view.scm</code>](../../shared/vscode/keybindings.json#L127) | Workbench view scm<br><code>workbench.scm.active; remove binding</code> |
 | <code>ctrl+w</code> | [<code>-workbench.action.switchWindow</code>](../../shared/vscode/keybindings.json#L6) | Switch Window<br><code>global; remove binding</code> |
@@ -54,7 +57,7 @@
 | <code>f4</code> | [<code>-goToNextReference</code>](../../shared/vscode/keybindings.json#L347) | Go To Next Reference<br><code>inReferenceSearchEditor &#124;&#124; referenceSearchVisible; remove binding</code> |
 | <code>f4</code> | [<code>-references-view.next</code>](../../shared/vscode/keybindings.json#L337) | References view next<br><code>reference-list.hasResult &amp;&amp; references-view.canNavigate; remove binding</code> |
 | <code>f4</code> | [<code>-search.action.focusNextSearchResult</code>](../../shared/vscode/keybindings.json#L342) | Search action focus Next Search Result<br><code>hasSearchResult &#124;&#124; inSearchEditor; remove binding</code> |
-| <code>shift+alt+&#91;Period&#93;</code> | [<code>dotCode.copyFileAsMarkdown</code>](../../shared/vscode/keybindings.json#L846) | Dot Code copy File As Markdown |
+| <code>shift+alt+&#91;Period&#93;</code> | [<code>dotCode.copyFileAsMarkdown</code>](../../shared/vscode/keybindings.json#L841) | Dot Code copy File As Markdown |
 | <code>shift+alt+b</code> | [<code>workbench.action.tasks.build</code>](../../shared/vscode/keybindings.json#L262) | Tasks build<br><code>taskCommandsRegistered</code> |
 | <code>shift+alt+c</code> | [<code>dotCode.transformToCamelcase</code>](../../shared/vscode/keybindings.json#L614) | Dot Code transform To Camelcase<br><code>editorTextFocus &amp;&amp; !editorReadonly &amp;&amp; !editorSimpleInput</code> |
 | <code>shift+alt+c</code> | [<code>dotCode.transformToCamelcase {"target":"fileName"}</code>](../../shared/vscode/keybindings.json#L708) | Dot Code transform To Camelcase<br><code>filesExplorerFocus &amp;&amp; inputFocus</code> |
@@ -104,6 +107,7 @@
 | <code>alt+cmd+b</code> | [<code>-workbench.action.toggleAuxiliaryBar</code>](../../shared/vscode/keybindings.json#L258) | Toggle Auxiliary Bar<br><code>global; remove binding</code> |
 | <code>alt+cmd+c</code> | [<code>-copyFilePath</code>](../../shared/vscode/keybindings.json#L100) | Copy File Path<br><code>!editorFocus; remove binding</code> |
 | <code>alt+cmd+c</code> | [<code>-copyFilePath</code>](../../shared/vscode/keybindings.json#L90) | Copy File Path<br><code>editorFocus; remove binding</code> |
+| <code>alt+cmd+r</code> | [<code>-revealFileInOS</code>](../../shared/vscode/keybindings.json#L862) | Reveal File In OS<br><code>!editorFocus; remove binding</code> |
 | <code>cmd+</code> | [<code>workbench.action.splitEditor</code>](../../shared/vscode/keybindings.json#L10) | Split Editor |
 | <code>cmd+1</code> | [<code>workbench.action.openEditorAtIndex1</code>](../../shared/vscode/keybindings.json#L26) | Open Editor At Index1 |
 | <code>cmd+2</code> | [<code>-workbench.action.focusSecondEditorGroup</code>](../../shared/vscode/keybindings.json#L14) | Focus Second Editor Group<br><code>global; remove binding</code> |
@@ -128,22 +132,26 @@
 | <code>cmd+e</code> | [<code>search.action.focusSearchList</code>](../../shared/vscode/keybindings.json#L368) | Search action focus Search List<br><code>searchViewletFocus &amp;&amp; !listFocus &amp;&amp; hasSearchResult</code> |
 | <code>cmd+f12</code> | [<code>-editor.action.goToImplementation</code>](../../shared/vscode/keybindings.json#L417) | Editor action go To Implementation<br><code>editorHasImplementationProvider &amp;&amp; editorTextFocus; remove binding</code> |
 | <code>cmd+f2</code> | [<code>-editor.action.changeAll</code>](../../shared/vscode/keybindings.json#L542) | Editor action change All<br><code>editorTextFocus &amp;&amp; !editorReadonly; remove binding</code> |
+| <code>cmd+h</code> | [<code>editor.action.peekDefinition</code>](../../shared/vscode/keybindings.json#L895) | Editor action peek Definition |
+| <code>cmd+i</code> | [<code>-editor.action.triggerSuggest</code>](../../shared/vscode/keybindings.json#L885) | Editor action trigger Suggest<br><code>editorHasCompletionItemProvider &amp;&amp; textInputFocus &amp;&amp; !editorReadonly &amp;&amp; !suggestWidgetVisible; remove binding</code> |
 | <code>cmd+k o</code> | [<code>-workbench.action.copyEditorToNewWindow</code>](../../shared/vscode/keybindings.json#L167) | Copy Editor To New Window<br><code>activeEditor; remove binding</code> |
-| <code>cmd+k shift+alt+cmd+c</code> | [<code>-copyRelativeFilePath</code>](../../shared/vscode/keybindings.json#L836) | Copy Relative File Path<br><code>editorFocus; remove binding</code> |
+| <code>cmd+k shift+alt+cmd+c</code> | [<code>-copyRelativeFilePath</code>](../../shared/vscode/keybindings.json#L831) | Copy Relative File Path<br><code>editorFocus; remove binding</code> |
 | <code>cmd+k shift+g</code> | [<code>git.timeline.openDiff</code>](../../shared/vscode/keybindings.json#L172) | Git timeline open Diff |
 | <code>cmd+k shift+s</code> | [<code>workbench.action.openGlobalKeybindingsFile</code>](../../shared/vscode/keybindings.json#L205) | Open Global Keybindings File |
 | <code>cmd+m</code> | [<code>-markdown.extension.editing.toggleMath</code>](../../shared/vscode/keybindings.json#L770) | Markdown extension editing toggle Math<br><code>editorTextFocus &amp;&amp; !editorReadonly &amp;&amp; editorLangId =~ /^markdown$&#124;^rmd$&#124;^quarto$/; remove binding</code> |
 | <code>cmd+m</code> | [<code>filebunny.moveActiveFile</code>](../../shared/vscode/keybindings.json#L775) | Filebunny move Active File |
 | <code>cmd+w</code> | [<code>workbench.action.terminal.killEditor</code>](../../shared/vscode/keybindings.json#L190) | Terminal kill Editor<br><code>terminalEditorFocus &amp;&amp; terminalFocus &amp;&amp; terminalHasBeenCreated &#124;&#124; terminalEditorFocus &amp;&amp; terminalFocus &amp;&amp; terminalProcessSupported</code> |
-| <code>ctrl+alt+cmd+d</code> | [<code>dotCode.purgeComments</code>](../../shared/vscode/keybindings.json#L854) | Dot Code purge Comments |
+| <code>ctrl+alt+cmd+d</code> | [<code>dotCode.purgeComments</code>](../../shared/vscode/keybindings.json#L849) | Dot Code purge Comments |
 | <code>ctrl+alt+cmd+down</code> | [<code>workbench.action.compareEditor.nextChange</code>](../../shared/vscode/keybindings.json#L142) | Compare Editor next Change<br><code>textCompareEditorVisible</code> |
+| <code>ctrl+alt+cmd+h</code> | [<code>editor.action.peekDefinition</code>](../../shared/vscode/keybindings.json#L877) | Editor action peek Definition |
 | <code>ctrl+alt+cmd+i</code> | [<code>dotCode.install</code>](../../shared/vscode/keybindings.json#L288) | Dot Code install |
 | <code>ctrl+alt+cmd+k</code> | [<code>bracketeer.swapQuotes</code>](../../shared/vscode/keybindings.json#L455) | Bracketeer swap Quotes |
 | <code>ctrl+alt+cmd+r</code> | [<code>editor.action.changeAll</code>](../../shared/vscode/keybindings.json#L537) | Editor action change All<br><code>editorTextFocus &amp;&amp; !editorReadonly</code> |
 | <code>ctrl+alt+cmd+right</code> | [<code>-quickInput.acceptInBackground</code>](../../shared/vscode/keybindings.json#L137) | Quick Input accept In Background<br><code>cursorAtEndOfQuickInputBox &amp;&amp; inQuickInput &amp;&amp; quickInputType == 'quickPick' &#124;&#124; inQuickInput &amp;&amp; !inputFocus &amp;&amp; quickInputType == 'quickPick'; remove binding</code> |
+| <code>ctrl+alt+cmd+s</code> | [<code>search.action.openNewEditor</code>](../../shared/vscode/keybindings.json#L899) | Search action open New Editor |
 | <code>ctrl+alt+cmd+shift+tab</code> | [<code>runCommands {"commands":&#91;"workbench.files.action.showActiveFileInExplorer","list.focusUp","workbench.action.closeActiveEditor","explorer.openAndPassFocus"&#93;}</code>](../../shared/vscode/keybindings.json#L524) | Run Commands<br><code>editorTextFocus</code> |
 | <code>ctrl+alt+cmd+t</code> | [<code>dotCode.convertType</code>](../../shared/vscode/keybindings.json#L779) | Dot Code convert Type<br><code>editorTextFocus &amp;&amp; !editorReadonly &amp;&amp; editorLangId =~ /^typescript(react)?$/</code> |
-| <code>ctrl+alt+cmd+tab</code> | [<code>dotCode.nextFile</code>](../../shared/vscode/keybindings.json#L828) | Dot Code next File |
+| <code>ctrl+alt+cmd+tab</code> | [<code>dotCode.nextFile</code>](../../shared/vscode/keybindings.json#L823) | Dot Code next File |
 | <code>ctrl+alt+cmd+tab</code> | [<code>runCommands {"commands":&#91;"workbench.files.action.showActiveFileInExplorer","list.focusDown","workbench.action.closeActiveEditor","explorer.openAndPassFocus"&#93;}</code>](../../shared/vscode/keybindings.json#L511) | Run Commands<br><code>editorTextFocus</code> |
 | <code>ctrl+alt+cmd+up</code> | [<code>-quickInput.previousSeparator</code>](../../shared/vscode/keybindings.json#L162) | Quick Input previous Separator<br><code>inQuickInput &amp;&amp; quickInputType == 'quickPick' &#124;&#124; inQuickInput &amp;&amp; quickInputType == 'quickTree'; remove binding</code> |
 | <code>ctrl+alt+cmd+up</code> | [<code>workbench.action.compareEditor.previousChange</code>](../../shared/vscode/keybindings.json#L152) | Compare Editor previous Change<br><code>textCompareEditorVisible</code> |
@@ -153,10 +161,11 @@
 | <code>ctrl+shift+alt+cmd+d</code> | [<code>editor.emmet.action.removeTag</code>](../../shared/vscode/keybindings.json#L559) | Editor emmet action remove Tag |
 | <code>ctrl+shift+alt+cmd+i</code> | [<code>bracketeer.removeBrackets</code>](../../shared/vscode/keybindings.json#L547) | Bracketeer remove Brackets |
 | <code>ctrl+shift+alt+cmd+k</code> | [<code>bracketeer.swapBrackets</code>](../../shared/vscode/keybindings.json#L463) | Bracketeer swap Brackets |
-| <code>ctrl+shift+alt+cmd+tab</code> | [<code>dotCode.previousFile</code>](../../shared/vscode/keybindings.json#L832) | Dot Code previous File |
+| <code>ctrl+shift+alt+cmd+r</code> | [<code>workbench.action.reloadWindow</code>](../../shared/vscode/keybindings.json#L858) | Reload Window |
+| <code>ctrl+shift+alt+cmd+tab</code> | [<code>dotCode.previousFile</code>](../../shared/vscode/keybindings.json#L827) | Dot Code previous File |
 | <code>shift+alt+cmd+0</code> | [<code>-bracketeer.selectQuotesContent</code>](../../shared/vscode/keybindings.json#L502) | Bracketeer select Quotes Content<br><code>global; remove binding</code> |
 | <code>shift+alt+cmd+&#91;Period&#93;</code> | [<code>-bracketeer.swapQuotes</code>](../../shared/vscode/keybindings.json#L459) | Bracketeer swap Quotes<br><code>global; remove binding</code> |
-| <code>shift+alt+cmd+c</code> | [<code>-copyRelativeFilePath</code>](../../shared/vscode/keybindings.json#L841) | Copy Relative File Path<br><code>!editorFocus; remove binding</code> |
+| <code>shift+alt+cmd+c</code> | [<code>-copyRelativeFilePath</code>](../../shared/vscode/keybindings.json#L836) | Copy Relative File Path<br><code>!editorFocus; remove binding</code> |
 | <code>shift+alt+cmd+h</code> | [<code>-bracketeer.selectBracketContent</code>](../../shared/vscode/keybindings.json#L484) | Bracketeer select Bracket Content<br><code>global; remove binding</code> |
 | <code>shift+alt+cmd+i</code> | [<code>-bracketeer.removeBrackets</code>](../../shared/vscode/keybindings.json#L551) | Bracketeer remove Brackets<br><code>global; remove binding</code> |
 | <code>shift+alt+cmd+k</code> | [<code>-bracketeer.swapBrackets</code>](../../shared/vscode/keybindings.json#L467) | Bracketeer swap Brackets<br><code>global; remove binding</code> |
@@ -170,6 +179,7 @@
 | <code>shift+cmd+&#91;Quote&#93;</code> | [<code>workbench.files.action.collapseExplorerFolders</code>](../../shared/vscode/keybindings.json#L242) | Workbench files action collapse Explorer Folders |
 | <code>shift+cmd+b</code> | [<code>-workbench.action.tasks.build</code>](../../shared/vscode/keybindings.json#L267) | Tasks build<br><code>taskCommandsRegistered; remove binding</code> |
 | <code>shift+cmd+b</code> | [<code>workbench.action.toggleAuxiliaryBar</code>](../../shared/vscode/keybindings.json#L280) | Toggle Auxiliary Bar |
+| <code>shift+cmd+backspace</code> | [<code>editor.action.deleteLines</code>](../../shared/vscode/keybindings.json#L853) | Editor action delete Lines<br><code>textInputFocus &amp;&amp; !editorReadonly</code> |
 | <code>shift+cmd+c</code> | [<code>-workbench.action.browser.addElementToChat</code>](../../shared/vscode/keybindings.json#L576) | Browser add Element To Chat<br><code>browserHasUrl &amp;&amp; chatIsEnabled &amp;&amp; !browserHasError &amp;&amp; activeEditor == 'workbench.editor.browser'; remove binding</code> |
 | <code>shift+cmd+c</code> | [<code>-workbench.action.terminal.openNativeConsole</code>](../../shared/vscode/keybindings.json#L571) | Terminal open Native Console<br><code>!isSessionsWindow &amp;&amp; !terminalFocus; remove binding</code> |
 | <code>shift+cmd+g</code> | [<code>workbench.view.scm</code>](../../shared/vscode/keybindings.json#L122) | Workbench view scm<br><code>workbench.scm.active</code> |
@@ -184,7 +194,7 @@
 | <code>shift+cmd+s</code> | [<code>-workbench.action.files.saveAs</code>](../../shared/vscode/keybindings.json#L809) | Files save As<br><code>global; remove binding</code> |
 | <code>shift+cmd+s</code> | [<code>-workbench.action.files.saveLocalFile</code>](../../shared/vscode/keybindings.json#L813) | Files save Local File<br><code>remoteFileDialogVisible; remove binding</code> |
 | <code>shift+cmd+s</code> | [<code>-workbench.action.issueReporter.captureScreenshot</code>](../../shared/vscode/keybindings.json#L818) | Issue Reporter capture Screenshot<br><code>issueReporterOpen; remove binding</code> |
-| <code>shift+cmd+s</code> | [<code>editor.action.format</code>](../../shared/vscode/keybindings.json#L823) | Editor action format<br><code>editorFocus</code> |
+| <code>shift+cmd+s</code> | [<code>editor.action.organizeImports</code>](../../shared/vscode/keybindings.json#L890) | Editor action organize Imports<br><code>textInputFocus &amp;&amp; !editorReadonly &amp;&amp; supportedCodeAction =~ /(\s&#124;^)source\.organizeImports\b/</code> |
 | <code>shift+cmd+t</code> | [<code>-workbench.action.reopenClosedEditor</code>](../../shared/vscode/keybindings.json#L109) | Reopen Closed Editor<br><code>global; remove binding</code> |
 | <code>shift+cmd+t</code> | [<code>workbench.action.closeOtherEditors</code>](../../shared/vscode/keybindings.json#L113) | Close Other Editors |
 | <code>shift+cmd+u</code> | [<code>-workbench.action.output.toggleOutput</code>](../../shared/vscode/keybindings.json#L352) | Output toggle Output<br><code>workbench.panel.output.active; remove binding</code> |
