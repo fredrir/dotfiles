@@ -6,7 +6,7 @@ use dot_code_server::{
     FILE_MARKDOWN, PACKAGE_MANAGER, PURGE_COMMENTS, REMOVE_UNUSED_IMPORTS, SIBLING_FILE,
     TRANSFORM_CASE,
 };
-use dot_code_typescript::{EXTRACT_INTERFACE, EXTRACT_TYPE};
+use dot_code_typescript::{CONVERT_TO_ARROW, CONVERT_TO_REGULAR, EXTRACT_INTERFACE, EXTRACT_TYPE};
 use lsp_server::{Connection, Message, Notification, Request, RequestId};
 use serde_json::{Value, json};
 
@@ -168,6 +168,34 @@ fn configuration_changes_reach_the_features() {
             .is_some_and(|text| text.starts_with("type CardProps = "))
     );
     assert_eq!(actions[0].get("command"), None);
+    client.stop();
+}
+
+#[test]
+fn the_function_toggle_kind_reaches_both_conversions() {
+    let toggle = "refactor.rewrite.function.dotCode";
+    let (mut client, _) = Client::start();
+    client
+        .open("const add = (a: number) => a + 1;\nfunction sub(a: number) {\n  return a - 1;\n}\n");
+    let regular = client.code_actions(0, 8, &[toggle]);
+    assert_eq!(regular.len(), 1);
+    assert_eq!(regular[0]["kind"], CONVERT_TO_REGULAR);
+    let replaced = edits(&regular[0]);
+    assert_eq!(
+        replaced[0]["range"],
+        json!({ "start": { "line": 0, "character": 0 }, "end": { "line": 0, "character": 33 } })
+    );
+    assert_eq!(
+        replaced[0]["newText"],
+        "function add(a: number) {\n  return a + 1;\n}"
+    );
+    let arrow = client.code_actions(2, 4, &[toggle]);
+    assert_eq!(arrow.len(), 1);
+    assert_eq!(arrow[0]["kind"], CONVERT_TO_ARROW);
+    assert_eq!(
+        edits(&arrow[0])[0]["newText"],
+        "const sub = (a: number) => a - 1;"
+    );
     client.stop();
 }
 

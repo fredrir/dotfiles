@@ -17,6 +17,7 @@ const CODE_ACTIONS = {
   "dotCode.extractInterface": "refactor.extract.interface.dotCode",
   "dotCode.extractType": "refactor.extract.type.dotCode",
   "dotCode.convertType": "refactor.rewrite.typeDefinition",
+  "dotCode.convertFunction": "refactor.rewrite.function.dotCode",
 };
 
 const CASES = {

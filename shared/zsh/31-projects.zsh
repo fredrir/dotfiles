@@ -23,9 +23,13 @@ alias rr='direnv exec "$PYPARSER" "$LLUNDE/pyparser/.venv/bin/pyparser-review"'
 # wez-vtabs
 alias ww="just --justfile $HOME/projects/wez-plugins/vertical-tabs/justfile"
 
+#ArchTeX
+export ARCHTEX="$HOME/ArchTeX"
 unset bi
+alias bi="bun --cwd $ARCHTEX/apps bun install"
 unset br
+alias br="bun --cwd $ARCHTEX/apps bun run dev"
 unset bc
-alias bi="bun install"
-alias br="bun run dev"
-alias bc="bun check"
+alias bc="bun --cwd $ARCHTEX/apps bun check"
+unset bl
+alias bl="bun --cwd $ARCHTEX/apps bun run lint"

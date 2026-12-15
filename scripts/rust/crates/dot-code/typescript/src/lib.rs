@@ -2,6 +2,7 @@
 
 mod convert;
 mod extract;
+mod function;
 mod imports;
 mod layout;
 mod names;
@@ -20,12 +21,16 @@ pub const EXTRACT_INTERFACE: &str = extract::INTERFACE;
 pub const EXTRACT_TYPE: &str = extract::TYPE;
 pub const CONVERT_TO_INTERFACE: &str = convert::INTERFACE;
 pub const CONVERT_TO_TYPE: &str = convert::TYPE;
+pub const CONVERT_TO_ARROW: &str = function::ARROW;
+pub const CONVERT_TO_REGULAR: &str = function::REGULAR;
 
 const KINDS: &[&str] = &[
     EXTRACT_INTERFACE,
     EXTRACT_TYPE,
     CONVERT_TO_INTERFACE,
     CONVERT_TO_TYPE,
+    CONVERT_TO_ARROW,
+    CONVERT_TO_REGULAR,
 ];
 
 #[derive(Default)]
@@ -75,6 +80,7 @@ impl Feature for TypeScript {
         let path = path::enclosing(program, &request.selection);
         let mut actions = extract::actions(program, &path, request, &self.settings.extract);
         actions.extend(convert::actions(program, &path, request));
+        actions.extend(function::actions(program, &path, request));
         actions
     }
 }

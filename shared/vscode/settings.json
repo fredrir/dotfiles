@@ -1,4 +1,9 @@
 {
+  "editor.semanticTokenColorCustomizations": {
+    "[Dark 2026]": {
+      "enabled": true
+    }
+  },
   "workbench.secondarySideBar.defaultVisibility": "hidden",
   "editor.gotoLocation.multipleDefinitions": "goto",
   "editor.gotoLocation.multipleReferences": "goto",
@@ -81,7 +86,9 @@
   },
   "[go]": {},
   "[markdown]": {
-    "editor.defaultFormatter": "jkillian.custom-local-formatters"
+    "editor.defaultFormatter": "jkillian.custom-local-formatters",
+    "editor.formatOnSave": false,
+    "files.autoSave": "off",
   },
   "[skill][chatagent][instructions][prompt]": {
     "editor.defaultFormatter": "jkillian.custom-local-formatters"
@@ -472,7 +479,6 @@
   },
   "terminal.integrated.defaultProfile.osx": "zsh",
   "evenBetterToml.schema.links": true,
-  "chat.editor.preferCopilotHarness": false,
   "inlineChat.defaultModel": "DeepSeek V4.1 Flash 1017 (customendpoint)",
   "terminal.integrated.commandsToSkipShell": [
     "kilo-code.new.agentManagerOpen",
@@ -481,7 +487,6 @@
     "kilo-code.new.agentManager.nextTerminal",
   ],
   "kilo-code.new.agentWorkStyle": "unset",
-  "github.copilot.completions.chat.enabled": true,
   "json.format.enable": false,
   "prettier.prettierPath": "./node_modules/prettier",
   "files.autoSave": "onFocusChange",
@@ -502,4 +507,19 @@
   "editor.codeActionsOnSave": {
     "source.fixAll.oxc": "always"
   },
+  "github.copilot.completions.chat.enabled": false,
+  "chat.editor.preferCopilotHarness": false,
+  "github.copilot.chat.agent.autoFix": false,
+  "chat.copilot.memory.local.enabled": false,
+  "github.copilot.chat.editRecording.enabled": false,
+  "github.copilot.nextEditSuggestions.enabled": false,
+  "github.copilot.nextEditSuggestions.fixes": false,
+  "github.copilot.editor.enableCodeActions": true,
+  "github.copilot.renameSuggestions.triggerAutomatically": false,
+  "chat.copilotCliCommand.enabled": false,
+  "editor.quickSuggestions": {
+    "other": "on",
+    "comments": "off",
+    "strings": "off"
+  }
 }

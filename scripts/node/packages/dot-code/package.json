@@ -52,6 +52,11 @@
         "category": "Dot Code"
       },
       {
+        "command": "dotCode.convertFunction",
+        "title": "Convert Arrow / Regular Function",
+        "category": "Dot Code"
+      },
+      {
         "command": "dotCode.transformToCamelcase",
         "title": "Transform to Camel Case",
         "category": "Dot Code"
@@ -159,6 +164,11 @@
         "when": "editorTextFocus && !editorReadonly && editorLangId =~ /^typescript(react)?$/"
       },
       {
+        "command": "dotCode.convertFunction",
+        "key": "ctrl+alt+cmd+f",
+        "when": "editorTextFocus && !editorReadonly && editorLangId =~ /^typescript(react)?$/"
+      },
+      {
         "command": "dotCode.removeUnusedImports",
         "key": "ctrl+alt+cmd+q",
         "when": "editorTextFocus && !editorReadonly && editorLangId =~ /^((java|type)script(react)?|lua)$/"
@@ -184,6 +194,11 @@
           "command": "dotCode.convertType",
           "group": "1_modification@3.2",
           "when": "!editorReadonly && editorLangId =~ /^typescript(react)?$/"
+        },
+        {
+          "command": "dotCode.convertFunction",
+          "group": "1_modification@3.3",
+          "when": "!editorReadonly && editorLangId =~ /^typescript(react)?$/"
         }
       ],
       "commandPalette": [
@@ -197,6 +212,10 @@
         },
         {
           "command": "dotCode.convertType",
+          "when": "editorLangId =~ /^typescript(react)?$/"
+        },
+        {
+          "command": "dotCode.convertFunction",
           "when": "editorLangId =~ /^typescript(react)?$/"
         },
         {
