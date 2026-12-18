@@ -18,6 +18,7 @@
   "git.openRepositoryInParentFolders": "always",
   "files.exclude": {
     "**/.git": true,
+    "**/.githooks": false,
     "**/.svn": true,
     "**/.hg": true,
     "**/.jj": true,

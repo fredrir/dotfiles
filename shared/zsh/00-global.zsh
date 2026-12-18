@@ -1,16 +1,16 @@
 # ~/.zshenv
 export DOTFILES="$HOME/dotfiles"
 export DOTFILES_CONFIG="$DOTFILES/config"
-export DOTFILES_BIN="$DOTFILES/scripts/shell"
+export DOTFILES_INTERPRETED_BIN_DIR="$DOTFILES/scripts/shell"
+export DOTFILES_COMPILED_BIN_DIR="$DOTFILES/.bin"
 export DOTFILES_ZSH_CACHE="$DOTFILES/.cache/zsh"
-export DOTFILES_COMPILED="$DOTFILES/.bin"
 
 export PROJECTS="$HOME/projects"
 
 export ZCONF="$DOTFILES/shared/zsh"
 export ATUIN_CONFIG_DIR="$DOTFILES/shared/atuin"
 export DIRENV_CONFIG="$DOTFILES/shared/direnv"
-export DOGIT_CLIPBOARD="$DOTFILES_COMPILED/dclip"
+export DOGIT_CLIPBOARD="$DOTFILES_COMPILED_BIN_DIR/dclip"
 export STARSHIP_CONFIG="$DOTFILES/shared/starship/starship.toml"
 export YAZI_CONFIG_HOME="$DOTFILES/shared/yazi"
 

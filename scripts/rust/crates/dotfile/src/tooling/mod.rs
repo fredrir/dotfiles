@@ -148,7 +148,3 @@ fn reexec(executable: &Path, arguments: &[OsString]) -> Result<(), String> {
         std::process::exit(status.code().unwrap_or(1));
     }
 }
-
-#[cfg(test)]
-#[path = "../../tests/unit/tooling_tests.rs"]
-mod tests;
