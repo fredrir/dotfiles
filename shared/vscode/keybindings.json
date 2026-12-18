@@ -787,7 +787,7 @@
     "when": "editorTextFocus && !editorReadonly && editorLangId =~ /^typescript(react)?$/"
   },
   {
-    "key": "ctrl+alt+cmd+w",
+    "key": "ctrl+alt+cmd+u",
     "command": "dotCode.extractInterface",
     "when": "editorTextFocus && !editorReadonly && editorLangId =~ /^typescript(react)?$/"
   },
@@ -899,5 +899,13 @@
   {
     "key": "ctrl+alt+cmd+s",
     "command": "search.action.openNewEditor"
+  },
+  {
+    "key": "ctrl+alt+cmd+g",
+    "command": "editor.action.showOrFocusStandaloneColorPicker"
+  },
+  {
+    "key": "ctrl+alt+cmd+w",
+    "command": "editor.emmet.action.wrapWithAbbreviation"
   },
 ]

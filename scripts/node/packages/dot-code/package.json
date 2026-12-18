@@ -128,7 +128,7 @@
       },
       {
         "command": "dotCode.nextProblem",
-        "title": "Go to Next Problem in Workspace",
+        "title": "Go to Next File with Problems",
         "category": "Dot Code"
       },
       {
@@ -302,7 +302,7 @@
           },
           "default": [],
           "scope": "resource",
-          "markdownDescription": "Shell commands whose output lists problems as `file:line:column`, e.g. `bun check` or `oxlint`. Next Problem runs them when it moves past the problems VS Code knows in the current file, to reach files that are not open."
+          "markdownDescription": "Shell commands whose output lists problems as `file:line:column`, e.g. `bun check` or `oxlint`. Next Problem runs them on every press, to reach files that are not open."
         },
         "dotCode.problems.cwd": {
           "type": "string",

@@ -17,7 +17,6 @@ const COMMAND_MS = 120_000;
 const OUTPUT_BYTES = 64 * 1024 * 1024;
 
 let status: vscode.Disposable | undefined;
-let checked: Problem[] = [];
 let checking = false;
 
 export async function nextProblem(
@@ -28,20 +27,17 @@ export async function nextProblem(
   }
   const editor = vscode.window.activeTextEditor;
   const current = editor?.document.uri.toString();
-  const cursor = editor?.selection.active;
-  const known = collect(current);
-  let problems = merge(known, checked);
-  let target = pick(problems, current, cursor);
-  if (!target || target.key !== current || !known.includes(target)) {
-    checking = true;
-    try {
-      checked = await check(editor?.document.uri, outputChannel);
-    } finally {
-      checking = false;
-    }
-    problems = merge(known, checked);
-    target = pick(problems, current, cursor);
+  let checked: Problem[];
+  checking = true;
+  try {
+    checked = await check(editor?.document.uri, outputChannel);
+  } finally {
+    checking = false;
   }
+  const files = group([...collect(current), ...checked]);
+  const target =
+    (current !== undefined && files.find(({ key }) => key > current)) ||
+    files[0];
   if (!target) {
     show("$(check) No problems");
     return;
@@ -60,9 +56,7 @@ export async function nextProblem(
 
   const icon =
     target.severity === vscode.DiagnosticSeverity.Error ? "error" : "warning";
-  show(
-    `$(${icon}) Problem ${problems.indexOf(target) + 1} of ${problems.length}`,
-  );
+  show(`$(${icon}) File ${files.indexOf(target) + 1} of ${files.length}`);
 }
 
 function collect(current: string | undefined): Problem[] {
@@ -166,44 +160,24 @@ function run(
   });
 }
 
-function merge(known: Problem[], extra: Problem[]): Problem[] {
-  const seen = new Set(known.map(position));
-  const problems = [...known];
-  for (const problem of extra) {
-    if (!seen.has(position(problem))) {
-      seen.add(position(problem));
-      problems.push(problem);
+/** One entry per file, sorted by key: its first problem and its worst severity. */
+function group(problems: Problem[]): Problem[] {
+  const files = new Map<string, Problem>();
+  for (const problem of problems) {
+    const file = files.get(problem.key);
+    if (!file) {
+      files.set(problem.key, { ...problem });
+      continue;
+    }
+    if (problem.start.isBefore(file.start)) {
+      file.start = problem.start;
+    }
+    if (problem.severity < file.severity) {
+      file.severity = problem.severity;
     }
   }
-  return problems.sort(
-    (a, b) =>
-      compare(a.key, b.key) ||
-      a.start.compareTo(b.start) ||
-      a.severity - b.severity,
-  );
-}
-
-function position({ key, start }: Problem): string {
-  return `${key}#${start.line}:${start.character}`;
-}
-
-function pick(
-  problems: Problem[],
-  current: string | undefined,
-  cursor: vscode.Position | undefined,
-): Problem | undefined {
-  if (current === undefined || !cursor) {
-    return problems[0];
-  }
-  return (
-    problems.find(({ key, start }) =>
-      key === current ? start.isAfter(cursor) : key > current,
-    ) ?? problems[0]
-  );
-}
-
-function compare(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
+  // Map keys are unique, so no two entries compare equal.
+  return [...files.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
 }
 
 function show(message: string): void {

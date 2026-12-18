@@ -9,7 +9,7 @@
     "name": "Copilot",
     "vendor": "agent-host-copilotcli",
     "settings": {
-      "ntnu/deepseek-ai/DeepSeek-V4.1-Flash-1017": {
+      "ntnu/deepseek-ai/DeepSeek-V4.1-Flash-1214": {
         "thinkingLevel": "max"
       }
     }
@@ -21,8 +21,8 @@
     "apiType": "responses",
     "models": [
       {
-        "id": "ntnu/deepseek-ai/DeepSeek-V4.1-Flash-1017",
-        "name": "DeepSeek V4.1 Flash 1017",
+        "id": "ntnu/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+        "name": "DeepSeek V4.1 Flash 1214",
         "url": "https://llm.fredrir.com",
         "reasoningEffortFormat": "responses",
         "toolCalling": true,
@@ -43,7 +43,7 @@
       },
       {
         "id": "deepseek/deepseek-flash",
-        "name": "(Deepseek) DeepSeek V4.1 Flash 1017",
+        "name": "(Deepseek) DeepSeek V4.1 Flash 1214",
         "url": "https://llm.fredrir.com",
         "reasoningEffortFormat": "responses",
         "toolCalling": true,
@@ -64,7 +64,7 @@
       }
     ],
     "settings": {
-      "ntnu/deepseek-ai/DeepSeek-V4.1-Flash-1017": {
+      "ntnu/deepseek-ai/DeepSeek-V4.1-Flash-1214": {
         "reasoningEffort": "max"
       }
     }

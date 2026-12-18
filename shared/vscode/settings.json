@@ -415,7 +415,7 @@
   "window.commandCenter": false,
   "window.title": " ",
   "chat.agent.maxRequests": 500,
-  "chat.planAgent.defaultModel": "DeepSeek V4.1 Flash 1017 (customendpoint)",
+  "chat.planAgent.defaultModel": "DeepSeek V4.1 Flash 1214 (customendpoint)",
   "editor.formatOnSave": true,
   "chat.viewSessions.orientation": "stacked",
   "litellm-vscode-chat.servers": [
@@ -433,7 +433,7 @@
   "litellm-vscode-chat.inlineCompletions.enabled": false,
   "litellm-vscode-chat.inlineCompletions.model": {
     "server": "fredrir",
-    "model": "ntnu/deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "model": "ntnu/deepseek-ai/DeepSeek-V4.1-Flash-1214",
   },
   "litellm-vscode-chat.inlineCompletions.languageFilter": {
     "mode": "block",
@@ -479,7 +479,7 @@
   },
   "terminal.integrated.defaultProfile.osx": "zsh",
   "evenBetterToml.schema.links": true,
-  "inlineChat.defaultModel": "DeepSeek V4.1 Flash 1017 (customendpoint)",
+  "inlineChat.defaultModel": "DeepSeek V4.1 Flash 1214 (customendpoint)",
   "terminal.integrated.commandsToSkipShell": [
     "kilo-code.new.agentManagerOpen",
     "kilo-code.new.agentManager.showTerminal",
@@ -519,7 +519,9 @@
   "chat.copilotCliCommand.enabled": false,
   "editor.quickSuggestions": {
     "other": "on",
-    "comments": "off",
-    "strings": "off"
-  }
+    "comments": "on",
+    "strings": "on"
+  },
+  "window.zoomPerWindow": false,
+  "debug.disassemblyView.showSourceCode": false,
 }

@@ -143,6 +143,7 @@
 | <code>cmd+w</code> | [<code>workbench.action.terminal.killEditor</code>](../../shared/vscode/keybindings.json#L190) | Terminal kill Editor<br><code>terminalEditorFocus &amp;&amp; terminalFocus &amp;&amp; terminalHasBeenCreated &#124;&#124; terminalEditorFocus &amp;&amp; terminalFocus &amp;&amp; terminalProcessSupported</code> |
 | <code>ctrl+alt+cmd+d</code> | [<code>dotCode.purgeComments</code>](../../shared/vscode/keybindings.json#L849) | Dot Code purge Comments |
 | <code>ctrl+alt+cmd+down</code> | [<code>workbench.action.compareEditor.nextChange</code>](../../shared/vscode/keybindings.json#L142) | Compare Editor next Change<br><code>textCompareEditorVisible</code> |
+| <code>ctrl+alt+cmd+g</code> | [<code>editor.action.showOrFocusStandaloneColorPicker</code>](../../shared/vscode/keybindings.json#L903) | Editor action show Or Focus Standalone Color Picker |
 | <code>ctrl+alt+cmd+h</code> | [<code>editor.action.peekDefinition</code>](../../shared/vscode/keybindings.json#L877) | Editor action peek Definition |
 | <code>ctrl+alt+cmd+i</code> | [<code>dotCode.install</code>](../../shared/vscode/keybindings.json#L288) | Dot Code install |
 | <code>ctrl+alt+cmd+k</code> | [<code>bracketeer.swapQuotes</code>](../../shared/vscode/keybindings.json#L455) | Bracketeer swap Quotes |
@@ -153,9 +154,10 @@
 | <code>ctrl+alt+cmd+t</code> | [<code>dotCode.convertType</code>](../../shared/vscode/keybindings.json#L779) | Dot Code convert Type<br><code>editorTextFocus &amp;&amp; !editorReadonly &amp;&amp; editorLangId =~ /^typescript(react)?$/</code> |
 | <code>ctrl+alt+cmd+tab</code> | [<code>dotCode.nextFile</code>](../../shared/vscode/keybindings.json#L823) | Dot Code next File |
 | <code>ctrl+alt+cmd+tab</code> | [<code>runCommands {"commands":&#91;"workbench.files.action.showActiveFileInExplorer","list.focusDown","workbench.action.closeActiveEditor","explorer.openAndPassFocus"&#93;}</code>](../../shared/vscode/keybindings.json#L511) | Run Commands<br><code>editorTextFocus</code> |
+| <code>ctrl+alt+cmd+u</code> | [<code>dotCode.extractInterface</code>](../../shared/vscode/keybindings.json#L789) | Dot Code extract Interface<br><code>editorTextFocus &amp;&amp; !editorReadonly &amp;&amp; editorLangId =~ /^typescript(react)?$/</code> |
 | <code>ctrl+alt+cmd+up</code> | [<code>-quickInput.previousSeparator</code>](../../shared/vscode/keybindings.json#L162) | Quick Input previous Separator<br><code>inQuickInput &amp;&amp; quickInputType == 'quickPick' &#124;&#124; inQuickInput &amp;&amp; quickInputType == 'quickTree'; remove binding</code> |
 | <code>ctrl+alt+cmd+up</code> | [<code>workbench.action.compareEditor.previousChange</code>](../../shared/vscode/keybindings.json#L152) | Compare Editor previous Change<br><code>textCompareEditorVisible</code> |
-| <code>ctrl+alt+cmd+w</code> | [<code>dotCode.extractInterface</code>](../../shared/vscode/keybindings.json#L789) | Dot Code extract Interface<br><code>editorTextFocus &amp;&amp; !editorReadonly &amp;&amp; editorLangId =~ /^typescript(react)?$/</code> |
+| <code>ctrl+alt+cmd+w</code> | [<code>editor.emmet.action.wrapWithAbbreviation</code>](../../shared/vscode/keybindings.json#L907) | Editor emmet action wrap With Abbreviation |
 | <code>ctrl+alt+cmd+x</code> | [<code>dotCode.extractType</code>](../../shared/vscode/keybindings.json#L799) | Dot Code extract Type<br><code>editorTextFocus &amp;&amp; !editorReadonly &amp;&amp; editorLangId =~ /^typescript(react)?$/</code> |
 | <code>ctrl+alt+cmd+y</code> | [<code>yaml.select.json.schema</code>](../../shared/vscode/keybindings.json#L567) | Yaml select json schema |
 | <code>ctrl+shift+alt+cmd+d</code> | [<code>editor.emmet.action.removeTag</code>](../../shared/vscode/keybindings.json#L559) | Editor emmet action remove Tag |
