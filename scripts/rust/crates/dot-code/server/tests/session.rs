@@ -3,8 +3,8 @@
 use std::thread::{self, JoinHandle};
 
 use dot_code_server::{
-    FILE_MARKDOWN, PACKAGE_MANAGER, PURGE_COMMENTS, REMOVE_UNUSED_IMPORTS, SIBLING_FILE,
-    TRANSFORM_CASE,
+    FILE_MARKDOWN, PACKAGE_MANAGER, PURGE_COMMENTS, REMOVE_UNUSED_IMPORTS, SELECT_BLOCK,
+    SIBLING_FILE, TRANSFORM_CASE,
 };
 use dot_code_typescript::{CONVERT_TO_ARROW, CONVERT_TO_REGULAR, EXTRACT_INTERFACE, EXTRACT_TYPE};
 use lsp_server::{Connection, Message, Notification, Request, RequestId};
@@ -349,5 +349,124 @@ fn remove_unused_imports_returns_utf16_edits_or_why_it_skipped() {
         );
         assert_eq!(skipped, json!({ "edits": [], "skipped": reason }));
     }
+    client.stop();
+}
+
+#[test]
+fn select_block_returns_one_utf16_range_per_selection() {
+    let (mut client, _) = Client::start();
+    let position = |line: u32, character: u32| json!({ "line": line, "character": character });
+    let cursor = |line: u32, character: u32| json!({ "start": position(line, character), "end": position(line, character) });
+    let range = |start: [u32; 2], end: [u32; 2]| json!({ "start": position(start[0], start[1]), "end": position(end[0], end[1]) });
+    let script = client.request(
+        SELECT_BLOCK,
+        json!({
+            "path": "/project/a.tsx",
+            "language": "typescriptreact",
+            "text": "const å = (\n  <b>{c}</b>\n);\nd;\n",
+            "selections": [cursor(1, 6), cursor(1, 3), cursor(3, 1), cursor(1, 8), cursor(1, 12)],
+        }),
+    );
+    assert_eq!(
+        script,
+        json!({ "ranges": [
+            range([1, 5], [1, 8]),
+            range([1, 2], [1, 12]),
+            null,
+            range([1, 5], [1, 8]),
+            range([1, 2], [1, 12]),
+        ] })
+    );
+    let grown = client.request(
+        SELECT_BLOCK,
+        json!({
+            "path": "/project/a.tsx",
+            "language": "typescriptreact",
+            "text": "const å = (\n  <b>{c}</b>\n);\nd;\n",
+            "selections": [range([1, 2], [1, 12])],
+        }),
+    );
+    assert_eq!(grown, json!({ "ranges": [range([0, 0], [2, 2])] }));
+    client.stop();
+}
+
+#[test]
+fn select_block_matches_plain_brackets_outside_script_languages() {
+    let (mut client, _) = Client::start();
+    let position = |line: u32, character: u32| json!({ "line": line, "character": character });
+    let cursor = |line: u32, character: u32| json!({ "start": position(line, character), "end": position(line, character) });
+    let range = |start: [u32; 2], end: [u32; 2]| json!({ "start": position(start[0], start[1]), "end": position(end[0], end[1]) });
+    let mut select = |path: &str, language: &str, text: &str, selections: Value| {
+        client.request(
+            SELECT_BLOCK,
+            json!({ "path": path, "language": language, "text": text, "selections": selections }),
+        )
+    };
+    let rust = "fn å() {\n    // )\n    g(\"(\", [1]);\n}\n";
+    assert_eq!(
+        select(
+            "/project/a.rs",
+            "rust",
+            rust,
+            json!([
+                cursor(2, 8),
+                cursor(2, 13),
+                cursor(1, 8),
+                cursor(0, 2),
+                cursor(2, 14),
+                cursor(2, 11),
+                cursor(2, 16),
+            ])
+        ),
+        json!({ "ranges": [
+            range([2, 5], [2, 15]),
+            range([2, 11], [2, 14]),
+            range([0, 7], [3, 1]),
+            null,
+            range([2, 11], [2, 14]),
+            range([2, 5], [2, 15]),
+            range([0, 7], [3, 1]),
+        ] })
+    );
+    assert_eq!(
+        select(
+            "/project/a.rs",
+            "rust",
+            rust,
+            json!([range([2, 5], [2, 15])])
+        ),
+        json!({ "ranges": [range([0, 7], [3, 1])] })
+    );
+    assert_eq!(
+        select(
+            "Untitled-1",
+            "python",
+            "a = [  # ]\n    1,\n]\n",
+            json!([cursor(1, 4)])
+        ),
+        json!({ "ranges": [range([0, 4], [2, 1])] })
+    );
+    assert_eq!(
+        select(
+            "/project/notes.txt",
+            "plaintext",
+            "a (b) c\n",
+            json!([cursor(0, 4)])
+        ),
+        json!({ "ranges": [range([0, 2], [0, 5])] })
+    );
+    assert_eq!(
+        select(
+            "/project/a.ts",
+            "typescript",
+            "if (a) {\n  f([b]\n",
+            json!([cursor(1, 6)])
+        ),
+        json!({ "ranges": [range([1, 4], [1, 7])] })
+    );
+    assert_eq!(
+        select("/project/a.rs", "rust", "f(a)\n", json!([cursor(9, 0)])),
+        json!({ "ranges": [] })
+    );
     client.stop();
 }

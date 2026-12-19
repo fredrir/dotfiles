@@ -1,9 +1,4 @@
 {
-  "editor.semanticTokenColorCustomizations": {
-    "[Dark 2026]": {
-      "enabled": true
-    }
-  },
   "workbench.secondarySideBar.defaultVisibility": "hidden",
   "editor.gotoLocation.multipleDefinitions": "goto",
   "editor.gotoLocation.multipleReferences": "goto",
@@ -446,7 +441,7 @@
   "litellm-vscode-chat.commitGeneration.enabled": false,
   "redhat.telemetry.enabled": false,
   "explorer.confirmPasteNative": false,
-  "editor.inlayHints.enabled": "off",
+  "editor.inlayHints.enabled": "on",
   "go.toolsManagement.autoUpdate": true,
   "yaml.format.enable": false,
   "terminal.integrated.profiles.osx": {

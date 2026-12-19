@@ -6,14 +6,14 @@ use oxc_ast::AstKind;
 use oxc_ast::ast::{BindingIdentifier, ImportDeclaration, ImportDeclarationSpecifier, Statement};
 use oxc_parser::Parser;
 use oxc_semantic::SemanticBuilder;
-use oxc_span::{SourceType, Span};
+use oxc_span::Span;
 
 const COMMENT: &str = "//";
 const JSX_FACTORY: &str = "React";
 
 pub fn remove_unused_imports(source: &str, path: &Path, language: &str) -> Option<Vec<Edit>> {
     let allocator = Allocator::default();
-    let parsed = Parser::new(&allocator, source, source_type(path, language)).parse();
+    let parsed = Parser::new(&allocator, source, crate::source_type(path, language)).parse();
     if parsed.fatal_error || parsed.diagnostics.has_errors() {
         return None;
     }
@@ -48,18 +48,6 @@ pub fn remove_unused_imports(source: &str, path: &Path, language: &str) -> Optio
         }
     }
     Some(edits)
-}
-
-fn source_type(path: &Path, language: &str) -> SourceType {
-    let typescript = language.starts_with("typescript");
-    SourceType::from_path(path)
-        .ok()
-        .filter(|source_type| source_type.is_typescript() == typescript)
-        .unwrap_or(match language {
-            "typescript" => SourceType::ts(),
-            "typescriptreact" => SourceType::tsx(),
-            _ => SourceType::jsx(),
-        })
 }
 
 fn declaration_edits(

@@ -1,6 +1,7 @@
 import * as cp from "node:child_process";
 import * as util from "node:util";
 import * as vscode from "vscode";
+import { selectBlock } from "./block";
 import { copyFileAsMarkdown, copyRelativeFilePath } from "./copy";
 import { removeUnusedImports } from "./imports";
 import { install } from "./install";
@@ -73,6 +74,9 @@ export function registerCommands(
     ),
     vscode.commands.registerCommand("dotCode.removeUnusedImports", () =>
       removeUnusedImports(server),
+    ),
+    vscode.commands.registerCommand("dotCode.selectBlock", () =>
+      selectBlock(server),
     ),
     vscode.commands.registerCommand("dotCode.nextProblem", () =>
       nextProblem(outputChannel),

@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
 
+pub mod block;
+
 use std::ops::Range;
 
 pub use serde_json::{Error as SettingsError, Value};

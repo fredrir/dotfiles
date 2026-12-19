@@ -127,6 +127,11 @@
         "category": "Dot Code"
       },
       {
+        "command": "dotCode.selectBlock",
+        "title": "Select Enclosing Block",
+        "category": "Dot Code"
+      },
+      {
         "command": "dotCode.nextProblem",
         "title": "Go to Next File with Problems",
         "category": "Dot Code"
@@ -172,6 +177,11 @@
         "command": "dotCode.removeUnusedImports",
         "key": "ctrl+alt+cmd+q",
         "when": "editorTextFocus && !editorReadonly && editorLangId =~ /^((java|type)script(react)?|lua)$/"
+      },
+      {
+        "command": "dotCode.selectBlock",
+        "key": "shift+alt+e",
+        "when": "editorTextFocus"
       },
       {
         "command": "dotCode.nextProblem",
@@ -261,6 +271,10 @@
         {
           "command": "dotCode.removeUnusedImports",
           "when": "!editorReadonly && editorLangId =~ /^((java|type)script(react)?|lua)$/"
+        },
+        {
+          "command": "dotCode.selectBlock",
+          "when": "editorIsOpen"
         }
       ]
     },

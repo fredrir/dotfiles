@@ -28,7 +28,7 @@
 | <code>alt+p</code> | [<code>-workbench.action.chat.previousQuestion</code>](../../shared/vscode/keybindings.json#L399) | Chat previous Question<br><code>chatHasQuestionCarousel &amp;&amp; inChat &amp;&amp; inChatQuestionCarousel; remove binding</code> |
 | <code>alt+p</code> | [<code>workbench.action.gotoLine</code>](../../shared/vscode/keybindings.json#L404) | Goto Line |
 | <code>alt+shift+down</code> | [<code>editor.action.smartSelect.shrink</code>](../../shared/vscode/keybindings.json#L394) | Editor action smart Select shrink<br><code>editorTextFocus</code> |
-| <code>alt+shift+e</code> | [<code>editor.action.selectToBracket</code>](../../shared/vscode/keybindings.json#L451) | Editor action select To Bracket |
+| <code>alt+shift+e</code> | [<code>dotCode.selectBlock</code>](../../shared/vscode/keybindings.json#L451) | Dot Code select Block |
 | <code>alt+shift+up</code> | [<code>editor.action.smartSelect.expand</code>](../../shared/vscode/keybindings.json#L389) | Editor action smart Select expand<br><code>editorTextFocus</code> |
 | <code>alt+tab</code> | [<code>workbench.action.switchWindow</code>](../../shared/vscode/keybindings.json#L2) | Switch Window |
 | <code>ctrl+1</code> | [<code>-workbench.action.openEditorAtIndex1</code>](../../shared/vscode/keybindings.json#L30) | Open Editor At Index1<br><code>global; remove binding</code> |

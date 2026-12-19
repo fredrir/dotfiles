@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+mod block;
 mod convert;
 mod extract;
 mod function;
@@ -9,11 +10,14 @@ mod names;
 mod path;
 pub mod settings;
 
+use std::path::Path;
+
 use dot_code_core::{Action, Feature, Request, SettingsError, Value};
 use oxc_allocator::Allocator;
 use oxc_parser::{ParseOptions, Parser};
 use oxc_span::SourceType;
 
+pub use block::enclosing_blocks;
 pub use imports::remove_unused_imports;
 pub use settings::Settings;
 
@@ -83,4 +87,16 @@ impl Feature for TypeScript {
         actions.extend(function::actions(program, &path, request));
         actions
     }
+}
+
+fn source_type(path: &Path, language: &str) -> SourceType {
+    let typescript = language.starts_with("typescript");
+    SourceType::from_path(path)
+        .ok()
+        .filter(|source_type| source_type.is_typescript() == typescript)
+        .unwrap_or(match language {
+            "typescript" => SourceType::ts(),
+            "typescriptreact" => SourceType::tsx(),
+            _ => SourceType::jsx(),
+        })
 }

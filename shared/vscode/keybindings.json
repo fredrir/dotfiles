@@ -325,11 +325,6 @@
     "when": "hasSymbols"
   },
   {
-    "key": "shift+alt+e",
-    "command": "editor.action.marker.prev",
-    "when": "editorFocus"
-  },
-  {
     "key": "shift+alt+f8",
     "command": "-editor.action.marker.prev",
     "when": "editorFocus"
@@ -449,8 +444,8 @@
     "command": "editor.action.jumpToBracket"
   },
   {
-    "key": "alt+shift+e",
-    "command": "editor.action.selectToBracket"
+    "key": "shift+alt+f",
+    "command": "dotCode.selectBlock"
   },
   {
     "key": "ctrl+alt+cmd+k",
@@ -477,7 +472,7 @@
     "when": "editorTextFocus"
   },
   {
-    "key": "shift+alt+f",
+    "key": "shift+alt+e",
     "command": "bracketeer.selectBracketContent",
     "when": "editorTextFocus"
   },
@@ -907,5 +902,15 @@
   {
     "key": "ctrl+alt+cmd+w",
     "command": "editor.emmet.action.wrapWithAbbreviation"
+  },
+  {
+    "key": "shift+alt+f",
+    "command": "dotCode.selectBlock",
+    "when": "editorTextFocus"
+  },
+  {
+    "key": "shift+alt+e",
+    "command": "-dotCode.selectBlock",
+    "when": "editorTextFocus"
   },
 ]
