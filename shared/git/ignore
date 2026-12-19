@@ -6,3 +6,5 @@
 .direnv/
 
 node_modules
+
+.playwright-mcp

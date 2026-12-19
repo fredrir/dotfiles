@@ -57,19 +57,7 @@ pub fn synchronize(
         &mut warnings,
     );
     secret_health(context, &git_configs, events, &mut outcome, &mut warnings);
-    if let Some((message, hint)) = warnings.first() {
-        events.emit(Event::Warning {
-            message: if warnings.len() == 1 {
-                message.clone()
-            } else {
-                format!(
-                    "{} integration checks need attention; first: {message}",
-                    warnings.len()
-                )
-            },
-            hint: hint.clone(),
-        });
-    }
+
     Ok(outcome)
 }
 
