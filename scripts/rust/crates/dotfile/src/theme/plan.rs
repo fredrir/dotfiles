@@ -49,10 +49,7 @@ pub fn apply(
     }
     if let Some(selection) = selection {
         crate::cancel::check()?;
-        transaction.write(
-            &context.root_config.join("theme/profiles.dotfile"),
-            selection.as_bytes(),
-        )?;
+        transaction.write(&context.root.join(crate::hosts::FILE), selection.as_bytes())?;
     }
     crate::cancel::check()?;
     transaction.commit()?;

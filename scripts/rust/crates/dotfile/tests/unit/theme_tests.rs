@@ -64,40 +64,84 @@ fn color_math_and_expression_contracts() {
             .is_err()
     );
 }
+fn repository() -> (model::Repository, Vec<emitters::Target>) {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
+    let repo = model::Repository::load(&root).unwrap();
+    let targets = emitters::targets(&repo).unwrap();
+    (repo, targets)
+}
+const PROFILE: &str = "# hosts\n{\n  theme = mocha  # base\n  shared/obsidian = latte\n  linux/kde = latte\n}\n\narchie {\n  hostname = archie\n\n  hardware {\n    cpu = Test\n  }\n}\n";
+
 #[test]
-fn selection_edit_keeps_comments_and_removes_only_requested_overrides() {
-    let selected = selection::Selection {
-        groups: std::collections::BTreeMap::from([
-            (
-                "shared".into(),
-                std::collections::BTreeMap::from([
-                    ("theme".into(), "mocha".into()),
-                    ("obsidian".into(), "latte".into()),
-                ]),
-            ),
-            (
-                "linux/kde".into(),
-                std::collections::BTreeMap::from([("theme".into(), "latte".into())]),
-            ),
-        ]),
-    };
-    let source = "# themes\nshared {\n  theme = mocha  # base\n  obsidian = latte\n}\n\nlinux/kde {\n  theme = latte\n}\n";
-    let global = selection::switched(source, &selected, "shared", "theme", true, "latte");
-    assert_eq!(global, "# themes\nshared {\n  theme = latte  # base\n}\n");
+fn themes_resolve_from_package_to_group_to_the_unnamed_block() {
+    let (repo, targets) = repository();
+    let selected = selection::Selection::parse(&repo, &targets, PROFILE).unwrap();
+    assert_eq!(selected.default(), "mocha");
+    for (path, profile, scope) in [
+        ("shared/obsidian/theme.css", "latte", "shared/obsidian"),
+        ("shared/zsh/20-theme.zsh", "mocha", "shared"),
+        ("linux/kde/plasma/kdeglobals", "latte", "linux/kde"),
+        ("linux/arch/fastfetch/config.jsonc", "mocha", "linux/arch"),
+    ] {
+        assert_eq!(selected.for_path(path), profile, "{path}");
+        assert_eq!(selected.scope_of(path), scope, "{path}");
+    }
+}
+
+#[test]
+fn switching_a_theme_edits_only_the_unnamed_block() {
+    use selection::Scope;
+    let (repo, targets) = repository();
+    let selected = selection::Selection::parse(&repo, &targets, PROFILE).unwrap();
+    let hosts = &PROFILE[PROFILE.find("}\n\narchie").unwrap()..];
+    let switched =
+        |scope: &Scope, profile: &str| selection::switched(PROFILE, &selected, scope, profile);
     assert_eq!(
-        selection::switched(source, &selected, "shared", "theme", false, "mocha"),
-        source
+        switched(&Scope::Global, "latte"),
+        format!("# hosts\n{{\n  theme = latte  # base\n{hosts}")
     );
-    let package = selection::switched(source, &selected, "shared", "zsh", false, "latte");
-    assert!(package.contains("  obsidian = latte\n  zsh = latte\n}"));
-    assert!(package.contains("theme = mocha  # base"));
-    assert_eq!(selected.for_path("shared/obsidian/theme.css"), "latte");
-    assert_eq!(selected.for_path("shared/zsh/20-theme.zsh"), "mocha");
-    assert_eq!(selected.for_path("linux/kde/plasma/kdeglobals"), "latte");
+    assert_eq!(switched(&Scope::Default, "mocha"), PROFILE);
     assert_eq!(
-        selected.for_path("linux/arch/fastfetch/config.jsonc"),
-        "mocha"
+        switched(&Scope::Named("shared/zsh".into()), "latte"),
+        PROFILE.replace(
+            "linux/kde = latte\n",
+            "linux/kde = latte\n  shared/zsh = latte\n"
+        )
     );
+    assert_eq!(
+        switched(&Scope::Named("linux/kde".into()), "mocha"),
+        PROFILE.replace("linux/kde = latte", "linux/kde = mocha")
+    );
+}
+
+#[test]
+fn unusable_theme_assignments_are_reported_with_their_lines() {
+    let (repo, targets) = repository();
+    for (source, expected) in [
+        ("archie {\n}\n", "the unnamed block must set 'theme'"),
+        ("{\n  theme = nope\n}\n", "line 2: unknown profile 'nope'"),
+        ("{\n  theme =\n}\n", "line 2: 'theme' has no profile"),
+        (
+            "{\n  theme = mocha\n  linux/nope = latte\n}\n",
+            "line 3: nothing generated is scoped to 'linux/nope'",
+        ),
+        (
+            "{\n  theme = mocha\n  shared = latte\n}\n",
+            "line 3: 'shared' is set by 'theme'",
+        ),
+        (
+            "{\n  theme = mocha\n}\n\narchie {\n  theme = latte\n}\n",
+            "line 6: 'archie' cannot set a theme",
+        ),
+        (
+            "{\n  theme = mocha\n}\n\n{\n  theme = latte\n}\n",
+            "line 5: only one unnamed block is allowed",
+        ),
+    ] {
+        let error = selection::Selection::parse(&repo, &targets, source).unwrap_err();
+        assert!(error.starts_with("config/profile.dotfile is not usable:"));
+        assert!(error.contains(expected), "{source}\n{error}");
+    }
 }
 
 #[test]

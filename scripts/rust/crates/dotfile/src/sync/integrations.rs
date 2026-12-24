@@ -472,26 +472,26 @@ fn secret_health(
         health_issue(
             events,
             warnings,
-            context.root_config.join("keys.dotfile"),
+            context.root_config.join("key.dotfile"),
             error,
-            Some("add this machine to the identities block in config/keys.dotfile".to_string()),
+            Some("add this machine to the identities block in config/key.dotfile".to_string()),
         );
     } else if !command_exists("op") {
         health_issue(
             events,
             warnings,
-            context.root_config.join("keys.dotfile"),
+            context.root_config.join("key.dotfile"),
             "sops reads this machine's age key through op, which is missing".to_string(),
             Some("install the 1Password CLI".to_string()),
         );
     }
-    let recipients = load_recipients(&context.root_config.join("keys.dotfile"));
+    let recipients = load_recipients(&context.root_config.join("key.dotfile"));
     outcome.checked += 1;
     if recipients.is_empty() {
         health_issue(
             events,
             warnings,
-            context.root_config.join("keys.dotfile"),
+            context.root_config.join("key.dotfile"),
             "no age recipients are enrolled".to_string(),
             Some("run dotfile secret enroll <label>".to_string()),
         );
@@ -505,7 +505,7 @@ fn secret_health(
                 events,
                 warnings,
                 sops_config,
-                ".sops.yaml does not match config/keys.dotfile".to_string(),
+                ".sops.yaml does not match config/key.dotfile".to_string(),
                 Some("run dotfile secret sync".to_string()),
             );
         }

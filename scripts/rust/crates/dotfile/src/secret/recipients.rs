@@ -70,17 +70,17 @@ pub fn section(
 pub fn load(context: &Context) -> Result<Recipients, String> {
     let mut recipients = Recipients::new();
     for (number, line) in section(
-        &context.root_config.join("keys.dotfile"),
+        &context.root_config.join("key.dotfile"),
         "recipients",
         &BLOCKS,
     )? {
         let (label, key) = line.split_once('=').ok_or_else(|| {
-            format!("config/keys.dotfile:{number}: expected <label> = <age public key>")
+            format!("config/key.dotfile:{number}: expected <label> = <age public key>")
         })?;
         let (label, key) = (label.trim(), key.trim());
         if !valid_label(label) || !valid_key(key) {
             return Err(format!(
-                "config/keys.dotfile:{number}: invalid recipient label or age public key"
+                "config/key.dotfile:{number}: invalid recipient label or age public key"
             ));
         }
         if recipients
@@ -88,7 +88,7 @@ pub fn load(context: &Context) -> Result<Recipients, String> {
             .is_some()
         {
             return Err(format!(
-                "config/keys.dotfile:{number}: duplicate label '{label}'"
+                "config/key.dotfile:{number}: duplicate label '{label}'"
             ));
         }
     }
@@ -124,7 +124,7 @@ pub fn save(context: &Context, recipients: &Recipients) -> Result<bool, String> 
     let mut changes = Vec::new();
     if load(context)? != *recipients {
         changes.push((
-            context.root_config.join("keys.dotfile"),
+            context.root_config.join("key.dotfile"),
             document(context, recipients)?.into_bytes(),
         ));
     }
@@ -363,7 +363,7 @@ pub fn rewrite(
     }
     let mut staged_paths: Vec<_> = changes.iter().map(|(path, _)| path.clone()).collect();
     if load(context)? != *recipients {
-        let path = context.root_config.join("keys.dotfile");
+        let path = context.root_config.join("key.dotfile");
         changes.push((path.clone(), document(context, recipients)?.into_bytes()));
         staged_paths.push(path);
     }

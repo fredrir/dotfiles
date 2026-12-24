@@ -354,7 +354,7 @@ fn features_are_static_without_dynamic_registration() {
     );
     assert_eq!(lsp.capabilities["hoverProvider"], true);
     let text = "width = 1\n";
-    let uri = lsp.open(&path.join("hosts.dotfile"), "dotfile", text);
+    let uri = lsp.open(&path.join("profile.dotfile"), "dotfile", text);
     assert_eq!(lsp.completion(&uri, text, "wid"), Value::Null);
     assert_eq!(lsp.hover(&uri, text, "wid"), Value::Null);
     let document = json!({ "textDocument": { "uri": uri } });

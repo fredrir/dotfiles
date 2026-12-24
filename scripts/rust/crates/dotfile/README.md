@@ -24,7 +24,7 @@
 | --- | --- |
 | Dotfile commands | Native Rust executable |
 | Encryption | External `sops`; `age-keygen` for `--using` files |
-| Age identity | 1Password, `identities` in `config/keys.dotfile`; sops reads it via `SOPS_AGE_KEY_CMD` |
+| Age identity | 1Password, `identities` in `config/key.dotfile`; sops reads it via `SOPS_AGE_KEY_CMD` |
 | Shared key file | sops' default `keys.txt`, written by `dotfile sync` for other projects; never read here |
 | Git operations | External `git`; literal pathspecs and bounded blob batches |
 | System installation | Linux, `sudo install`, then `systemctl enable --now` for tracked presets; dry-run on macOS |
@@ -125,15 +125,15 @@ installed by `src/tooling/` as sync's first phase.
 
 | Host selection | Value |
 | --- | --- |
-| Order | argument, `SYSINFO_HOST`, `config/host`, hostname match in `config/hosts.dotfile` |
+| Order | argument, `SYSINFO_HOST`, `config/host`, hostname match in `config/profile.dotfile` |
 | Unlisted machine | links the unnamed block only |
 | Unknown name | fatal; lists the known hosts |
 
-| `config/targets.dotfile` | Applies to |
+| `config/target.dotfile` | Applies to |
 | --- | --- |
 | `{ … }` | every machine |
 | `<host> { … }` | that host; layered over the unnamed block |
 | Package group | `linux/<name>` or the first path component; active when the host maps a path in it |
-| `requirements.dotfile` block | hosts where that group is active |
+| `requirement.dotfile` block | hosts where that group is active |
 | `linux/arch/pkglist.txt`, `aurlist.txt`, `macos/Brewfile` | hosts where `linux/arch` or `macos` is active |
 | Unmapped links | left in place; only links to deleted files are pruned |

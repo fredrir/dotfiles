@@ -19,7 +19,6 @@ pub const HARDWARE_KEYS: &[&str] = &[
 pub struct Host {
     pub name: String,
     pub hostname: String,
-    pub role: String,
     pub hardware: BTreeMap<String, String>,
 }
 impl Host {
@@ -64,7 +63,7 @@ impl InventoryContext {
     pub fn hosts_file(&self) -> PathBuf {
         self.config
             .clone()
-            .unwrap_or_else(|| self.root.join("config/hosts.dotfile"))
+            .unwrap_or_else(|| self.root.join("config/profile.dotfile"))
     }
 }
 
@@ -74,10 +73,13 @@ pub fn parse_hosts(text: &str) -> Result<Vec<Host>, String> {
     let mut hosts: Vec<Host> = Vec::new();
     let syntax = Syntax {
         comments: Comments::Lines,
-        unnamed: false,
+        unnamed: true,
         sections: true,
     };
     for entry in blocks::parse_with(text, syntax)? {
+        if entry.block.is_empty() {
+            continue;
+        }
         if !valid_name(&entry.block) {
             return Err(format!(
                 "line {}: invalid host name: {}",
@@ -105,7 +107,6 @@ pub fn parse_hosts(text: &str) -> Result<Vec<Host>, String> {
         let host = &mut hosts[index];
         match (entry.section.as_str(), key.as_str()) {
             ("", "hostname") => host.hostname = value.into(),
-            ("hardware", "role") => host.role = value.into(),
             ("hardware", key) if HARDWARE_KEYS.contains(&key) => {
                 host.hardware.insert(key.into(), value.into());
             }
@@ -213,12 +214,9 @@ pub fn render_host(host: &Host) -> String {
     if !host.hostname.is_empty() {
         out.push_str(&format!("  hostname  = {}\n", host.hostname));
     }
-    let hardware = std::iter::once(("role", &host.role))
-        .chain(
-            HARDWARE_KEYS
-                .iter()
-                .filter_map(|key| Some((*key, host.hardware.get(*key)?))),
-        )
+    let hardware = HARDWARE_KEYS
+        .iter()
+        .filter_map(|key| Some((*key, host.hardware.get(*key)?)))
         .filter(|(_, value)| !value.is_empty())
         .collect::<Vec<_>>();
     if let Some(width) = hardware.iter().map(|(key, _)| key.len()).max() {

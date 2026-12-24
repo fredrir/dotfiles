@@ -70,7 +70,7 @@ impl std::fmt::Display for Reference {
 pub fn load(context: &Context) -> Result<Identities, String> {
     let mut identities = Identities::new();
     for (number, line) in recipients::section(
-        &context.root_config.join("keys.dotfile"),
+        &context.root_config.join("key.dotfile"),
         BLOCK,
         &recipients::BLOCKS,
     )? {
@@ -81,11 +81,11 @@ pub fn load(context: &Context) -> Result<Identities, String> {
                 .zip(Reference::parse(reference.trim()))
         });
         let (label, reference) = parsed.ok_or_else(|| {
-            format!("config/keys.dotfile:{number}: expected <label> = op://<vault>/<item>")
+            format!("config/key.dotfile:{number}: expected <label> = op://<vault>/<item>")
         })?;
         if identities.insert(label.to_string(), reference).is_some() {
             return Err(format!(
-                "config/keys.dotfile:{number}: duplicate identity '{label}'"
+                "config/key.dotfile:{number}: duplicate identity '{label}'"
             ));
         }
     }
@@ -113,7 +113,7 @@ pub fn this(context: &Context) -> Result<(String, Reference), String> {
         )
     })?;
     let reference = load(context)?.remove(&host).ok_or_else(|| {
-        format!("no 1Password identity for '{host}'; add it to the identities block in config/keys.dotfile")
+        format!("no 1Password identity for '{host}'; add it to the identities block in config/key.dotfile")
     })?;
     Ok((host, reference))
 }

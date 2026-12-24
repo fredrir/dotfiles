@@ -34,7 +34,7 @@ struct Sandbox {
 impl Sandbox {
     fn new(module_source: &str) -> Self {
         let temporary = tree_pairs(&[
-            ("repo/config/targets.dotfile", ""),
+            ("repo/config/target.dotfile", ""),
             ("repo/scripts/go/go.mod", GO_MOD),
             ("repo/scripts/go/go.sum", GO_SUM),
             ("repo/scripts/go/patches/example.com/lib.patch", PATCH),

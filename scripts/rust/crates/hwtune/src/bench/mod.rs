@@ -404,7 +404,7 @@ fn resolve_host(explicit: &str) -> Result<(String, bool), String> {
     let detected = sysinfo::inventory::local_hostnames();
     let primary = detected.first().map(String::as_str).unwrap_or("unknown");
     eprintln!(
-        "hwtune bench: this machine is not described in config/hosts.dotfile (hostname {primary})"
+        "hwtune bench: this machine is not described in config/profile.dotfile (hostname {primary})"
     );
     require_terminal("adopting a host")?;
     let choice = menu::choose(
@@ -424,14 +424,12 @@ fn resolve_host(explicit: &str) -> Result<(String, bool), String> {
             }
             if known.iter().any(|h| h.name == name) {
                 return Err(format!(
-                    "{name} is already described in config/hosts.dotfile"
+                    "{name} is already described in config/profile.dotfile"
                 ));
             }
-            let role = prompt("role", "desktop")?;
             let host = sysinfo::inventory::Host {
                 name: name.clone(),
                 hostname: detected.first().cloned().unwrap_or_default(),
-                role,
                 ..Default::default()
             };
             let path = hosts::append_host(&host)?;

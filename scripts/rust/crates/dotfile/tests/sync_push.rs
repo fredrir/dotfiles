@@ -47,11 +47,11 @@ impl Machines {
         let local = machines.local();
         for (path, content) in [
             (
-                "config/targets.dotfile",
+                "config/target.dotfile",
                 "{\n  shared/git/.gitconfig = ~/.gitconfig\n}\n",
             ),
             (
-                "config/hosts.dotfile",
+                "config/profile.dotfile",
                 "macie {\n  hostname = macie\n}\n\narchie {\n  hostname = archie\n}\n",
             ),
             ("shared/git/.gitconfig", "[user]\nname = Test\n"),

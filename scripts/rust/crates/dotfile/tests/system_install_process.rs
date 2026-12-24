@@ -39,7 +39,7 @@ impl Fixture {
         fs::write(root.join("shared/service/etc/first.conf"), "first\n").unwrap();
         fs::write(root.join("shared/service/etc/second.conf"), "second\n").unwrap();
         fs::write(
-            root.join("config/targets.dotfile"),
+            root.join("config/target.dotfile"),
             format!("{{\n  shared/service/etc = {}\n}}\n", destination.display()),
         )
         .unwrap();

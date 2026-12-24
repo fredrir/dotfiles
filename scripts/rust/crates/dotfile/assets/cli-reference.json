@@ -229,7 +229,7 @@
     "dotfile secret roll": "Replaces a recipient's key while keeping its label.",
     "dotfile secret rekey": "Gives every encrypted file a new data key without changing recipients.",
     "dotfile secret keys": "Lists the enrolled recipients.",
-    "dotfile secret sync": "Regenerates `.sops.yaml` from `config/keys.dotfile`.",
+    "dotfile secret sync": "Regenerates `.sops.yaml` from `config/key.dotfile`.",
     "dotfile secret doctor": "Checks identities, recipients, hooks, and encrypted files.",
     "dotfile secret add": "Encrypts a live file into the repository and keeps it in place.",
     "dotfile secret edit": "Opens a tracked secret in `$EDITOR` and reapplies it.",

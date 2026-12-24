@@ -20,7 +20,7 @@ fn context() -> (tempfile::TempDir, Context) {
 #[test]
 fn recipients_parse_validate_and_format_stably() {
     let (_temporary, context) = context();
-    let path = context.root_config.join("keys.dotfile");
+    let path = context.root_config.join("key.dotfile");
     assert!(recipients::load(&context).unwrap().is_empty());
     let key = format!("age1{}", "q".repeat(58));
     std::fs::write(&path, format!("recipients {{\n  alpha = {key}\n}}\n")).unwrap();
@@ -51,7 +51,7 @@ fn identities_parse_alongside_recipients_and_render_after_them() {
     let (_temporary, context) = context();
     let key = format!("age1{}", "q".repeat(58));
     std::fs::write(
-        context.root_config.join("keys.dotfile"),
+        context.root_config.join("key.dotfile"),
         format!(
             "recipients {{\n  alpha = {key}\n}}\n\nidentities {{\n  alpha = op://Secure/ALPHA KEY\n  beta  = op://Dev/BETA\n}}\n"
         ),

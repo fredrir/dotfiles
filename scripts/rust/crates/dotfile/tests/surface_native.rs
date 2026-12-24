@@ -41,7 +41,7 @@ fn host_completions_follow_the_inventory_override_and_fail_quietly() {
     let hosts = context.root.join("custom-hosts.dotfile");
     fs::write(
         &hosts,
-        "laptop {\n  hardware {\n    role = laptop\n  }\n}\n",
+        "{\n  theme = mocha\n}\n\nlaptop {\n  hostname = laptop\n}\n",
     )
     .unwrap();
     context
@@ -49,7 +49,7 @@ fn host_completions_follow_the_inventory_override_and_fail_quietly() {
         .insert("SYSINFO_CONFIG".into(), hosts.clone().into());
     assert_eq!(
         dotfile_cli::surface::values::lines(&context, "hosts"),
-        ["laptop:laptop"]
+        ["laptop"]
     );
     fs::write(&hosts, "invalid inventory").unwrap();
     assert!(dotfile_cli::surface::values::lines(&context, "hosts").is_empty());

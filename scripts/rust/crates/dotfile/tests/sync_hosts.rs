@@ -16,11 +16,11 @@ impl Sandbox {
     fn new() -> Self {
         let temporary = tree_pairs(&[
             (
-                "repo/config/hosts.dotfile",
+                "repo/config/profile.dotfile",
                 "archie {\n  hostname = archie\n}\n\nmacie {\n  hostname = macie\n}\n",
             ),
             (
-                "repo/config/targets.dotfile",
+                "repo/config/target.dotfile",
                 "{\n  shared/git = ~/.config/git\n  zebra/editor = ~/.config/editor\n}\n\n\
                  archie {\n  config/units/archie = ~/.config/units\n}\n\n\
                  macie {\n  config/units/macie = ~/.config/agents\n  apple/editor = ~/.config/editor\n}\n",
@@ -134,11 +134,11 @@ fn a_listed_hostname_selects_the_host() {
 fn an_unlisted_machine_links_only_the_unnamed_block() {
     let sandbox = Sandbox::new();
     fs::write(
-        sandbox.root.join("config/hosts.dotfile"),
+        sandbox.root.join("config/profile.dotfile"),
         "archie {\n  hostname = not-this-machine\n}\n",
     )
     .unwrap();
-    let targets = sandbox.root.join("config/targets.dotfile");
+    let targets = sandbox.root.join("config/target.dotfile");
     let text = fs::read_to_string(&targets).unwrap();
     fs::write(&targets, &text[..text.find("macie {").unwrap()]).unwrap();
     sandbox.sync("elsewhere", &[]);
@@ -157,7 +157,7 @@ fn unknown_hosts_fail_before_anything_is_linked() {
     assert!(
         unknown
             .stderr
-            .contains("unknown host 'ubuntu' (config/hosts.dotfile lists: archie, macie)"),
+            .contains("unknown host 'ubuntu' (config/profile.dotfile lists: archie, macie)"),
         "{}",
         unknown.stderr
     );

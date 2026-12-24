@@ -43,7 +43,7 @@ impl Context {
             ));
         }
         let context = Self {
-            targets_file: root_config.join("targets.dotfile"),
+            targets_file: root_config.join("target.dotfile"),
             process_env: BTreeMap::new(),
             root,
             home,

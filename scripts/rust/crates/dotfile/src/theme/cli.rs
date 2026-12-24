@@ -2,7 +2,7 @@ use super::{
     Result, emitters,
     model::Repository,
     plan, preview,
-    selection::{self, Selection},
+    selection::{self, Scope, Selection},
 };
 use crate::{context::Context, lock::MutationLock};
 use clap::Subcommand;
@@ -72,7 +72,7 @@ pub fn run(args: Args, context: &Context) -> Result<ExitCode> {
     } else {
         None
     };
-    let repo = Repository::load(&context.root, &context.root_config)?;
+    let repo = Repository::load(&context.root)?;
     if let Some(Command::Check) = args.command {
         super::validate::all(&repo)?;
         println!("  {} profiles valid", repo.themes.len());
@@ -171,29 +171,19 @@ pub fn run(args: Args, context: &Context) -> Result<ExitCode> {
                 };
             };
             repo.theme(&profile)?;
-            let (group, key, global) =
-                selection::scope(scope.as_deref().unwrap_or("shared"), &targets)?;
-            if global && !selection.overrides().is_empty() {
+            let scope = selection::scope(scope.as_deref().unwrap_or("shared"), &targets)?;
+            if scope == Scope::Global && !selection.scopes.is_empty() {
                 println!("  drops the assignments below:");
-                for (g, k) in selection.overrides() {
-                    println!(
-                        "      {} = {}",
-                        if k == "theme" {
-                            g.clone()
-                        } else {
-                            format!("{g}/{k}")
-                        },
-                        selection.current(&g, &k)
-                    );
+                for (name, profile) in &selection.scopes {
+                    println!("      {name} = {profile}");
                 }
                 if preview::interactive() && !preview::confirm("drop them?")? {
                     return Ok(ExitCode::SUCCESS);
                 }
             }
-            let path = repo.root_config.join("theme/profiles.dotfile");
+            let path = repo.root.join(crate::hosts::FILE);
             let source = fs::read_to_string(&path).map_err(|e| e.to_string())?;
-            let candidate =
-                selection::switched(&source, &selection, &group, &key, global, &profile);
+            let candidate = selection::switched(&source, &selection, &scope, &profile);
             let candidate = if candidate == source {
                 candidate
             } else {
@@ -206,16 +196,7 @@ pub fn run(args: Args, context: &Context) -> Result<ExitCode> {
                 &changes,
                 (candidate != source).then_some(candidate.as_str()),
             )?;
-            println!(
-                "  {} → {profile}",
-                if global {
-                    "global".into()
-                } else if key == "theme" {
-                    group
-                } else {
-                    format!("{group}/{key}")
-                }
-            );
+            println!("  {} → {profile}", scope.label());
             plan::print(&changes, false);
             if changes
                 .iter()
@@ -255,7 +236,7 @@ fn formatted(context: &Context, text: &str) -> Result<String> {
         input.seek(SeekFrom::Start(0))?;
         let mut command = context.command("dotfmt");
         command
-            .args(["-l", "conf", "--stdin", "config/theme/profiles.dotfile"])
+            .args(["-l", "conf", "--stdin", crate::hosts::FILE])
             .current_dir(&context.root)
             .stdin(Stdio::from(input));
         crate::process::output(

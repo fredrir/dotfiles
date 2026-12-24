@@ -222,13 +222,9 @@ fn fixture_measurement_for_host(
 ) -> Bin {
     let tools = root.join("bin");
     fs::create_dir_all(&tools).unwrap();
-    let config = root.join("config/hosts.dotfile");
+    let config = root.join("config/profile.dotfile");
     fs::create_dir_all(config.parent().unwrap()).unwrap();
-    fs::write(
-        &config,
-        "archie {\n  hardware {\n    role = desktop\n  }\n}\n",
-    )
-    .unwrap();
+    fs::write(&config, "archie {\n  hostname = archie\n}\n").unwrap();
     let manifest = root.join("artifacts.jsonl");
     fs::write(&manifest, "").unwrap();
     binary(store)
@@ -341,7 +337,7 @@ fn unsaved_unknown_hosts_measure_without_adoption_or_host_mutations() {
     let config_home = root.path().join("config-home");
     let command = fixture_measurement_for_host(root.path(), &store, "cache", "unregistered");
     sysbench_fixture(root.path());
-    let hosts_path = root.path().join("config/hosts.dotfile");
+    let hosts_path = root.path().join("config/profile.dotfile");
     let before = fs::read(&hosts_path).unwrap();
     let result = command
         .arg("--no-save")

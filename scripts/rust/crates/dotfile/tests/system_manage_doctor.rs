@@ -27,7 +27,7 @@ impl Fixture {
             fs::create_dir_all(path).unwrap();
         }
         fs::write(
-            root.join("config/targets.dotfile"),
+            root.join("config/target.dotfile"),
             "{\n  shared = ~/.config\n}\n",
         )
         .unwrap();
@@ -54,14 +54,14 @@ impl Fixture {
     }
     fn host(&self, name: &str, targets: &str) {
         self.write(
-            "config/hosts.dotfile",
+            "config/profile.dotfile",
             &format!("{name} {{\n  hostname = {name}\n}}\n"),
         );
         self.write("config/host", &format!("{name}\n"));
-        self.write("config/targets.dotfile", targets);
+        self.write("config/target.dotfile", targets);
     }
     fn targets(&self) -> String {
-        fs::read_to_string(self.root.join("config/targets.dotfile")).unwrap()
+        fs::read_to_string(self.root.join("config/target.dotfile")).unwrap()
     }
     fn command(&self) -> Bin {
         Bin::new(env!("CARGO_BIN_EXE_dotfile"))
@@ -95,7 +95,7 @@ impl Fixture {
         self.write("shared/service/.system", "");
         self.write("shared/service/etc/service.conf", text);
         self.write(
-            "config/targets.dotfile",
+            "config/target.dotfile",
             &format!("{{\n  shared/service/etc = {}\n}}\n", target.display()),
         );
         target
@@ -157,7 +157,7 @@ fn system_rejects_home_targets_and_symlink_aliases() {
     let alias = fixture.temporary.path().join("alias");
     std::os::unix::fs::symlink(&fixture.home, &alias).unwrap();
     fixture.write(
-        "config/targets.dotfile",
+        "config/target.dotfile",
         &format!("{{\n  shared/service/etc = {}\n}}\n", alias.display()),
     );
     let result = fixture.command().args(["system", "status"]).run();
@@ -239,7 +239,7 @@ fn add_rollback_restores_original_config_and_git_index_on_staging_failure() {
     assert!(!fixture.root.join("shared/widget").exists());
     assert_eq!(fs::read(fixture.root.join(".git/index")).unwrap(), index);
     assert_eq!(
-        fs::read_to_string(fixture.root.join("config/targets.dotfile")).unwrap(),
+        fs::read_to_string(fixture.root.join("config/target.dotfile")).unwrap(),
         "{\n  shared = ~/.config\n}\n"
     );
 }
@@ -384,7 +384,7 @@ fn add_into_an_existing_package_maps_only_the_added_file() {
     fixture.write("shared/tools/ruff.toml", "a=1\n");
     fixture.write("shared/tools/unlinked.toml", "a=1\n");
     fixture.write(
-        "config/targets.dotfile",
+        "config/target.dotfile",
         "{\n  shared/tools/ruff.toml = ~/.config/ruff/ruff.toml\n}\n",
     );
     let source = fixture.home.join(".config/taplo/taplo.toml");
@@ -417,7 +417,7 @@ fn an_unlisted_machine_cannot_add_host_files() {
         .arg("--arch")
         .run();
     assert_eq!(added.code(), Some(1));
-    assert!(added.stderr.contains("not in config/hosts.dotfile"));
+    assert!(added.stderr.contains("not in config/profile.dotfile"));
     assert_eq!(fixture.targets(), before);
     assert!(!source.is_symlink());
 }
@@ -427,9 +427,9 @@ fn another_hosts_files_cannot_be_removed_from_this_one() {
     let fixture = Fixture::new();
     fixture.write("linux/arch/widget/a", "a");
     fixture.host("macie", "");
-    fixture.write("config/hosts.dotfile", "macie {\n}\n\narchie {\n}\n");
+    fixture.write("config/profile.dotfile", "macie {\n}\n\narchie {\n}\n");
     fixture.write(
-        "config/targets.dotfile",
+        "config/target.dotfile",
         "archie {\n  linux/arch/widget = ~/.config/widget\n}\n",
     );
     let removed = fixture
@@ -454,7 +454,7 @@ fn symlinked_targets_cannot_redirect_transaction_writes() {
     fs::write(&source, "original\n").unwrap();
     let victim = fixture.temporary.path().join("victim");
     fs::write(&victim, "{\n}\n").unwrap();
-    let targets = fixture.root.join("config/targets.dotfile");
+    let targets = fixture.root.join("config/target.dotfile");
     fs::remove_file(&targets).unwrap();
     std::os::unix::fs::symlink(&victim, &targets).unwrap();
     let result = fixture.command().arg("add").arg(&source).run();

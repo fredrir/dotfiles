@@ -58,7 +58,7 @@ pub fn repo_root() -> PathBuf {
     let compiled = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     for start in executable.iter().chain(std::iter::once(&compiled)) {
         for path in start.ancestors() {
-            if path.join("config/targets.dotfile").is_file() || path.join(".git").exists() {
+            if path.join("config/target.dotfile").is_file() || path.join(".git").exists() {
                 return path.to_path_buf();
             }
         }

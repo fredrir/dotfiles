@@ -87,7 +87,7 @@ pub fn run(args: Args, context: &Context) -> Result<ExitCode, String> {
             let recipients = recipients::load(context)?;
             let mine = identity::this(context).ok().map(|(host, _)| host);
             if recipients.is_empty() {
-                println!("no recipients in config/keys.dotfile");
+                println!("no recipients in config/key.dotfile");
             }
             for (label, key) in recipients {
                 println!(

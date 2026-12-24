@@ -22,7 +22,7 @@ impl Sandbox {
     fn with_manager(manager: &str) -> Self {
         let temporary = tree_pairs(&[
             (
-                "repo/config/targets.dotfile",
+                "repo/config/target.dotfile",
                 "{\n  shared/git/.gitconfig = ~/.gitconfig\n}\n",
             ),
             ("repo/shared/git/.gitconfig", "[user]\nname = Test\n"),

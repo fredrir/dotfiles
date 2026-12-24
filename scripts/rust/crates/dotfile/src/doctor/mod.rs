@@ -298,7 +298,7 @@ fn requirement_rows(
     probes: &Probes<'_>,
 ) -> Result<Vec<Row>, String> {
     let mut requirements = BTreeMap::<(String, String), Requirement>::new();
-    for entry in grouped(context, "requirements.dotfile", groups)? {
+    for entry in grouped(context, "requirement.dotfile", groups)? {
         let (name, value) = entry.split();
         let optional = name.starts_with('?');
         let name = name.trim_start_matches('?').trim();
@@ -311,7 +311,7 @@ fn requirement_rows(
         };
         if name.is_empty() {
             return Err(format!(
-                "config/requirements.dotfile:{}: empty entry",
+                "config/requirement.dotfile:{}: empty entry",
                 entry.number
             ));
         }

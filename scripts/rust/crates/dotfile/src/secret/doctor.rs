@@ -93,9 +93,9 @@ pub fn run(context: &Context, all: bool) -> Result<ExitCode, String> {
         if policy_matches { "ok" } else { "bad" },
         ".sops.yaml",
         if policy_matches {
-            "matches config/keys.dotfile".into()
+            "matches config/key.dotfile".into()
         } else {
-            "does not match config/keys.dotfile; run dotfile secret sync".into()
+            "does not match config/key.dotfile; run dotfile secret sync".into()
         },
     );
     let paths = scan::encrypted_paths(context)?;
@@ -203,7 +203,7 @@ pub fn run(context: &Context, all: bool) -> Result<ExitCode, String> {
     if all {
         println!(
             "keys   {}\nsops   {}",
-            context.root_config.join("keys.dotfile").display(),
+            context.root_config.join("key.dotfile").display(),
             context.root.join(".sops.yaml").display()
         );
     }

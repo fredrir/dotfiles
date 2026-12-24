@@ -193,7 +193,7 @@ lsof -nP -iTCP -sTCP:LISTEN | grep 844          # exactly the intended addresses
 | Live | `~/.local/share/wezterm/mtls/{ca,cert,private_key}.pem` |
 | Encrypted | `linux/arch/wezterm-mtls/`, `macos/wezterm-mtls/` |
 | Restored by | `./setup.sh` / `dotfile sync`, through `op` |
-| Age identity | 1Password; `identities` in `config/keys.dotfile` |
+| Age identity | 1Password; `identities` in `config/key.dotfile` |
 | CA key | offline; needed only to re-issue |
 | Leaves expire | 2036-09-19 |
 

@@ -11,8 +11,8 @@ impl Fixture {
         let root = tempfile::tempdir().unwrap();
         std::fs::create_dir(root.path().join("config")).unwrap();
         std::fs::write(
-            root.path().join("config/hosts.dotfile"),
-            "fixture {\n hardware {\n  role = server\n }\n}\n",
+            root.path().join("config/profile.dotfile"),
+            "{\n theme = mocha\n}\nfixture {\n hardware {\n  cpu = Fixture\n }\n}\n",
         )
         .unwrap();
         Self { root }
@@ -27,7 +27,7 @@ impl Fixture {
             .env("SYSINFO_HOST", "fixture")
             .env(
                 "SYSINFO_CONFIG",
-                self.root.path().join("config/hosts.dotfile"),
+                self.root.path().join("config/profile.dotfile"),
             )
             .env("PATH", self.root.path())
             .env("SHELL", "/bin/sh")
@@ -227,7 +227,7 @@ fn reports_do_not_read_benchmark_history_or_mutate_host_configuration() {
     let history = fixture.root.path().join("config/hwtune/benchmarks");
     std::fs::create_dir_all(&history).unwrap();
     std::fs::write(history.join("store.json"), "{broken\n").unwrap();
-    let config = fixture.root.path().join("config/hosts.dotfile");
+    let config = fixture.root.path().join("config/profile.dotfile");
     let before = std::fs::read(&config).unwrap();
     report(&fixture.output(&["--json", "--health"]));
     assert_eq!(std::fs::read(config).unwrap(), before);

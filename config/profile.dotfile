@@ -1,8 +1,11 @@
+{
+  theme  = sexy-purple
+}
+
 archie {
   hostname  = archie
 
   hardware {
-    role          = desktop
     cpu           = AMD Ryzen 7 9800X3D
     cpu_cooler    = ARCTIC Liquid Freezer III 420
     motherboard   = ASUS TUF GAMING B850-PLUS WIFI
@@ -17,7 +20,6 @@ macie {
   hostname  = macie
 
   hardware {
-    role    = laptop
     cpu     = M5 Pro
     memory  = APPLE Unified 24 GB
   }

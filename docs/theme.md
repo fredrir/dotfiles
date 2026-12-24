@@ -69,19 +69,20 @@ so generated snapshots deliberately do not attach that stale schema.
 
 ## Profile assignment
 
-`config/theme/profiles.dotfile` declares which profile each group uses and allows package-specific
-overrides:
+The unnamed block of `config/profile.dotfile` sets the theme for every host. Groups and packages can
+override it by path:
 
 ```text
-shared {
-  theme    = mocha
-  obsidian = latte
-}
-
-linux/kde {
-  theme = latte
+{
+  theme            = mocha
+  shared/obsidian  = latte
+  linux/kde        = latte
 }
 ```
+
+`dotfile theme switch PROFILE [SCOPE]` edits that block: no scope sets `theme`, `global` also drops
+the overrides, and a group or `group/package` adds one. Generated files are committed, so a host
+block cannot set its own theme.
 
 | Group | Owns |
 | --- | --- |

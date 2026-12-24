@@ -26,7 +26,7 @@ impl Fixture {
         let home = temp.path().join("home");
         fs::create_dir_all(root.join("config")).unwrap();
         fs::create_dir_all(temp.path().join("staging")).unwrap();
-        fs::write(root.join("config/targets.dotfile"), "").unwrap();
+        fs::write(root.join("config/target.dotfile"), "").unwrap();
         support::declare_host(&root);
         let onepassword = OnePassword::install(temp.path());
         assert!(

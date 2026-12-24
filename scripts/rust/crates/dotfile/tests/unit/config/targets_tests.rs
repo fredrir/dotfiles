@@ -46,7 +46,7 @@ fn malformed_rules_name_their_line() {
     for (text, expected) in [
         (
             "{\n}\nmackie {\n}\n",
-            "line 3: unknown host 'mackie' (config/hosts.dotfile lists: archie, macie)",
+            "line 3: unknown host 'mackie' (config/profile.dotfile lists: archie, macie)",
         ),
         (
             "{\n  shared/vim\n}\n",

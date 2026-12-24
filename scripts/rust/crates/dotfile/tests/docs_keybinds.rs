@@ -355,7 +355,7 @@ fn discovery_prunes_unrelated_packages_and_preserves_overrides_and_linux_variant
 #[test]
 fn cli_check_reports_drift_from_a_child_directory() {
     let dir = tempfile::tempdir().unwrap();
-    put(dir.path(), "config/targets.dotfile", "");
+    put(dir.path(), "config/target.dotfile", "");
     put(
         dir.path(),
         "shared/zsh/60-keybinds.zsh",

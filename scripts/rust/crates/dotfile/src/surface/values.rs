@@ -97,7 +97,7 @@ fn values(context: &Context, source: &str) -> Result<Vec<String>, String> {
         "hosts" => Ok(
             sysinfo::inventory::load_hosts_from(&context.inventory().hosts_file())?
                 .into_iter()
-                .map(|host| row(&host.name, &host.role))
+                .map(|host| escaped(&host.name))
                 .collect(),
         ),
         _ => Ok(Vec::new()),

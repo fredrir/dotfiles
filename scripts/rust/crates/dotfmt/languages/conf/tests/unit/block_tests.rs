@@ -218,28 +218,24 @@ fn settings_can_turn_the_layout_off() {
 fn every_tracked_dotfile_survives_a_round_trip() {
     let fixtures = [
         (
-            "config/hosts.dotfile",
-            include_str!("../../../../../../../../config/hosts.dotfile"),
+            "config/profile.dotfile",
+            include_str!("../../../../../../../../config/profile.dotfile"),
         ),
         (
-            "config/keys.dotfile",
-            include_str!("../../../../../../../../config/keys.dotfile"),
+            "config/key.dotfile",
+            include_str!("../../../../../../../../config/key.dotfile"),
         ),
         (
-            "config/theme/profiles.dotfile",
-            include_str!("../../../../../../../../config/theme/profiles.dotfile"),
-        ),
-        (
-            "config/requirements.dotfile",
-            include_str!("../../../../../../../../config/requirements.dotfile"),
+            "config/requirement.dotfile",
+            include_str!("../../../../../../../../config/requirement.dotfile"),
         ),
         (
             "config/scan.dotfile",
             include_str!("../../../../../../../../config/scan.dotfile"),
         ),
         (
-            "config/targets.dotfile",
-            include_str!("../../../../../../../../config/targets.dotfile"),
+            "config/target.dotfile",
+            include_str!("../../../../../../../../config/target.dotfile"),
         ),
     ];
     for (name, text) in fixtures {

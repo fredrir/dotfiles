@@ -293,18 +293,8 @@ pub fn run(cli: Cli) -> Result<ExitCode, String> {
             let values = if source == "profiles" {
                 Ok(crate::profile::complete())
             } else if source == "known-hosts" {
-                bench::hosts::load_hosts().map(|hosts| {
-                    hosts
-                        .into_iter()
-                        .map(|host| {
-                            format!(
-                                "{}:{}",
-                                host.name,
-                                host.role.split_whitespace().collect::<Vec<_>>().join(" ")
-                            )
-                        })
-                        .collect()
-                })
+                bench::hosts::load_hosts()
+                    .map(|hosts| hosts.into_iter().map(|host| host.name).collect())
             } else {
                 bench::complete(&source)
             };

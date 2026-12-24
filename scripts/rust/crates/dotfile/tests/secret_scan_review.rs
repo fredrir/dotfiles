@@ -28,7 +28,7 @@ impl Fixture {
         let root = temporary.path().join("repo");
         let home = temporary.path().join("home");
         fs::create_dir_all(root.join("config")).unwrap();
-        fs::write(root.join("config/targets.dotfile"), "").unwrap();
+        fs::write(root.join("config/target.dotfile"), "").unwrap();
         let fixture = Self {
             temporary,
             root,
@@ -39,7 +39,7 @@ impl Fixture {
         fixture.git(&["config", "user.email", "review@example.invalid"]);
         fixture.git(&["config", "core.hooksPath", "/dev/null"]);
         fixture.git(&["config", "commit.gpgSign", "false"]);
-        fixture.git(&["add", "config/targets.dotfile"]);
+        fixture.git(&["add", "config/target.dotfile"]);
         fixture.git(&["commit", "-qm", "initial"]);
         fixture
     }

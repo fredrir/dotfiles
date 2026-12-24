@@ -7,7 +7,7 @@ use workstation::blocks::{self, Comments, Entry, Syntax};
 use super::validate_relative;
 use crate::context::Context;
 
-pub const FILE: &str = "config/targets.dotfile";
+pub const FILE: &str = "config/target.dotfile";
 
 #[derive(Clone, Debug, Default)]
 pub struct Targets {

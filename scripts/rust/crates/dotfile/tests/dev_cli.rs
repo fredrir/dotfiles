@@ -15,7 +15,7 @@ struct Sandbox {
 impl Sandbox {
     fn new() -> Self {
         let root = tree_pairs(&[
-            ("config/targets.dotfile", ""),
+            ("config/target.dotfile", ""),
             (
                 "scripts/rust/Cargo.toml",
                 "[workspace]\nmembers = ['crates/ui/file-explorer', 'crates/git/gget', 'crates/dotfile']\n",
@@ -309,7 +309,7 @@ fn real_nextest_accepts_prebuilt_metadata_and_doctests_keep_the_package_selectio
         return;
     }
     let root = tree_pairs(&[
-        ("config/targets.dotfile", ""),
+        ("config/target.dotfile", ""),
         (
             "scripts/rust/Cargo.toml",
             "[workspace]\nmembers = ['crates/demo']\nresolver = '2'\n",

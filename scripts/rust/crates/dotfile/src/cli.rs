@@ -19,7 +19,7 @@ pub enum Resolution {
 pub struct SyncCli {
     #[arg(
         value_name = "HOST",
-        help = "Host in config/hosts.dotfile to reconcile as; this machine by default"
+        help = "Host in config/profile.dotfile to reconcile as; this machine by default"
     )]
     pub host: Option<String>,
 

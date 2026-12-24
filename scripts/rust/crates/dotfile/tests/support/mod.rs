@@ -110,12 +110,12 @@ impl OnePassword {
 pub fn declare_host(root: &Path) {
     fs::create_dir_all(root.join("config")).unwrap();
     fs::write(
-        root.join("config/hosts.dotfile"),
+        root.join("config/profile.dotfile"),
         format!("{HOST} {{\n  hostname = {HOST}\n}}\n"),
     )
     .unwrap();
     fs::write(
-        root.join("config/keys.dotfile"),
+        root.join("config/key.dotfile"),
         format!("identities {{\n  {HOST} = op://{VAULT}/{ITEM}\n}}\n"),
     )
     .unwrap();

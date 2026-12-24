@@ -4,7 +4,7 @@ use sysinfo::inventory::Host;
 
 use crate::context::Context;
 
-pub const FILE: &str = "config/hosts.dotfile";
+pub const FILE: &str = "config/profile.dotfile";
 
 pub const SHARED: &str = "shared";
 

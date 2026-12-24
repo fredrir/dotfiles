@@ -32,11 +32,11 @@ fn malformed_blocks_fail_before_consumers_receive_entries() {
 #[test]
 fn missing_file_is_empty_but_invalid_content_is_an_error() {
     let root = tempfile::tempdir().unwrap();
-    let path = root.path().join("hosts.dotfile");
+    let path = root.path().join("profile.dotfile");
     assert!(blocks::read(&path).unwrap().is_empty());
     std::fs::write(&path, "outside").unwrap();
     let error = blocks::read(&path).unwrap_err();
-    assert!(error.contains("hosts.dotfile"));
+    assert!(error.contains("profile.dotfile"));
     assert!(error.contains("line 1"));
 }
 

@@ -30,7 +30,7 @@ impl Sandbox {
     fn new() -> Self {
         let temporary = tree_pairs(&[
             (
-                "repo/config/targets.dotfile",
+                "repo/config/target.dotfile",
                 "{\n  shared/units = ~/.config/systemd/user\n}\n",
             ),
             (

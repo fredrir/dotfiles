@@ -26,7 +26,7 @@ impl Sandbox {
     fn new() -> Self {
         let temporary = tree_pairs(&[
             (
-                "repo/config/targets.dotfile",
+                "repo/config/target.dotfile",
                 "{\n  config/theme/bat = ~/.config/bat\n}\n",
             ),
             ("repo/config/theme/bat/themes/Test.tmTheme", "<plist/>\n"),

@@ -235,33 +235,26 @@ pub fn next(
         options.extend(groups.keys().cloned());
         let mut details = vec![selection.default().into()];
         details.extend(groups.iter().map(|(group, packages)| {
-            format!(
-                "{}   {}",
-                selection.current(group, "theme"),
-                packages.join(", ")
-            )
+            format!("{}   {}", selection.group(group), packages.join(", "))
         }));
         return Some(Column::new("scope", options, details));
     }
     if let Some(pick) = last.filter(|p| p.kind == "scope") {
         let packages = groups.get(&pick.option)?;
         if packages.len() < 2 {
-            return Some(profile_column(
-                repo,
-                selection.current(&pick.option, "theme"),
-            ));
+            return Some(profile_column(repo, selection.group(&pick.option)));
         }
         let mut options = vec!["group".into()];
         options.extend(packages.iter().cloned());
         let mut details = vec![format!(
             "every file in {}, now {}",
             pick.option,
-            selection.current(&pick.option, "theme")
+            selection.group(&pick.option)
         )];
         details.extend(
             packages
                 .iter()
-                .map(|p| selection.current(&pick.option, p).into()),
+                .map(|p| selection.package(&pick.option, p).into()),
         );
         return Some(Column::new("package", options, details));
     }
@@ -269,14 +262,11 @@ pub fn next(
         let group = &picks.iter().find(|p| p.kind == "scope")?.option;
         return Some(profile_column(
             repo,
-            selection.current(
-                group,
-                if pick.index == 0 {
-                    "theme"
-                } else {
-                    &pick.option
-                },
-            ),
+            if pick.index == 0 {
+                selection.group(group)
+            } else {
+                selection.package(group, &pick.option)
+            },
         ));
     }
     None

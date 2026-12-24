@@ -23,7 +23,7 @@ impl Repository {
         fs::create_dir_all(home.join(".config")).unwrap();
         fs::create_dir_all(home.join(".ssh")).unwrap();
         fs::write(
-            root.join("config/targets.dotfile"),
+            root.join("config/target.dotfile"),
             "{\n  shared = ~/.config\n}\n",
         )
         .unwrap();
@@ -236,7 +236,7 @@ fn real_sops_rotation_rekeys_and_revocation_excludes_old_key() {
     let new_public = repo.onepassword.field("username").unwrap();
     assert_ne!(new_public, old_public);
     assert!(
-        fs::read_to_string(repo.root.join("config/keys.dotfile"))
+        fs::read_to_string(repo.root.join("config/key.dotfile"))
             .unwrap()
             .contains(&new_public)
     );
@@ -262,7 +262,7 @@ fn unreadable_ciphertext_aborts_recipient_changes_without_partial_writes() {
     )
     .unwrap();
     repo.git(&["add", "--", "shared/ssh/broken.enc"]);
-    let before = ["config/keys.dotfile", ".sops.yaml", "shared/ssh/one.enc"]
+    let before = ["config/key.dotfile", ".sops.yaml", "shared/ssh/one.enc"]
         .map(|p| fs::read(repo.root.join(p)).unwrap());
     let identity = fs::read(repo.identity()).unwrap();
     let shared = fs::read(repo.shared_key_file()).unwrap();
@@ -270,7 +270,7 @@ fn unreadable_ciphertext_aborts_recipient_changes_without_partial_writes() {
     let roll = repo.run(&["roll", "machine"]);
     assert!(!roll.status.success());
     assert!(String::from_utf8_lossy(&roll.stderr).contains("restored the old key"));
-    for (index, path) in ["config/keys.dotfile", ".sops.yaml", "shared/ssh/one.enc"]
+    for (index, path) in ["config/key.dotfile", ".sops.yaml", "shared/ssh/one.enc"]
         .iter()
         .enumerate()
     {
@@ -410,7 +410,7 @@ fn interrupted_secret_transaction_restores_configuration() {
     let repo = Repository::new();
     repo.init();
     let paths = [
-        repo.root.join("config/keys.dotfile"),
+        repo.root.join("config/key.dotfile"),
         repo.root.join(".sops.yaml"),
     ];
     let originals: Vec<_> = paths.iter().map(|path| fs::read(path).unwrap()).collect();
@@ -447,7 +447,7 @@ fn recipient_commit_preflights_all_destination_types() {
         repo.home.join(".config"),
     )
     .unwrap();
-    let first = repo.root.join("config/keys.dotfile");
+    let first = repo.root.join("config/key.dotfile");
     let original = fs::read(&first).unwrap();
     let blocker = repo.root.join("not-a-directory");
     fs::write(&blocker, b"block").unwrap();
@@ -729,7 +729,7 @@ fn key_command_names_this_machines_item_and_hands_op_the_real_config_home() {
 fn identities_block_is_validated_and_survives_recipient_rewrites() {
     let repo = Repository::new();
     repo.init();
-    let keys = repo.root.join("config/keys.dotfile");
+    let keys = repo.root.join("config/key.dotfile");
     let line = format!("machine = op://{}/{}", support::VAULT, support::ITEM);
     assert!(fs::read_to_string(&keys).unwrap().contains(&line));
     repo.ok(&["enroll", "remote", &format!("age1{}", "q".repeat(58))]);
@@ -780,7 +780,7 @@ fn init_creates_the_item_and_the_shared_key_file_once() {
     assert_eq!(repo.onepassword.field("credential").unwrap(), secret);
     repo.ok(&["enroll", "machine"]);
     assert!(
-        fs::read_to_string(repo.root.join("config/keys.dotfile"))
+        fs::read_to_string(repo.root.join("config/key.dotfile"))
             .unwrap()
             .contains(&public)
     );

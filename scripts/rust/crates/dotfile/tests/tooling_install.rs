@@ -13,7 +13,7 @@ use testkit::{TempDir, executable, tree_pairs};
 
 fn sandbox() -> TempDir {
     tree_pairs(&[
-        ("config/targets.dotfile", ""),
+        ("config/target.dotfile", ""),
         (
             "scripts/rust/Cargo.toml",
             "[workspace]\nmembers = ['crates/tool', 'crates/pair', 'crates/library']\n",

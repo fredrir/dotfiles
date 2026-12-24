@@ -79,7 +79,7 @@ dotfile dev check --pkg sysinfo --lang rust
 | --- | --- |
 | `DOTFILE_ROOT` | Repository discovered from executable or build location |
 | `DOTFILE_UI_THEME` | Explicit runtime palette; overrides repository and installed palettes |
-| `SYSINFO_CONFIG` | `$DOTFILE_ROOT/config/hosts.dotfile` |
+| `SYSINFO_CONFIG` | `$DOTFILE_ROOT/config/profile.dotfile` |
 | `SYSINFO_HOST` | Pinned host, then local inventory match |
 | `SYSINFO_HOSTNAME` | Detected display hostname |
 | `XDG_CONFIG_HOME` | `$HOME/.config`; host pin: `dotfile/host` |

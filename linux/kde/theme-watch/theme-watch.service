@@ -1,5 +1,5 @@
 [Unit]
-Description=Regenerate the theme from the profiles named in config/theme/profiles.dotfile
+Description=Regenerate the theme from the profiles named in config/profile.dotfile
 
 [Service]
 Type=oneshot

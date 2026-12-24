@@ -76,7 +76,7 @@ impl Drop for TerminalRun {
 #[test]
 fn task_output_is_visible_before_the_task_can_finish_and_is_not_replayed() {
     let root = tree_pairs(&[
-        ("config/targets.dotfile", ""),
+        ("config/target.dotfile", ""),
         (
             "scripts/rust/Cargo.toml",
             "[workspace]\nmembers = ['crates/demo']\n",
@@ -117,7 +117,7 @@ fn task_output_is_visible_before_the_task_can_finish_and_is_not_replayed() {
 #[test]
 fn compact_progress_uses_the_theme_and_preserves_terminal_modes() {
     let root = tree_pairs(&[
-        ("config/targets.dotfile", ""),
+        ("config/target.dotfile", ""),
         (
             "ui-theme.json",
             r##"{"version":1,"profile":"terminal-test","colors":{"fg":"#ffffff"},"roles":{},"ui":{"theirs":"#0b1621","success":"#2c3742"}}"##,

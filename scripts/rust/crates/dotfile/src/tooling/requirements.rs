@@ -154,5 +154,5 @@ fn command_line(manager: &Manager, packages: &[&str]) -> String {
 }
 
 fn uses_secrets(context: &Context) -> bool {
-    context.root_config.join("keys.dotfile").is_file() || context.root.join(".sops.yaml").is_file()
+    context.root_config.join("key.dotfile").is_file() || context.root.join(".sops.yaml").is_file()
 }
