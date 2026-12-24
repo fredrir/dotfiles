@@ -282,7 +282,7 @@
     "dotfile docs": "Generates and checks CLI reference, keybindings, package documentation, and README previews.",
     "hwtune": "Benchmarks hardware, applies tuning, and checks stability.",
     "hwtune bios": "Imports, compares, and verifies BIOS setting exports.",
-    "hwtune bios import": "Normalizes an ASUS export into config/bios/exports and diffs it against the previous one.",
+    "hwtune bios import": "Normalizes an ASUS export into linux/arch/bios/exports and diffs it against the previous one.",
     "hwtune bios diff": "Diffs two exports, by default the latest two.",
     "hwtune bios check": "Checks the spec against the latest export and the running system.",
     "hwtune bios list": "Lists imported exports.",

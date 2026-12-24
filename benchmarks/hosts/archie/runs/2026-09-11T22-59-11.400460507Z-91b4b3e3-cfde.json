@@ -22,7 +22,7 @@
     "bios": {
       "content_sha256": "a48c7487004a3938ba437a11020ee86249441732bcd3401dba3325a0a1559972",
       "kind": "imported-bios-export",
-      "path": "/home/fredrir/dotfiles/config/bios/exports/archie-1681-20260911.txt",
+      "path": "/home/fredrir/dotfiles/linux/arch/bios/exports/archie-1681-20260911.txt",
       "settings_sha256": "1c5de78948cf6bb27095f2be4e6bc369ca8d52d7aa7cb057f1a62256aeaaf1fb"
     },
     "lact": {

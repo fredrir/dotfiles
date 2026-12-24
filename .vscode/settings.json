@@ -36,5 +36,9 @@
   "Lua.telemetry.enable": false,
   "Lua.type.checkTableShape": true,
   "Lua.type.inferParamType": true,
-  "stylua.targetReleaseVersion": "latest"
+  "stylua.targetReleaseVersion": "latest",
+  "oxc.configPath": "./scripts/node/oxlint.config.ts",
+  "oxc.tsConfigPath": "./scripts/node/tsconfig.json",
+  "js/ts.tsdk.path": "./scripts/node/node_modules/typescript",
+  "oxc.path.tsgolint": "./scripts/node/node_modules/oxlint-tsgolint/bin/tsgolint.js"
 }

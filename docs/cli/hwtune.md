@@ -3,90 +3,90 @@
 ## Commands
 
 <!-- cli:commands:start -->
-| Command                 | Description                                                                                  |
-| ----------------------- | -------------------------------------------------------------------------------------------- |
-| `hwtune`                | Benchmarks hardware, applies tuning, and checks stability.                                   |
-| `hwtune bios`           | Imports, compares, and verifies BIOS setting exports.                                        |
-| `hwtune bios import`    | Normalizes an ASUS export into config/bios/exports and diffs it against the previous one.    |
-| `hwtune bios diff`      | Diffs two exports, by default the latest two.                                                |
-| `hwtune bios check`     | Checks the spec against the latest export and the running system.                            |
-| `hwtune bios list`      | Lists imported exports.                                                                      |
-| `hwtune status`         | Shows daemons, CPU policy, fans, GPU, and kernel error counts.                               |
-| `hwtune stress`         | Runs a stability test while sampling temperatures and fans.                                  |
-| `hwtune stress cpu`     | Runs stress-ng on all cores, at light load, or one core at a time.                           |
-| `hwtune stress mem`     | Runs a memory verification with stress-ng or memtester.                                      |
-| `hwtune stress gpu`     | Loops a GPU benchmark and watches for Xid errors.                                            |
-| `hwtune sample`         | Samples temperatures and fans for a while and prints the peaks.                              |
-| `hwtune tune`           | Plans, validates, and applies operating-system tuning profiles.                              |
-| `hwtune tune plan`      | Shows supported controls and proposed trials without applying settings.                      |
-| `hwtune tune auto`      | Benchmarks candidate settings and restores the original settings unless --apply is selected. |
-| `hwtune tune apply`     | Validates and applies the checked-out host profile.                                          |
-| `hwtune profile`        | Lists installed profiles with their CPU and GPU settings.                                    |
-| `hwtune profile set`    | Switches fans, CPU, and GPU to a profile and keeps it across reboots.                        |
-| `hwtune run`            | Runs a command under a trial OS profile, then restores the original settings.                |
-| `hwtune curve`          | Tracks the per-core Curve Optimizer ladder from stress evidence and BIOS exports.            |
-| `hwtune curve status`   | Shows per-core Curve Optimizer evidence, throughput drift, and the next suggested step.      |
-| `hwtune curve bench`    | Measures per-core single-thread throughput as a clock-stretching detector.                   |
-| `hwtune gpu`            | Sweeps GPU power caps through LACT.                                                          |
-| `hwtune gpu sweep`      | Measures GPU metrics at each power cap, then restores the original cap.                      |
-| `hwtune bench`          | Opens the benchmark command menu or prints its help.                                         |
-| `hwtune bench run`      | Measures the current machine and optionally stores the result.                               |
-| `hwtune bench plan`     | Shows available suites and expected writes without measuring.                                |
-| `hwtune bench report`   | Compares compatible runs grouped by BIOS and LACT configuration.                             |
-| `hwtune bench show`     | Displays a stored benchmark run.                                                             |
-| `hwtune bench list`     | Lists stored benchmark runs.                                                                 |
-| `hwtune bench health`   | Reports warnings derived from benchmark history.                                             |
-| `hwtune bench compare`  | Compares two benchmark runs.                                                                 |
-| `hwtune bench trend`    | Shows one benchmark metric over time.                                                        |
-| `hwtune bench baseline` | Sets, clears, or shows the baseline run for a machine and hardware configuration.            |
-| `hwtune bench prune`    | Removes superseded runs while preserving baselines and configuration history.                |
+| Command | Description |
+| --- | --- |
+| `hwtune` | Benchmarks hardware, applies tuning, and checks stability. |
+| `hwtune bios` | Imports, compares, and verifies BIOS setting exports. |
+| `hwtune bios import` | Normalizes an ASUS export into linux/arch/bios/exports and diffs it against the previous one. |
+| `hwtune bios diff` | Diffs two exports, by default the latest two. |
+| `hwtune bios check` | Checks the spec against the latest export and the running system. |
+| `hwtune bios list` | Lists imported exports. |
+| `hwtune status` | Shows daemons, CPU policy, fans, GPU, and kernel error counts. |
+| `hwtune stress` | Runs a stability test while sampling temperatures and fans. |
+| `hwtune stress cpu` | Runs stress-ng on all cores, at light load, or one core at a time. |
+| `hwtune stress mem` | Runs a memory verification with stress-ng or memtester. |
+| `hwtune stress gpu` | Loops a GPU benchmark and watches for Xid errors. |
+| `hwtune sample` | Samples temperatures and fans for a while and prints the peaks. |
+| `hwtune tune` | Plans, validates, and applies operating-system tuning profiles. |
+| `hwtune tune plan` | Shows supported controls and proposed trials without applying settings. |
+| `hwtune tune auto` | Benchmarks candidate settings and restores the original settings unless --apply is selected. |
+| `hwtune tune apply` | Validates and applies the checked-out host profile. |
+| `hwtune profile` | Lists installed profiles with their CPU and GPU settings. |
+| `hwtune profile set` | Switches fans, CPU, and GPU to a profile and keeps it across reboots. |
+| `hwtune run` | Runs a command under a trial OS profile, then restores the original settings. |
+| `hwtune curve` | Tracks the per-core Curve Optimizer ladder from stress evidence and BIOS exports. |
+| `hwtune curve status` | Shows per-core Curve Optimizer evidence, throughput drift, and the next suggested step. |
+| `hwtune curve bench` | Measures per-core single-thread throughput as a clock-stretching detector. |
+| `hwtune gpu` | Sweeps GPU power caps through LACT. |
+| `hwtune gpu sweep` | Measures GPU metrics at each power cap, then restores the original cap. |
+| `hwtune bench` | Opens the benchmark command menu or prints its help. |
+| `hwtune bench run` | Measures the current machine and optionally stores the result. |
+| `hwtune bench plan` | Shows available suites and expected writes without measuring. |
+| `hwtune bench report` | Compares compatible runs grouped by BIOS and LACT configuration. |
+| `hwtune bench show` | Displays a stored benchmark run. |
+| `hwtune bench list` | Lists stored benchmark runs. |
+| `hwtune bench health` | Reports warnings derived from benchmark history. |
+| `hwtune bench compare` | Compares two benchmark runs. |
+| `hwtune bench trend` | Shows one benchmark metric over time. |
+| `hwtune bench baseline` | Sets, clears, or shows the baseline run for a machine and hardware configuration. |
+| `hwtune bench prune` | Removes superseded runs while preserving baselines and configuration history. |
 <!-- cli:commands:end -->
 
 ## Flags
 
 <!-- cli:flags:start -->
-| Flag                                  | Description                                                                                                                         |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `--host <NAME>`                       | Selects the host for tuning context and benchmark storage.                                                                          |
-| `--bios-version <VERSION>`            | Overrides the BIOS version read from DMI.                                                                                           |
-| `-n`, `--dry-run`                     | Shows planned changes without writing.                                                                                              |
-| `--no-live`                           | Skips checks that read the running system.                                                                                          |
-| `--profile <PROFILE>`                 | Selects the stress profile (all-core, light, per-core) or the trial OS profile for hwtune run.                                      |
-| `--minutes <MINUTES>`                 | Sets the duration in minutes, per core for per-core.                                                                                |
-| `--cores <LIST>`                      | Limits per-core to a core list such as 0-7 or 0,2,4.                                                                                |
-| `--offset <OFFSET>`                   | Records the Curve Optimizer offset under test in the log.                                                                           |
-| `--no-log`                            | Skips appending to the stability log.                                                                                               |
-| `--percent <PERCENT>`                 | Sets the share of available memory to test.                                                                                         |
-| `--tool <TOOL>`                       | Selects the stress or benchmark program.                                                                                            |
-| `--json`                              | Prints structured results as JSON.                                                                                                  |
-| `--apply`                             | Saves the validated winner as the host profile and retains its settings.                                                            |
-| `--min-improvement <MIN_IMPROVEMENT>` | Sets the required improvement percentage in addition to the measured noise band.                                                    |
-| `--metric <METRIC>`                   | Selects the objective metric as family.name, or filters benchmark report metric keys.                                               |
-| `--guard <FAMILIES>`                  | Selects families measured alongside the objective; any regression there rejects a candidate.                                        |
-| `--max-temp <MAX_TEMP>`               | Sets the tuning temperature ceiling in Celsius; the hardware safety ceiling still applies.                                          |
-| `--stress-seconds <STRESS_SECONDS>`   | Sets the duration of each monitored CPU stability test.                                                                             |
-| `--settle <SETTLE>`                   | Sets the longest wait for the machine to settle before measuring: after a power cap change, or after each stress in a tuning trial. |
-| `--iterations <ITERATIONS>`           | Sets the per-core workload iterations for the throughput sample.                                                                    |
-| `--caps <WATTS>`                      | Lists the power caps in watts to sweep, within the range LACT reports.                                                              |
-| `--only <FAMILIES>`                   | Limits a run or sweep to a comma-separated list of measurement families.                                                            |
-| `--tier <TIER>`                       | Selects the quick, standard, or heavy benchmark tier.                                                                               |
-| `--workdir <WORKDIR>`                 | Selects the directory used by the disk benchmark tier.                                                                              |
-| `--note <NOTE>`                       | Records why a benchmark run was taken.                                                                                              |
-| `--stability <STABILITY>`             | Links a stored stability session to the benchmark run.                                                                              |
-| `--tag <TAG>`                         | Adds a label to a benchmark run.                                                                                                    |
-| `--force`                             | Runs benchmarks despite unsuitable measurement conditions.                                                                          |
-| `--no-save`                           | Prints a benchmark result without storing it.                                                                                       |
-| `--baseline`                          | Pins the new benchmark run as its machine's baseline.                                                                               |
-| `--group-by <GROUP-BY>`               | Groups reports by BIOS or BIOS and LACT settings.                                                                                   |
-| `--before <BEFORE>`                   | Selects the run before a tuning change; requires --after.                                                                           |
-| `--after <AFTER>`                     | Selects the run after a tuning change; requires --before.                                                                           |
-| `--limit <LIMIT>`                     | Limits the number of stored runs listed.                                                                                            |
-| `--all`                               | Includes noisy and aborted runs in a listing.                                                                                       |
-| `--keep <KEEP>`                       | Sets the number of runs retained per machine configuration.                                                                         |
-| `--yes`                               | Prunes stored runs without asking for confirmation.                                                                                 |
-| `-h`, `--help`                        | Shows help for the selected command and exits.                                                                                      |
-| `--completions <SHELL>`               | Prints a shell completion script for the named shell and exits.                                                                     |
-| `-V`, `--version`                     | Prints the version and exits.                                                                                                       |
+| Flag | Description |
+| --- | --- |
+| `--host <NAME>` | Selects the host for tuning context and benchmark storage. |
+| `--bios-version <VERSION>` | Overrides the BIOS version read from DMI. |
+| `-n`, `--dry-run` | Shows planned changes without writing. |
+| `--no-live` | Skips checks that read the running system. |
+| `--profile <PROFILE>` | Selects the stress profile (all-core, light, per-core) or the trial OS profile for hwtune run. |
+| `--minutes <MINUTES>` | Sets the duration in minutes, per core for per-core. |
+| `--cores <LIST>` | Limits per-core to a core list such as 0-7 or 0,2,4. |
+| `--offset <OFFSET>` | Records the Curve Optimizer offset under test in the log. |
+| `--no-log` | Skips appending to the stability log. |
+| `--percent <PERCENT>` | Sets the share of available memory to test. |
+| `--tool <TOOL>` | Selects the stress or benchmark program. |
+| `--json` | Prints structured results as JSON. |
+| `--apply` | Saves the validated winner as the host profile and retains its settings. |
+| `--min-improvement <MIN_IMPROVEMENT>` | Sets the required improvement percentage in addition to the measured noise band. |
+| `--metric <METRIC>` | Selects the objective metric as family.name, or filters benchmark report metric keys. |
+| `--guard <FAMILIES>` | Selects families measured alongside the objective; any regression there rejects a candidate. |
+| `--max-temp <MAX_TEMP>` | Sets the tuning temperature ceiling in Celsius; the hardware safety ceiling still applies. |
+| `--stress-seconds <STRESS_SECONDS>` | Sets the duration of each monitored CPU stability test. |
+| `--settle <SETTLE>` | Sets the longest wait for the machine to settle before measuring: after a power cap change, or after each stress in a tuning trial. |
+| `--iterations <ITERATIONS>` | Sets the per-core workload iterations for the throughput sample. |
+| `--caps <WATTS>` | Lists the power caps in watts to sweep, within the range LACT reports. |
+| `--only <FAMILIES>` | Limits a run or sweep to a comma-separated list of measurement families. |
+| `--tier <TIER>` | Selects the quick, standard, or heavy benchmark tier. |
+| `--workdir <WORKDIR>` | Selects the directory used by the disk benchmark tier. |
+| `--note <NOTE>` | Records why a benchmark run was taken. |
+| `--stability <STABILITY>` | Links a stored stability session to the benchmark run. |
+| `--tag <TAG>` | Adds a label to a benchmark run. |
+| `--force` | Runs benchmarks despite unsuitable measurement conditions. |
+| `--no-save` | Prints a benchmark result without storing it. |
+| `--baseline` | Pins the new benchmark run as its machine's baseline. |
+| `--group-by <GROUP-BY>` | Groups reports by BIOS or BIOS and LACT settings. |
+| `--before <BEFORE>` | Selects the run before a tuning change; requires --after. |
+| `--after <AFTER>` | Selects the run after a tuning change; requires --before. |
+| `--limit <LIMIT>` | Limits the number of stored runs listed. |
+| `--all` | Includes noisy and aborted runs in a listing. |
+| `--keep <KEEP>` | Sets the number of runs retained per machine configuration. |
+| `--yes` | Prunes stored runs without asking for confirmation. |
+| `-h`, `--help` | Shows help for the selected command and exits. |
+| `--completions <SHELL>` | Prints a shell completion script for the named shell and exits. |
+| `-V`, `--version` | Prints the version and exits. |
 <!-- cli:flags:end -->
 
 ## Benchmarks

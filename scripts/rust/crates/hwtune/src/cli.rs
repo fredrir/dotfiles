@@ -181,7 +181,7 @@ pub enum Command {
 #[derive(Subcommand)]
 pub enum BiosCommand {
     #[command(
-        about = "Normalize an ASUS export into config/bios/exports and diff it against the previous one"
+        about = "Normalize an ASUS export into linux/arch/bios/exports and diff it against the previous one"
     )]
     Import {
         #[arg(value_hint = ValueHint::FilePath)]
