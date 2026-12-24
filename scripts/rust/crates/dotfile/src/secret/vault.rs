@@ -478,9 +478,12 @@ pub fn collect_entries(
             .to_str()
             .ok_or_else(|| format!("secret path is not valid UTF-8: {}", source.display()))?;
         let full = format!("{}/{}", package.name, relative_text);
-        let mapped = configuration.map_destination(&full).ok_or_else(|| {
-            format!("no target declared for {full}; add a rule to config/targets.dotfile")
-        })?;
+        let Some(mapped) = configuration.map_destination(&full) else {
+            if configuration.declared.owners(&full).is_empty() {
+                return Err(configuration.unmapped(&full));
+            }
+            continue;
+        };
         let plain = plain_name(
             mapped
                 .file_name()

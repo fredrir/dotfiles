@@ -2,23 +2,23 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use workstation::blocks::{self, Comments};
+use workstation::blocks::{self, Comments, Syntax};
 
-pub const HARDWARE_KEYS: &[(&str, &str)] = &[
-    ("GPU", "gpu"),
-    ("CPU", "cpu"),
-    ("CPU_COOLER", "cpu_cooler"),
-    ("MOTHERBOARD", "motherboard"),
-    ("MEMORY", "memory"),
-    ("STORAGE", "storage"),
-    ("CASE", "case"),
-    ("POWER_SUPPLY", "power_supply"),
+pub const HARDWARE_KEYS: &[&str] = &[
+    "cpu",
+    "cpu_cooler",
+    "motherboard",
+    "gpu",
+    "memory",
+    "storage",
+    "case",
+    "power_supply",
 ];
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Host {
     pub name: String,
-    pub hostnames: Vec<String>,
+    pub hostname: String,
     pub role: String,
     pub hardware: BTreeMap<String, String>,
 }
@@ -72,7 +72,12 @@ pub use workstation::path::repo_root;
 
 pub fn parse_hosts(text: &str) -> Result<Vec<Host>, String> {
     let mut hosts: Vec<Host> = Vec::new();
-    for entry in blocks::parse_with_comments(text, Comments::Lines)? {
+    let syntax = Syntax {
+        comments: Comments::Lines,
+        unnamed: false,
+        sections: true,
+    };
+    for entry in blocks::parse_with(text, syntax)? {
         if !valid_name(&entry.block) {
             return Err(format!(
                 "line {}: invalid host name: {}",
@@ -96,22 +101,15 @@ pub fn parse_hosts(text: &str) -> Result<Vec<Host>, String> {
             return Err(format!("line {}: host field requires '='", entry.number));
         }
         let (key, value) = entry.split();
-        let key = key.split_whitespace().collect::<String>().to_uppercase();
-        match key.as_str() {
-            "HOSTNAMES" => {
-                hosts[index].hostnames = value
-                    .split(',')
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                    .map(str::to_string)
-                    .collect()
+        let key = key.to_ascii_lowercase();
+        let host = &mut hosts[index];
+        match (entry.section.as_str(), key.as_str()) {
+            ("", "hostname") => host.hostname = value.into(),
+            ("hardware", "role") => host.role = value.into(),
+            ("hardware", key) if HARDWARE_KEYS.contains(&key) => {
+                host.hardware.insert(key.into(), value.into());
             }
-            "ROLE" => hosts[index].role = value.into(),
-            _ => {
-                if let Some((_, field)) = HARDWARE_KEYS.iter().find(|(name, _)| *name == key) {
-                    hosts[index].hardware.insert((*field).into(), value.into());
-                }
-            }
+            _ => {}
         }
     }
     Ok(hosts)
@@ -131,8 +129,8 @@ pub fn match_hostname(hosts: &[Host], names: &[String]) -> String {
     hosts
         .iter()
         .find(|host| {
-            std::iter::once(&host.name)
-                .chain(host.hostnames.iter())
+            [&host.name, &host.hostname]
+                .into_iter()
                 .any(|alias| names.iter().any(|name| name.eq_ignore_ascii_case(alias)))
         })
         .map(|host| host.name.clone())
@@ -212,19 +210,26 @@ pub fn valid_name(name: &str) -> bool {
 }
 pub fn render_host(host: &Host) -> String {
     let mut out = format!("{} {{\n", host.name);
-    if !host.hostnames.is_empty() {
-        out.push_str(&format!("  hostnames = {}\n", host.hostnames.join(", ")));
+    if !host.hostname.is_empty() {
+        out.push_str(&format!("  hostname  = {}\n", host.hostname));
     }
-    if !host.role.is_empty() {
-        out.push_str(&format!("  role = {}\n", host.role));
-    }
-    if host.hardware.values().any(|v| !v.is_empty()) {
-        out.push('\n');
-    }
-    for (label, key) in HARDWARE_KEYS {
-        if let Some(value) = host.hardware.get(*key).filter(|v| !v.is_empty()) {
-            out.push_str(&format!("  {label} = {value}\n"));
+    let hardware = std::iter::once(("role", &host.role))
+        .chain(
+            HARDWARE_KEYS
+                .iter()
+                .filter_map(|key| Some((*key, host.hardware.get(*key)?))),
+        )
+        .filter(|(_, value)| !value.is_empty())
+        .collect::<Vec<_>>();
+    if let Some(width) = hardware.iter().map(|(key, _)| key.len()).max() {
+        if !host.hostname.is_empty() {
+            out.push('\n');
         }
+        out.push_str("  hardware {\n");
+        for (key, value) in hardware {
+            out.push_str(&format!("    {key:<width$}  = {value}\n"));
+        }
+        out.push_str("  }\n");
     }
     out.push_str("}\n");
     out

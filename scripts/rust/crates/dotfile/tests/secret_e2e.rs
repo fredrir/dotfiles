@@ -19,13 +19,14 @@ impl Repository {
         let root = temporary.path().join("repo");
         let home = temporary.path().join("home");
         fs::create_dir_all(root.join("config")).unwrap();
-        fs::create_dir_all(root.join("environment/test")).unwrap();
         fs::create_dir_all(root.join("shared")).unwrap();
         fs::create_dir_all(home.join(".config")).unwrap();
         fs::create_dir_all(home.join(".ssh")).unwrap();
-        fs::write(root.join("config/targets.dotfile"), "shared = ~/.config\n").unwrap();
-        fs::write(root.join("environment/test/manifest"), "shared\n").unwrap();
-        fs::write(root.join("config/profile"), "test\n").unwrap();
+        fs::write(
+            root.join("config/targets.dotfile"),
+            "{\n  shared = ~/.config\n}\n",
+        )
+        .unwrap();
         support::declare_host(&root);
         let binary = PathBuf::from(env!("CARGO_BIN_EXE_dotfile"));
         let onepassword = OnePassword::install(temporary.path());

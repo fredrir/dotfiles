@@ -8,15 +8,15 @@ use crate::lock::MutationLock;
 
 pub fn run(cli: &SyncCli, events: &dyn EventSink, decisions: &Client) -> Result<Summary, String> {
     let started = Instant::now();
-    let context = Context::discover()?;
-    let profile = context.profile(cli.profile.as_deref())?;
+    let mut context = Context::discover()?;
+    let host = crate::hosts::select(&mut context, cli.host.as_deref())?;
     let peer = if cli.push || cli.to.is_some() {
         Some(crate::push::resolve_host(&context, cli.to.as_deref())?)
     } else {
         None
     };
     events.emit(Event::Started {
-        profile: profile.clone(),
+        host: host.as_deref().unwrap_or(crate::hosts::SHARED).to_string(),
         dry_run: cli.dry_run,
         peer: peer.clone(),
     });
@@ -52,7 +52,7 @@ pub fn run(cli: &SyncCli, events: &dyn EventSink, decisions: &Client) -> Result<
     } else {
         0
     };
-    let mut summary = engine::reconcile(&context, &profile, cli, decisions, &changed)?;
+    let mut summary = engine::reconcile(&context, host.as_deref(), cli, decisions, &changed)?;
     summary.generated += generated;
     summary.changed = changed.changed();
     if let Some(plan) = push_plan {

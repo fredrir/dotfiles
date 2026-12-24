@@ -31,9 +31,8 @@ fn customize(command: &mut Command) {
         };
         let source = match key {
             "profile" if label.starts_with("dotfile theme") => Some("theme-profiles"),
-            "profile" => Some("profiles"),
             "scope" if label.starts_with("dotfile theme") => Some("theme-scopes"),
-            "--to" => Some("hosts"),
+            "host" | "--to" => Some("hosts"),
             "--pkg" if label.starts_with("dotfile dev") => Some("dev-packages"),
             "--lang" if label.starts_with("dotfile dev") => Some("dev-languages"),
             "--pkg" => Some("packages"),
@@ -46,11 +45,6 @@ fn customize(command: &mut Command) {
         if let Some(source) = source {
             parameter.completion = Some(Completion::Call {
                 source: source.into(),
-            });
-        } else if key == "--override" {
-            parameter.completion = Some(Completion::Pair {
-                groups: "override-groups".into(),
-                names: "override-names".into(),
             });
         } else if key == "--using" {
             parameter.completion = Some(Completion::Files {

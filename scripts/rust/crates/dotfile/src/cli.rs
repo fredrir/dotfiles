@@ -18,10 +18,10 @@ pub enum Resolution {
 )]
 pub struct SyncCli {
     #[arg(
-        value_name = "PROFILE",
-        help = "Profile to reconcile; the saved profile by default"
+        value_name = "HOST",
+        help = "Host in config/hosts.dotfile to reconcile as; this machine by default"
     )]
-    pub profile: Option<String>,
+    pub host: Option<String>,
 
     #[arg(
         short = 'n',
@@ -29,13 +29,6 @@ pub struct SyncCli {
         help = "Plan without changing files or contacting the peer"
     )]
     pub dry_run: bool,
-
-    #[arg(
-        long = "override",
-        value_name = "GROUP=NAME",
-        help = "Select a machine override with GROUP=NAME|none"
-    )]
-    pub overrides: Vec<String>,
 
     #[arg(
         long,
@@ -134,11 +127,6 @@ pub enum Command {
     #[command(about = "Check links, tools, fonts and packages; print install commands")]
     Doctor(crate::doctor::Args),
     #[command(hide = true)]
-    Profiles {
-        #[arg(long)]
-        relevant: bool,
-    },
-    #[command(hide = true)]
     Link(LinkArgs),
     #[command(hide = true)]
     Completions {
@@ -146,21 +134,16 @@ pub enum Command {
         dir: std::path::PathBuf,
     },
     #[command(name = "__complete", hide = true)]
-    Complete {
-        source: String,
-        arguments: Vec<String>,
-    },
+    Complete { source: String },
     #[command(external_subcommand)]
     External(Vec<OsString>),
 }
 
 #[derive(clap::Args)]
 pub struct LinkArgs {
-    pub profile: Option<String>,
+    pub host: Option<String>,
     #[arg(short = 'n', long)]
     pub dry_run: bool,
-    #[arg(long = "override")]
-    pub overrides: Vec<String>,
     #[arg(long, conflicts_with = "resolve")]
     pub force: bool,
     #[arg(long, value_enum, default_value_t)]
@@ -266,19 +249,8 @@ fn execute(
         Command::Add(args) => crate::manage::add(args, context),
         Command::Remove(args) => crate::manage::remove(args, context),
         Command::Doctor(args) => crate::doctor::run(args, context),
-        Command::Profiles { relevant } => {
-            let profiles = if relevant {
-                crate::config::profiles::relevant(context)?
-            } else {
-                context.profiles()?
-            };
-            for name in profiles {
-                println!("{name}");
-            }
-            Ok(ExitCode::SUCCESS)
-        }
-        Command::Complete { source, arguments } => {
-            for line in crate::surface::values::lines(context, &source, &arguments) {
+        Command::Complete { source } => {
+            for line in crate::surface::values::lines(context, &source) {
                 println!("{line}");
             }
             Ok(ExitCode::SUCCESS)
@@ -292,11 +264,10 @@ fn execute(
             Ok(ExitCode::SUCCESS)
         }
         Command::Link(args) => {
-            let profile = context.profile(args.profile.as_deref())?;
+            let mut context = context.clone();
+            let host = crate::hosts::select(&mut context, args.host.as_deref())?;
             let cli = SyncCli {
-                profile: Some(profile.clone()),
                 dry_run: args.dry_run,
-                overrides: args.overrides,
                 force: args.force,
                 resolve: args.resolve,
                 ..Default::default()
@@ -304,16 +275,18 @@ fn execute(
             let _lock = if cli.dry_run {
                 None
             } else {
-                Some(crate::lock::MutationLock::acquire(context)?)
+                Some(crate::lock::MutationLock::acquire(&context)?)
             };
             if cli.dry_run {
-                println!("  would: link {profile}");
+                println!(
+                    "  would: link {}",
+                    host.as_deref().unwrap_or(crate::hosts::SHARED)
+                );
             }
             let (client, server) = crate::decision::channel_for(crate::ui::policy().interactive);
             let (sender, receiver) = crossbeam_channel::bounded(256);
-            let context = context.clone();
             let worker = std::thread::spawn(move || {
-                crate::sync::engine::reconcile(&context, &profile, &cli, &client, &sender)
+                crate::sync::engine::reconcile(&context, host.as_deref(), &cli, &client, &sender)
             });
             if let Err(error) = crate::ui::run(receiver, server, worker, true) {
                 println!("  conflicts: {error}");
@@ -363,11 +336,11 @@ fn external(arguments: Vec<OsString>) -> std::process::ExitCode {
 }
 
 pub(crate) fn synchronize(
-    mut cli: SyncCli,
+    cli: SyncCli,
     original_arguments: Vec<OsString>,
 ) -> std::process::ExitCode {
     use std::process::ExitCode;
-    let context = match crate::context::Context::discover() {
+    let mut context = match crate::context::Context::discover() {
         Ok(context) => context,
         Err(error) => return failure(error),
     };
@@ -403,7 +376,7 @@ pub(crate) fn synchronize(
     if let Err(error) = crate::tooling::requirements::secret_tools(&context) {
         return failure(error);
     }
-    if let Err(error) = crate::sync::selection::resolve(&context, &mut cli) {
+    if let Err(error) = crate::hosts::select(&mut context, cli.host.as_deref()) {
         return failure(error);
     }
     if let Err(error) = crate::sync::selection::identity(&context, cli.dry_run) {

@@ -104,7 +104,7 @@ fn render_event(
 ) -> Result<(), String> {
     match event {
         Event::Started {
-            profile,
+            host,
             dry_run,
             peer,
         } if verbose => {
@@ -118,11 +118,12 @@ fn render_event(
             match peer {
                 Some(peer) => output.stdout_line(&format!(
                     "{operation} {} -> {}",
-                    super::sanitize_text(&profile),
+                    super::sanitize_text(&host),
                     super::sanitize_text(&peer)
                 ))?,
-                None => output
-                    .stdout_line(&format!("{operation} {}", super::sanitize_text(&profile)))?,
+                None => {
+                    output.stdout_line(&format!("{operation} {}", super::sanitize_text(&host)))?
+                }
             }
         }
         Event::PhaseStarted { phase, .. } if verbose => {

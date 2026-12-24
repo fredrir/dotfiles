@@ -4,14 +4,7 @@ use dotfile_cli::doctor::report::{Report, Row, Status, render};
 use workstation::Style;
 
 fn plain(rows: &[Row], show_all: bool) -> String {
-    render(
-        &Report {
-            profile: "arch-linux/kde",
-            rows,
-            show_all,
-        },
-        &Style::plain(),
-    )
+    render(&Report { rows, show_all }, &Style::plain())
 }
 
 #[test]

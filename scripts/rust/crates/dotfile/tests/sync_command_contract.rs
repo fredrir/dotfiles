@@ -17,9 +17,8 @@ impl Sandbox {
         let temporary = tree_pairs(&[
             (
                 "repo/config/targets.dotfile",
-                "shared/git/.gitconfig = ~/.gitconfig\n",
+                "{\n  shared/git/.gitconfig = ~/.gitconfig\n}\n",
             ),
-            ("repo/environment/test/manifest", "shared\n"),
             ("repo/shared/git/.gitconfig", "[user]\nname = Test\n"),
             ("home/.config/", ""),
         ]);
@@ -41,7 +40,7 @@ impl Sandbox {
 
     fn command(&self, verbose: bool) -> Ran {
         let mut command = Bin::new(env!("CARGO_BIN_EXE_dotfile"))
-            .args(["sync", "test", "--dry-run"])
+            .args(["sync", "--dry-run"])
             .env("DOTFILE_ROOT", &self.root)
             .env("DOTFILE_REEXECED", "1")
             .env("HOME", &self.home)

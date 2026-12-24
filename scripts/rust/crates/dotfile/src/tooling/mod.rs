@@ -71,7 +71,7 @@ impl Refresh {
             .store(report.dotfile_changed, Ordering::SeqCst);
         crate::cancel::check()?;
         Ok(Summary {
-            profile: String::new(),
+            host: String::new(),
             peer: None,
             remote_changed: None,
             checked: 0,

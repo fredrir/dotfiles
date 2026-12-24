@@ -7,23 +7,20 @@ use dotfile_cli::cli::{Resolution, SyncCli};
 fn sync_flags_compose() {
     let cli = SyncCli::try_parse_from([
         "dotfile sync",
-        "macos",
+        "macie",
         "-n",
         "-p",
         "-v",
-        "--override",
-        "shared=none",
         "--resolve",
         "live",
         "--to",
         "archie",
     ])
     .unwrap();
-    assert_eq!(cli.profile.as_deref(), Some("macos"));
+    assert_eq!(cli.host.as_deref(), Some("macie"));
     assert!(cli.dry_run);
     assert!(cli.push);
     assert!(cli.verbose);
-    assert_eq!(cli.overrides, ["shared=none"]);
     assert_eq!(cli.resolve, Resolution::Live);
     assert_eq!(cli.to.as_deref(), Some("archie"));
 }

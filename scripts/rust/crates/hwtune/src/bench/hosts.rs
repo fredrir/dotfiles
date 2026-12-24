@@ -17,10 +17,8 @@ pub fn append_host(host: &Host) -> Result<PathBuf, String> {
     if !valid_name(&host.name) {
         return Err("host must be a valid single path component".into());
     }
-    if host
-        .hostnames
-        .iter()
-        .chain(std::iter::once(&host.role))
+    if [&host.hostname, &host.role]
+        .into_iter()
         .chain(host.hardware.values())
         .any(|value| value.contains(['\n', '\r', '{', '}']))
     {

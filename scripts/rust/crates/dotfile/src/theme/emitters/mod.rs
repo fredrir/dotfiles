@@ -74,18 +74,14 @@ pub fn targets(repo: &Repository) -> Result<Vec<Target>> {
         add(path.into(), Kind::Wezterm, true);
     }
     add("config/theme/theme.json".into(), Kind::Ui, true);
-    for group in ["shared", "linux/arch", "linux/ubuntu", "macos"] {
+    for group in ["shared", "linux/arch", "macos"] {
         add(
             format!("{group}/fastfetch/config.jsonc"),
             Kind::FastfetchConfig,
             true,
         );
     }
-    for (group, name) in [
-        ("linux/arch", "arch"),
-        ("linux/ubuntu", "ubuntu"),
-        ("macos", "apple"),
-    ] {
+    for (group, name) in [("linux/arch", "arch"), ("macos", "apple")] {
         add(
             format!("{group}/fastfetch/{name}.txt"),
             Kind::FastfetchLogo,

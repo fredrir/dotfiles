@@ -113,7 +113,6 @@ impl Row {
 }
 
 pub struct Report<'a> {
-    pub profile: &'a str,
     pub rows: &'a [Row],
     pub show_all: bool,
 }

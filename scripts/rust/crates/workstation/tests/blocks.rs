@@ -1,4 +1,4 @@
-use workstation::blocks::{self, Comments};
+use workstation::blocks::{self, Comments, Syntax};
 
 #[test]
 fn records_keep_source_lines_and_comment_modes_preserve_part_numbers() {
@@ -123,5 +123,53 @@ fn compact_empty_blocks_do_not_open_a_scope_or_enable_nested_block_syntax() {
         ("outer {\ninner {\n}\n}", "line 2: nested block"),
     ] {
         assert_eq!(blocks::parse(source).unwrap_err(), expected);
+    }
+}
+
+const NESTED: Syntax = Syntax {
+    comments: Comments::Lines,
+    unnamed: true,
+    sections: true,
+};
+
+#[test]
+fn opted_in_blocks_may_be_unnamed_and_hold_one_level_of_sections() {
+    let source = "{\n  a = 1\n}\n\nhost {\n  b = 2\n  empty {}\n  hardware {\n    c = 3\n  }\n  d = 4\n}\n{}\n";
+    let records = blocks::parse_with(source, NESTED).unwrap();
+    assert_eq!(
+        records
+            .iter()
+            .map(|entry| (
+                entry.block.as_str(),
+                entry.section.as_str(),
+                entry.text.as_str(),
+                entry.opens
+            ))
+            .collect::<Vec<_>>(),
+        [
+            ("", "", "", true),
+            ("", "", "a = 1", false),
+            ("host", "", "", true),
+            ("host", "", "b = 2", false),
+            ("host", "empty", "", true),
+            ("host", "hardware", "", true),
+            ("host", "hardware", "c = 3", false),
+            ("host", "", "d = 4", false),
+            ("", "", "", true),
+        ]
+    );
+}
+
+#[test]
+fn opted_in_blocks_still_reject_deeper_or_unclosed_ones() {
+    for (source, expected) in [
+        ("a {\nb {\nc {", "line 3: nested block"),
+        ("a {\n{\n}\n}", "line 2: block name missing"),
+        ("a {\nb {\n}", "missing } for a"),
+        ("a {\nb {", "missing } for b"),
+        ("{\n", "missing } for the unnamed block"),
+        ("a {\n}\n}", "line 3: unexpected }"),
+    ] {
+        assert_eq!(blocks::parse_with(source, NESTED).unwrap_err(), expected);
     }
 }

@@ -224,7 +224,11 @@ fn fixture_measurement_for_host(
     fs::create_dir_all(&tools).unwrap();
     let config = root.join("config/hosts.dotfile");
     fs::create_dir_all(config.parent().unwrap()).unwrap();
-    fs::write(&config, "archie {\n  role = hyprland\n}\n").unwrap();
+    fs::write(
+        &config,
+        "archie {\n  hardware {\n    role = desktop\n  }\n}\n",
+    )
+    .unwrap();
     let manifest = root.join("artifacts.jsonl");
     fs::write(&manifest, "").unwrap();
     binary(store)

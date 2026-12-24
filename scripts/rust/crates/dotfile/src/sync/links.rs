@@ -457,9 +457,7 @@ impl Planner<'_> {
                 continue;
             }
             self.managed.insert(path.clone());
-            if !stale_override_link(self.context, self.configuration, &current)?
-                && target_exists(&path)?
-            {
+            if target_exists(&path)? {
                 continue;
             }
             self.remove(&path);
@@ -1085,42 +1083,9 @@ fn symlink_points_into(path: &Path, root: &Path) -> Result<bool, String> {
         .map_err(|error| format!("read link {}: {error}", path.display()))
 }
 
-fn stale_override_link(
-    context: &Context,
-    configuration: &Configuration,
-    current: &Path,
-) -> Result<bool, String> {
-    let components = current.components().collect::<Vec<_>>();
-    let Some(position) = components
-        .iter()
-        .position(|component| component.as_os_str() == "overrides")
-    else {
-        return Ok(false);
-    };
-    let mut base = PathBuf::new();
-    for component in &components[..position] {
-        base.push(component.as_os_str());
-    }
-    if !base.starts_with(&context.root) || !target_is_directory(&base.join("overrides"))? {
-        return Ok(false);
-    }
-    Ok(!configuration
-        .active_override_dirs
-        .iter()
-        .any(|active| current.starts_with(active)))
-}
-
 fn target_exists(path: &Path) -> Result<bool, String> {
     match fs::metadata(path) {
         Ok(_) => Ok(true),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
-        Err(error) => Err(format!("read {}: {error}", path.display())),
-    }
-}
-
-fn target_is_directory(path: &Path) -> Result<bool, String> {
-    match fs::metadata(path) {
-        Ok(metadata) => Ok(metadata.is_dir()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
         Err(error) => Err(format!("read {}: {error}", path.display())),
     }

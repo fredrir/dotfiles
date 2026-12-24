@@ -38,7 +38,7 @@ pub enum Action {
 #[serde(tag = "event", rename_all = "kebab-case")]
 pub enum Event {
     Started {
-        profile: String,
+        host: String,
         dry_run: bool,
         peer: Option<String>,
     },
@@ -72,7 +72,7 @@ pub enum Event {
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Summary {
-    pub profile: String,
+    pub host: String,
     #[serde(default)]
     pub peer: Option<String>,
     #[serde(default)]

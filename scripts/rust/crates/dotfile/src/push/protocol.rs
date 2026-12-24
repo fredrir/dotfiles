@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::decision::{Choice, Prompt};
 use crate::event::Event;
 
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 3;
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "message", rename_all = "kebab-case")]

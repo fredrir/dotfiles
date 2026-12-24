@@ -4,7 +4,7 @@ use super::*;
 fn deferred_tui_starts_for_planned_link_work_before_apply() {
     assert!(starts_tui(
         &Event::Started {
-            profile: "macos".to_string(),
+            host: "macie".to_string(),
             dry_run: false,
             peer: Some("archie".to_string()),
         },
@@ -12,7 +12,7 @@ fn deferred_tui_starts_for_planned_link_work_before_apply() {
     ));
     assert!(!starts_tui(
         &Event::Started {
-            profile: "macos".to_string(),
+            host: "macie".to_string(),
             dry_run: true,
             peer: Some("archie".to_string()),
         },

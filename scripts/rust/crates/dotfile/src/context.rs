@@ -11,8 +11,6 @@ pub struct Context {
     pub root_config: PathBuf,
     pub external_config: PathBuf,
     pub targets_file: PathBuf,
-    pub overrides_file: PathBuf,
-    pub environment_dir: PathBuf,
     pub process_env: BTreeMap<OsString, OsString>,
 }
 
@@ -46,8 +44,6 @@ impl Context {
         }
         let context = Self {
             targets_file: root_config.join("targets.dotfile"),
-            overrides_file: root_config.join("overrides"),
-            environment_dir: root.join("environment"),
             process_env: BTreeMap::new(),
             root,
             home,
@@ -55,6 +51,7 @@ impl Context {
             external_config,
         };
         context.migrate_sync_state()?;
+        context.discard_profile_state()?;
         hwtune::bench::store::migrate_legacy(&context.root)?;
         Ok(context)
     }
@@ -119,6 +116,18 @@ impl Context {
         Ok(())
     }
 
+    fn discard_profile_state(&self) -> Result<(), String> {
+        for name in ["profile", "overrides"] {
+            let path = self.root_config.join(name);
+            match fs::remove_file(&path) {
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(format!("remove {}: {error}", path.display())),
+            }
+        }
+        Ok(())
+    }
+
     pub fn env(&self, name: &str) -> Option<OsString> {
         self.process_env
             .get(OsStr::new(name))
@@ -164,65 +173,6 @@ impl Context {
             state_file: self.root_config.join("host"),
         }
     }
-
-    pub fn profile(&self, requested: Option<&str>) -> Result<String, String> {
-        if let Some(profile) = requested.filter(|profile| !profile.is_empty()) {
-            return self.require_profile(profile);
-        }
-        let profile_path = self.root_config.join("profile");
-        let saved = match fs::read_to_string(&profile_path) {
-            Ok(saved) => saved,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
-            Err(error) => return Err(format!("read {}: {error}", profile_path.display())),
-        }
-        .trim_end_matches(['\r', '\n'])
-        .to_string();
-        if saved.is_empty() {
-            return Err(format!(
-                "no profile selected; pass one (available: {})",
-                self.profiles()?.join(", ")
-            ));
-        }
-        self.require_profile(&saved)
-    }
-
-    pub fn profiles(&self) -> Result<Vec<String>, String> {
-        let mut found = Vec::new();
-        collect_profiles(&self.environment_dir, &self.environment_dir, &mut found)?;
-        found.sort();
-        Ok(found)
-    }
-
-    pub fn manifest(&self, profile: &str) -> PathBuf {
-        self.environment_dir.join(profile).join("manifest")
-    }
-
-    pub fn save_profile(&self, profile: &str, dry_run: bool) -> Result<(), String> {
-        if dry_run {
-            return Ok(());
-        }
-        write_atomic(
-            &self.root_config.join("profile"),
-            format!("{profile}\n").as_bytes(),
-        )
-    }
-
-    fn require_profile(&self, profile: &str) -> Result<String, String> {
-        crate::config::validate_relative(profile)?;
-        let manifest = self.manifest(profile);
-        match fs::metadata(&manifest) {
-            Ok(metadata) if metadata.is_file() => Ok(profile.to_string()),
-            Ok(_) => Err(format!(
-                "no manifest for profile '{profile}' (available: {})",
-                self.profiles()?.join(", ")
-            )),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Err(format!(
-                "no manifest for profile '{profile}' (available: {})",
-                self.profiles()?.join(", ")
-            )),
-            Err(error) => Err(format!("read {}: {error}", manifest.display())),
-        }
-    }
 }
 
 fn migrate_entry(source: &Path, destination: &Path) -> Result<(), String> {
@@ -242,34 +192,6 @@ fn migrate_entry(source: &Path, destination: &Path) -> Result<(), String> {
 
 pub fn write_atomic(path: &Path, content: &[u8]) -> Result<(), String> {
     crate::fs::write_generated(path, content).map(|_| ())
-}
-
-fn collect_profiles(directory: &Path, base: &Path, found: &mut Vec<String>) -> Result<(), String> {
-    let entries = match fs::read_dir(directory) {
-        Ok(entries) => entries,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(format!("read {}: {error}", directory.display())),
-    };
-    let mut entries = entries
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|error| format!("read {}: {error}", directory.display()))?;
-    entries.sort_by_key(|entry| entry.file_name());
-    if entries.iter().any(|entry| entry.file_name() == "manifest")
-        && let Ok(relative) = directory.strip_prefix(base)
-    {
-        found.push(relative.to_string_lossy().replace('\\', "/"));
-    }
-    for entry in entries {
-        let path = entry.path();
-        if entry
-            .file_type()
-            .map_err(|error| format!("read {}: {error}", path.display()))?
-            .is_dir()
-        {
-            collect_profiles(&path, base, found)?;
-        }
-    }
-    Ok(())
 }
 
 fn compiled_root() -> PathBuf {

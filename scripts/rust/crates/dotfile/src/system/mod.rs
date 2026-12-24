@@ -4,9 +4,9 @@ use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 use std::process::ExitCode;
 
+use crate::config::targets::Rule;
 use crate::config::{Configuration, PackageKind};
 use crate::context::Context;
-use crate::event::VecSink;
 use crate::secret::vault::{self, SecretEntry, SecretKind, Variables};
 use clap::{Args as ClapArgs, Subcommand};
 
@@ -101,8 +101,7 @@ pub fn run(args: Args, context: &Context) -> Result<ExitCode, String> {
     if let Command::Add { path, pkg, group } = command {
         return add(context, &path, &pkg, &group);
     }
-    let configuration =
-        Configuration::load(context, &context.profile(None)?, &[], &VecSink::default())?;
+    let configuration = Configuration::current(context)?;
     let mut entries = Vec::new();
     let mut preserved = preserve::Preserved::new();
     for package in &configuration.packages {
@@ -634,19 +633,25 @@ fn add(context: &Context, path: &Path, package: &str, group: &str) -> Result<Exi
         return Err(format!("already tracked: {}", destination.display()));
     }
     let mut transaction = crate::manage::transaction::Transaction::new(context)?;
-    transaction.write(&destination, &data)?;
-    let marker = package_dir.join(".system");
-    if !marker.exists() {
-        transaction.write(&marker, b"")?;
-    }
     let top = relative
         .components()
         .next()
         .ok_or("source has no top-level directory")?
         .as_os_str()
         .to_string_lossy();
-    let mapping = format!("{group}/{package}/{top} = /{top}");
-    crate::manage::append_mapping(context, &mut transaction, &mapping)?;
+    crate::manage::map(
+        context,
+        &mut transaction,
+        group,
+        &format!("{group}/{package}/{}", relative.display()),
+        &source,
+        Rule::new(format!("{group}/{package}/{top}"), format!("/{top}")),
+    )?;
+    transaction.write(&destination, &data)?;
+    let marker = package_dir.join(".system");
+    if !marker.exists() {
+        transaction.write(&marker, b"")?;
+    }
     transaction.commit()?;
     println!(
         "copied {} -> {}",

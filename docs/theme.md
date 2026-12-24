@@ -88,4 +88,4 @@ linux/kde {
 | `shared` | WezTerm, Starship, Zsh, Obsidian, Neovim, Yazi, and Fastfetch |
 | `linux/common` | GTK colors and settings, Quicklaunch |
 | `linux/kde` | `kdeglobals`, desktop applet state, panel presets |
-| `linux/arch`, `linux/ubuntu`, `macos` | Platform-specific Fastfetch config and logo |
+| `linux/arch`, `macos` | Platform-specific Fastfetch config and logo |

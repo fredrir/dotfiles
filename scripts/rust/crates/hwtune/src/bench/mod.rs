@@ -427,10 +427,10 @@ fn resolve_host(explicit: &str) -> Result<(String, bool), String> {
                     "{name} is already described in config/hosts.dotfile"
                 ));
             }
-            let role = prompt("role", "hyprland")?;
+            let role = prompt("role", "desktop")?;
             let host = sysinfo::inventory::Host {
                 name: name.clone(),
-                hostnames: detected,
+                hostname: detected.first().cloned().unwrap_or_default(),
                 role,
                 ..Default::default()
             };

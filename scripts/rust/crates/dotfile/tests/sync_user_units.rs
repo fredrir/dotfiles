@@ -31,9 +31,8 @@ impl Sandbox {
         let temporary = tree_pairs(&[
             (
                 "repo/config/targets.dotfile",
-                "shared/units = ~/.config/systemd/user\n",
+                "{\n  shared/units = ~/.config/systemd/user\n}\n",
             ),
-            ("repo/environment/test/manifest", "shared\n"),
             (
                 "repo/shared/units/app.service",
                 "[Service]\nExecStart=/bin/true\n",
@@ -68,7 +67,7 @@ impl Sandbox {
 
     fn sync(&self, arguments: &[&str], stale: &str, running: &str) -> Ran {
         Bin::new(env!("CARGO_BIN_EXE_dotfile"))
-            .args(["sync", "test"])
+            .args(["sync"])
             .args(arguments)
             .env("DOTFILE_ROOT", &self.root)
             .env("DOTFILE_REEXECED", "1")

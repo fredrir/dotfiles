@@ -48,17 +48,16 @@ impl Machines {
         for (path, content) in [
             (
                 "config/targets.dotfile",
-                "shared/git/.gitconfig = ~/.gitconfig\n",
+                "{\n  shared/git/.gitconfig = ~/.gitconfig\n}\n",
             ),
             (
                 "config/hosts.dotfile",
-                "macie {\n  hostnames = macie\n}\n\narchie {\n  hostnames = archie\n}\n",
+                "macie {\n  hostname = macie\n}\n\narchie {\n  hostname = archie\n}\n",
             ),
-            ("environment/test/manifest", "shared\n"),
             ("shared/git/.gitconfig", "[user]\nname = Test\n"),
             (
                 ".gitignore",
-                "config/profile\nconfig/host\nconfig/links\nconfig/overrides\nconfig/*.lock\n.cache/\n.bin/\n",
+                "config/host\nconfig/links\nconfig/*.lock\n.cache/\n.bin/\n",
             ),
         ] {
             write(&local.join(path), content);
@@ -89,7 +88,6 @@ impl Machines {
             &machines.path("peer"),
             &["clone", "--quiet", origin.to_str().unwrap(), "dotfiles"],
         );
-        write(&peer.join("config/profile"), "test\n");
         machines.git(
             &peer,
             &[
@@ -196,7 +194,7 @@ impl Machines {
 
     fn sync_push(&self, extra: &[&str]) -> Ran {
         self.dotfile(&self.local(), &self.path("local"))
-            .args(["sync", "test", "--push", "--to", "archie"])
+            .args(["sync", "macie", "--push", "--to", "archie"])
             .args(extra)
             .run()
     }
@@ -322,7 +320,7 @@ fn remote_setup_finds_cargo_in_default_and_custom_homes() {
                     .map(|_| cargo_directory.as_path())
                     .unwrap_or(Path::new("")),
             )
-            .args(["sync", "test", "--push", "--to", "archie"])
+            .args(["sync", "macie", "--push", "--to", "archie"])
             .run();
 
         assert!(ran.success(), "CARGO_HOME={cargo_home:?}: {ran:?}");

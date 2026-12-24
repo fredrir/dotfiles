@@ -97,7 +97,7 @@ pub(crate) fn finish_worker(
         .map_err(|_| "sync worker panicked".to_string())?;
     match result {
         Ok(mut summary) => {
-            summary.profile = sanitize_text(&summary.profile);
+            summary.host = sanitize_text(&summary.host);
             summary.peer = summary.peer.as_deref().map(sanitize_text);
             Ok(summary)
         }

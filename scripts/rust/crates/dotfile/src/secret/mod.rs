@@ -33,8 +33,7 @@ pub fn expand(context: &Context, path: &Path) -> PathBuf {
 }
 
 pub fn configuration(context: &Context) -> Result<crate::config::Configuration, String> {
-    let profile = context.profile(None)?;
-    crate::config::Configuration::load(context, &profile, &[], &crate::event::VecSink::default())
+    crate::config::Configuration::current(context)
 }
 
 pub fn run(args: Args, context: &Context) -> Result<ExitCode, String> {

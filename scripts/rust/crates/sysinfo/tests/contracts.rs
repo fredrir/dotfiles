@@ -477,13 +477,18 @@ fn inventory_context(root: &std::path::Path) -> inventory::InventoryContext {
 }
 #[test]
 fn inventory_keeps_whole_line_comments_and_hardware_part_hashes() {
-    let hosts=inventory::parse_hosts("# machines\narchie {\n host names = other\n HOSTNAMES = Archie, ARCHIE.local\n ROLE = hyprland\n CPU_COOLER = Model # 2\n}\nmacie {\n role = laptop\n}\n").unwrap();
+    let hosts = inventory::parse_hosts(
+        "# machines\narchie {\n hostname = ARCHIE.local\n role = outside\n\n hardware {\n  role = desktop\n  cpu_cooler = Model # 2\n }\n}\nmacie {\n hardware {\n  role = laptop\n }\n}\n",
+    )
+    .unwrap();
     assert_eq!(hosts.len(), 2);
-    assert_eq!(hosts[0].hostnames, ["Archie", "ARCHIE.local"]);
+    assert_eq!(hosts[0].hostname, "ARCHIE.local");
+    assert_eq!(hosts[0].role, "desktop");
+    assert_eq!(hosts[1].role, "laptop");
     assert_eq!(hosts[0].hardware["cpu_cooler"], "Model # 2");
     assert_eq!(hosts[0].resolved_hardware()["case"], "not set");
     assert_eq!(
-        inventory::match_hostname(&hosts, &["ARCHIE.LOCAL".into()]),
+        inventory::match_hostname(&hosts, &["archie.LOCAL".into()]),
         "archie"
     );
     assert_eq!(
@@ -497,7 +502,8 @@ fn inventory_rejects_unsafe_names_and_malformed_blocks() {
         "../escape {\n}\n",
         "-option {\n}\n",
         "archie {\n malformed field\n}\n",
-        "archie {\n nested {\n}\n",
+        "archie {\n hardware {\n}\n",
+        "archie {\n hardware {\n  nested {\n  }\n }\n}\n",
         "archie {\n",
     ] {
         assert!(inventory::parse_hosts(source).is_err(), "{source}");
@@ -507,7 +513,7 @@ fn inventory_rejects_unsafe_names_and_malformed_blocks() {
 fn inventory_precedence_is_explicit_environment_pin_hostname() {
     let temporary = tempfile::tempdir().unwrap();
     let mut context = inventory_context(temporary.path());
-    let hosts = inventory::parse_hosts("archie {\n hostnames = machine.local\n}\n").unwrap();
+    let hosts = inventory::parse_hosts("archie {\n hostname = machine.local\n}\n").unwrap();
     std::fs::write(&context.state_file, "pinned\n").unwrap();
     context.host = Some("environment".into());
     let names = vec!["MACHINE.local".into()];

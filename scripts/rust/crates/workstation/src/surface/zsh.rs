@@ -167,7 +167,6 @@ fn action(c: &Command, p: &Param, helpers: &mut Helpers) -> String {
             }
             Completion::Files { .. } => "_files".into(),
             Completion::Dirs => "_files -/".into(),
-            Completion::Pair { groups, names } => pair(&c.path[0], &p.name, groups, names, helpers),
         };
     }
     if !p.choices.is_empty() {
@@ -190,18 +189,6 @@ fn action(c: &Command, p: &Param, helpers: &mut Helpers) -> String {
         return "(zsh)".into();
     }
     String::new()
-}
-
-fn pair(
-    program: &str,
-    parameter: &str,
-    groups: &str,
-    names: &str,
-    helpers: &mut Helpers,
-) -> String {
-    let name = format!("_{program}_complete_{}", parameter.replace('-', "_"));
-    helpers.entry(name.clone()).or_insert_with(||format!("{name}() {{\n    local -a items\n    if compset -P '*='; then\n        items=(${{(f)\"$(_call_program {program}-values {program} __complete {names} ${{IPREFIX%=}} 2>/dev/null)\"}})\n        _describe -t values 'value' items\n    else\n        items=(${{(f)\"$(_call_program {program}-values {program} __complete {groups} 2>/dev/null)\"}})\n        _describe -t values 'group' items -S '=' -q\n    fi\n}}\n"));
-    name
 }
 
 fn helper_for(program: &str, source: &str, helpers: &mut Helpers) -> String {

@@ -38,11 +38,11 @@ mount --mkdir /dev/nvme0n1p1 /mnt/efi
 
 | Step | Command |
 | --- | --- |
-| packages | `pacstrap -K /mnt base linux linux-firmware amd-ucode nvidia-open nvidia-utils $(grep -v ^# environment/arch-linux/kde/pkglist.txt)` |
+| packages | `pacstrap -K /mnt base linux linux-firmware amd-ucode nvidia-open nvidia-utils $(grep -v ^# linux/arch/pkglist.txt)` |
 | fstab | `genfstab -U /mnt >> /mnt/etc/fstab` |
 | boot loader | `arch-chroot /mnt bootctl install` |
 | UKI | `arch-chroot /mnt mkinitcpio -P` after `linux/arch/kernel` is installed |
-| AUR | `yay -S --needed $(grep -v ^# environment/arch-linux/kde/aurlist.txt)` as the user |
+| AUR | `yay -S --needed $(grep -v ^# linux/arch/aurlist.txt)` as the user |
 
 ## Post-install, as the user
 

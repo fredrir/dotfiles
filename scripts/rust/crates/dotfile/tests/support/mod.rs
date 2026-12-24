@@ -111,7 +111,7 @@ pub fn declare_host(root: &Path) {
     fs::create_dir_all(root.join("config")).unwrap();
     fs::write(
         root.join("config/hosts.dotfile"),
-        format!("{HOST} {{\n  hostnames = {HOST}\n}}\n"),
+        format!("{HOST} {{\n  hostname = {HOST}\n}}\n"),
     )
     .unwrap();
     fs::write(

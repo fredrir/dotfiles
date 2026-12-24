@@ -50,10 +50,6 @@ pub enum Completion {
         pattern: String,
     },
     Dirs,
-    Pair {
-        groups: String,
-        names: String,
-    },
 }
 
 impl Param {

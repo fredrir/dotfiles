@@ -12,7 +12,7 @@ impl Fixture {
         std::fs::create_dir(root.path().join("config")).unwrap();
         std::fs::write(
             root.path().join("config/hosts.dotfile"),
-            "fixture {\n role = server\n}\n",
+            "fixture {\n hardware {\n  role = server\n }\n}\n",
         )
         .unwrap();
         Self { root }

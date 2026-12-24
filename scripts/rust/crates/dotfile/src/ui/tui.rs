@@ -46,7 +46,7 @@ pub struct UiUpdate {
 #[derive(Clone, Debug)]
 pub struct UiModel {
     verbose: bool,
-    profile: String,
+    host: String,
     dry_run: bool,
     peer: Option<String>,
     phase: Option<Phase>,
@@ -132,7 +132,7 @@ impl UiModel {
     pub fn new(verbose: bool) -> Self {
         Self {
             verbose,
-            profile: String::new(),
+            host: String::new(),
             dry_run: false,
             peer: None,
             phase: None,
@@ -160,11 +160,11 @@ impl UiModel {
         };
         match event {
             Event::Started {
-                profile,
+                host,
                 dry_run,
                 peer,
             } => {
-                self.profile = super::sanitize_text(profile);
+                self.host = super::sanitize_text(host);
                 self.dry_run = *dry_run;
                 self.peer = peer.as_deref().map(super::sanitize_text);
                 update.phase_changed = true;
@@ -179,10 +179,10 @@ impl UiModel {
                     update.output.push(match peer {
                         Some(peer) => format!(
                             "{operation} {} → {}",
-                            super::sanitize_text(profile),
+                            super::sanitize_text(host),
                             super::sanitize_text(peer)
                         ),
-                        None => format!("{operation} {}", super::sanitize_text(profile)),
+                        None => format!("{operation} {}", super::sanitize_text(host)),
                     });
                 }
             }
@@ -254,10 +254,10 @@ impl UiModel {
                 {
                     self.completed_phases.push(phase);
                 }
-                self.profile = super::sanitize_text(&summary.profile);
+                self.host = super::sanitize_text(&summary.host);
                 self.dry_run = summary.dry_run;
                 let mut summary = summary.clone();
-                summary.profile = super::sanitize_text(&summary.profile);
+                summary.host = super::sanitize_text(&summary.host);
                 summary.peer = summary.peer.as_deref().map(super::sanitize_text);
                 self.finished = Some(summary);
             }
@@ -1423,9 +1423,9 @@ fn render_header(palette: &Palette, model: &UiModel, area: Rect, buffer: &mut Bu
             ui_style(color, theme_color(palette, Role::Accent), Modifier::BOLD),
         ),
     ];
-    if !model.profile.is_empty() {
+    if !model.host.is_empty() {
         spans.push(Span::styled(
-            format!("  {}", model.profile),
+            format!("  {}", model.host),
             ui_style(color, theme_color(palette, Role::Muted), Modifier::empty()),
         ));
     }

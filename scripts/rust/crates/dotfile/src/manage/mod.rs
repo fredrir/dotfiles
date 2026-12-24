@@ -1,8 +1,8 @@
 use crate::artifacts::packages;
+use crate::config::targets::{self, Addition, Rule, tilde};
 use crate::config::{Configuration, never_fold};
 use crate::context::Context;
 use clap::Args;
-use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::process::ExitCode;
@@ -20,13 +20,9 @@ pub struct AddArgs {
     #[arg(long)]
     pub arch: bool,
     #[arg(long)]
-    pub ubuntu: bool,
-    #[arg(long)]
     pub kde: bool,
     #[arg(long)]
     pub hyprland: bool,
-    #[arg(long)]
-    pub server: bool,
     #[arg(long)]
     pub macos: bool,
     #[arg(long)]
@@ -44,7 +40,7 @@ pub fn validate_group(group: &str) -> Result<(), String> {
 }
 pub fn validate_package(package: &str) -> Result<(), String> {
     packages::validate_package(package)?;
-    if matches!(package, "." | ".." | "overrides") {
+    if matches!(package, "." | "..") {
         return Err(format!("invalid package: {package}"));
     }
     Ok(())
@@ -104,16 +100,6 @@ pub fn require_within(root: &Path, path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn config(context: &Context) -> Result<Configuration, String> {
-    Ok(Configuration {
-        targets: crate::config::load_targets(context)?,
-        groups: Vec::new(),
-        active_override_dirs: Vec::new(),
-        overrides: BTreeMap::new(),
-        packages: Vec::new(),
-    })
-}
-
 fn locate_source(context: &Context, path: &Path) -> Result<PathBuf, String> {
     let full = expand(context, path)?;
     if fs::symlink_metadata(&full).is_ok() {
@@ -162,11 +148,9 @@ pub fn add(args: AddArgs, context: &Context) -> Result<ExitCode, String> {
     let _lock = crate::lock::MutationLock::acquire(context)?;
     let group = [
         (args.macos, "macos"),
-        (args.server, "linux/server"),
         (args.hyprland, "linux/hyprland"),
         (args.kde, "linux/kde"),
         (args.arch, "linux/arch"),
-        (args.ubuntu, "linux/ubuntu"),
         (args.linux, "linux/common"),
     ]
     .into_iter()
@@ -190,20 +174,18 @@ pub fn add(args: AddArgs, context: &Context) -> Result<ExitCode, String> {
     require_within(&context.home, &source)
         .map_err(|_| "source must live under $HOME".to_string())?;
     refuse_managed_children(context, &source)?;
-    let (package, relative, mapping) = destination(context, &source, group, args.pkg.as_deref())?;
+    let (package, relative, rule) = destination(context, &source, group, args.pkg.as_deref())?;
     validate_package(&package)?;
     let target = context.root.join(&relative);
     require_within(&context.root, &target)?;
     if fs::symlink_metadata(&target).is_ok() {
         return Err(format!("destination exists: {}", relative.display()));
     }
-    let _ = config(context)?;
     let mut transaction = Transaction::new(context)?;
+    let path = relative.to_str().ok_or("package path is not UTF-8")?;
+    map(context, &mut transaction, group, path, &source, rule)?;
     transaction.move_node(&source, &target)?;
     transaction.symlink(&target, &source)?;
-    if let Some(mapping) = mapping {
-        append_mapping(context, &mut transaction, &mapping)?;
-    }
     transaction.stage(context, &[relative.clone(), context.targets_file.clone()])?;
     transaction.commit()?;
     println!(
@@ -212,14 +194,6 @@ pub fn add(args: AddArgs, context: &Context) -> Result<ExitCode, String> {
         relative.display(),
         source.display()
     );
-    if let Ok(profile) = context.profile(None)
-        && let Ok(groups) = crate::config::read_manifest(&context.manifest(&profile))
-        && !groups.iter().any(|entry| entry == group)
-    {
-        println!(
-            "note: group '{group}' is not in environment/{profile}/manifest, it will not be linked by 'dotfile sync' on this machine"
-        );
-    }
     Ok(ExitCode::SUCCESS)
 }
 
@@ -249,7 +223,7 @@ fn destination(
     source: &Path,
     group: &str,
     package: Option<&str>,
-) -> Result<(String, PathBuf, Option<String>), String> {
+) -> Result<(String, PathBuf, Rule), String> {
     if let Ok(relative) = source.strip_prefix(context.external_config.clone()) {
         let components = relative.components().collect::<Vec<_>>();
         let first = components
@@ -258,28 +232,28 @@ fn destination(
             .as_os_str()
             .to_str()
             .ok_or("configuration name is not UTF-8")?;
-        if components.len() > 1 {
+        if components.len() > 1 || source.is_dir() {
             let package = package.unwrap_or(first).to_string();
-            return Ok((
-                package.clone(),
-                Path::new(group)
-                    .join(package)
-                    .join(components[1..].iter().collect::<PathBuf>()),
-                None,
-            ));
-        }
-        if source.is_dir() {
-            let package = package.unwrap_or(first).to_string();
-            return Ok((package.clone(), Path::new(group).join(package), None));
+            let rule = Rule::new(
+                format!("{group}/{package}"),
+                tilde(context, &context.external_config.join(first)),
+            );
+            let path = components[1..]
+                .iter()
+                .fold(Path::new(group).join(&package), |path, part| {
+                    path.join(part)
+                });
+            return Ok((package, path, rule));
         }
         let package = package
             .unwrap_or(first.split('.').next().unwrap_or(first))
             .to_string();
-        return Ok((
-            package.clone(),
-            Path::new(group).join(&package).join(first),
-            Some(format!("{group}/{package} = ~/.config")),
-        ));
+        let rule = Rule::new(
+            format!("{group}/{package}"),
+            tilde(context, &context.external_config),
+        );
+        let path = Path::new(group).join(&package).join(first);
+        return Ok((package, path, rule));
     }
     let package = package
         .ok_or("files outside ~/.config need --pkg <name>")?
@@ -294,38 +268,34 @@ fn destination(
         .as_os_str()
         .to_string_lossy();
     if components.len() > 1 && head.trim_start_matches('.') == package {
-        Ok((
-            package.clone(),
-            Path::new(group)
-                .join(&package)
-                .join(components[1..].iter().collect::<PathBuf>()),
-            Some(format!("{group}/{package} = ~/{head}")),
-        ))
+        let rule = Rule::new(format!("{group}/{package}"), format!("~/{head}"));
+        let path = Path::new(group)
+            .join(&package)
+            .join(components[1..].iter().collect::<PathBuf>());
+        Ok((package, path, rule))
     } else {
         let path = Path::new(group)
             .join(&package)
             .join(source.file_name().ok_or("source has no name")?);
-        let mapping = format!("{} = ~/{}", path.display(), relative.display());
-        Ok((package, path, Some(mapping)))
+        let rule = Rule::new(path.display().to_string(), tilde(context, source));
+        Ok((package, path, rule))
     }
 }
 
-pub fn append_mapping(
+pub fn map(
     context: &Context,
     transaction: &mut Transaction,
-    mapping: &str,
+    group: &str,
+    path: &str,
+    live: &Path,
+    rule: Rule,
 ) -> Result<(), String> {
-    let mut content = fs::read_to_string(&context.targets_file)
-        .map_err(|error| format!("read targets: {error}"))?;
-    if content.lines().any(|line| line == mapping) {
-        return Ok(());
+    match Addition::plan(context, group, path, live, rule)? {
+        Some(addition) => {
+            transaction.write(&context.targets_file, addition.apply(context)?.as_bytes())
+        }
+        None => Ok(()),
     }
-    if !content.is_empty() && !content.ends_with('\n') {
-        content.push('\n');
-    }
-    content.push_str(mapping);
-    content.push('\n');
-    transaction.write(&context.targets_file, content.as_bytes())
 }
 
 pub fn remove(args: RemoveArgs, context: &Context) -> Result<ExitCode, String> {
@@ -360,7 +330,7 @@ pub fn remove(args: RemoveArgs, context: &Context) -> Result<ExitCode, String> {
     if fs::symlink_metadata(&source).is_err() {
         return Err(format!("not found in dotfiles: {}", relative.display()));
     }
-    let configuration = config(context)?;
+    let configuration = Configuration::current(context)?;
     validate_remove(context, &configuration, &source, &relative)?;
     let mut transaction = Transaction::new(context)?;
     materialize(
@@ -385,27 +355,12 @@ pub fn remove(args: RemoveArgs, context: &Context) -> Result<ExitCode, String> {
         }
         parent = directory.parent();
     }
-    let targets = fs::read_to_string(&context.targets_file).map_err(|error| error.to_string())?;
+    let text = fs::read_to_string(&context.targets_file).map_err(|error| error.to_string())?;
     let prefix = relative.to_str().ok_or("package path is not UTF-8")?;
-    let kept = targets
-        .lines()
-        .filter(|line| {
-            let Some((key, _)) = line.split_once('=') else {
-                return true;
-            };
-            let key = key.trim();
-            let key = key
-                .strip_prefix("macos:")
-                .or_else(|| key.strip_prefix("linux:"))
-                .unwrap_or(key);
-            key != prefix
-                && !key
-                    .strip_prefix(prefix)
-                    .is_some_and(|suffix| suffix.starts_with('/'))
-        })
-        .map(|line| format!("{line}\n"))
-        .collect::<String>();
-    transaction.write(&context.targets_file, kept.as_bytes())?;
+    transaction.write(
+        &context.targets_file,
+        targets::remove(&text, prefix)?.as_bytes(),
+    )?;
     transaction.stage(context, &[relative.clone(), context.targets_file.clone()])?;
     transaction.commit()?;
     println!("removed {} from dotfiles", relative.display());
@@ -418,9 +373,9 @@ fn mapped(
     full: &Path,
 ) -> Result<PathBuf, String> {
     let full = full.to_str().ok_or("package path is not UTF-8")?;
-    let destination = configuration.map_destination(full).ok_or_else(|| {
-        format!("no target declared for {full}; add a rule to config/targets.dotfile")
-    })?;
+    let destination = configuration
+        .map_destination(full)
+        .ok_or_else(|| configuration.unmapped(full))?;
     if !destination.is_absolute()
         || destination.parent().is_none()
         || destination.starts_with(&context.root)

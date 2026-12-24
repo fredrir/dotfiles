@@ -202,9 +202,6 @@ fn adoption_targets(
     }];
     let mut seen = HashSet::from(["shared".to_string()]);
     for group in &configuration.groups {
-        if group.contains("/overrides/") {
-            continue;
-        }
         let tag = group.rsplit('/').next().unwrap_or(group);
         if !seen.insert(tag.to_string()) {
             continue;

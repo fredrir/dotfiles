@@ -1,10 +1,9 @@
-use crate::config::{self, Configuration, PackageKind};
+use crate::config::{self, Configuration, Package, PackageKind};
 use crate::context::Context;
-use std::collections::BTreeSet;
 use std::fs;
 
-pub fn lines(context: &Context, source: &str, arguments: &[String]) -> Vec<String> {
-    values(context, source, arguments)
+pub fn lines(context: &Context, source: &str) -> Vec<String> {
+    values(context, source)
         .unwrap_or_default()
         .into_iter()
         .filter(|v| !v.is_empty())
@@ -21,56 +20,15 @@ fn row(value: &str, description: &str) -> String {
         description.replace(['\n', '\r', '\t'], " ")
     )
 }
-fn all_configuration(context: &Context) -> Result<Configuration, String> {
-    let groups = crate::artifacts::packages::package_groups(context)?
-        .into_iter()
-        .filter(|g| context.root.join(g).is_dir())
-        .collect::<Vec<_>>();
-    Ok(Configuration {
-        targets: config::load_targets(context)?,
-        packages: config::collect_packages(context, &groups)?,
-        groups,
-        active_override_dirs: Vec::new(),
-        overrides: Default::default(),
-    })
+fn all_packages(context: &Context) -> Result<Vec<Package>, String> {
+    config::collect_packages(
+        context,
+        &crate::artifacts::packages::package_groups(context)?,
+    )
 }
-fn values(context: &Context, source: &str, arguments: &[String]) -> Result<Vec<String>, String> {
+fn values(context: &Context, source: &str) -> Result<Vec<String>, String> {
     match source {
-        "profiles" => {
-            let relevant = config::profiles::relevant(context)?
-                .into_iter()
-                .collect::<BTreeSet<_>>();
-            Ok(context
-                .profiles()?
-                .into_iter()
-                .map(|p| {
-                    if relevant.contains(&p) {
-                        row(&p, "runs on this machine")
-                    } else {
-                        escaped(&p)
-                    }
-                })
-                .collect())
-        }
-        "override-groups" => Ok(crate::artifacts::packages::package_groups(context)?
-            .into_iter()
-            .filter(|g| context.root.join(g).join("overrides").is_dir())
-            .collect()),
-        "override-names" => {
-            let mut names = Vec::new();
-            if let Some(group) = arguments.first() {
-                config::validate_relative(group)?;
-                names.extend(
-                    config::sorted_directories(&context.root.join(group).join("overrides"))?
-                        .into_iter()
-                        .filter_map(|p| p.file_name().map(|n| escaped(&n.to_string_lossy()))),
-                );
-            }
-            names.push(row("none", "link the group without an override"));
-            Ok(names)
-        }
-        "packages" | "tracked" => Ok(all_configuration(context)?
-            .packages
+        "packages" | "tracked" => Ok(all_packages(context)?
             .into_iter()
             .map(|p| {
                 if source == "tracked" {
@@ -85,7 +43,7 @@ fn values(context: &Context, source: &str, arguments: &[String]) -> Result<Vec<S
             .map(|k| escaped(k))
             .collect()),
         "secrets" => {
-            let configuration = all_configuration(context)?;
+            let configuration = Configuration::current(context)?;
             let mut rows = vec![row("vars", "the shared variables file")];
             for e in crate::secret::vault::plan(&configuration)? {
                 rows.push(row(
@@ -103,7 +61,7 @@ fn values(context: &Context, source: &str, arguments: &[String]) -> Result<Vec<S
             Ok(rows)
         }
         "system-files" => {
-            let configuration = all_configuration(context)?;
+            let configuration = Configuration::current(context)?;
             let mut rows = Vec::new();
             for p in configuration
                 .packages

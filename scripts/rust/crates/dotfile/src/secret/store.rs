@@ -1,4 +1,5 @@
 use super::{cli::AddArgs, recipients, sops, vault};
+use crate::config::targets::{Addition, Rule, tilde};
 use crate::context::Context;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -41,8 +42,6 @@ pub fn add(context: &Context, args: AddArgs) -> Result<(), String> {
         "linux/kde"
     } else if args.arch {
         "linux/arch"
-    } else if args.ubuntu {
-        "linux/ubuntu"
     } else if args.linux {
         "linux/common"
     } else {
@@ -65,21 +64,17 @@ pub fn add(context: &Context, args: AddArgs) -> Result<(), String> {
         changes.push((marker, Vec::new()));
     }
     let parent = source.parent().ok_or("source has no parent")?;
-    if parent != context.external_config.join(&args.pkg) {
-        let target = parent
-            .strip_prefix(&context.home)
-            .map(|p| format!("~/{}", p.display()))
-            .unwrap_or_else(|_| parent.display().to_string());
-        let line = format!("{group}/{} = {target}", args.pkg);
-        let mut targets = fs::read_to_string(&context.targets_file).map_err(|e| e.to_string())?;
-        if !targets.lines().any(|existing| existing.trim() == line) {
-            if !targets.is_empty() && !targets.ends_with('\n') {
-                targets.push('\n');
-            }
-            targets.push_str(&line);
-            targets.push('\n');
-            changes.push((context.targets_file.clone(), targets.into_bytes()));
-        }
+    if let Some(addition) = Addition::plan(
+        context,
+        group,
+        &format!("{group}/{}/{name}.enc", args.pkg),
+        &parent.join(format!("{name}.enc")),
+        Rule::new(format!("{group}/{}", args.pkg), tilde(context, parent)),
+    )? {
+        changes.push((
+            context.targets_file.clone(),
+            addition.apply(context)?.into_bytes(),
+        ));
     }
     let paths = changes.iter().map(|(p, _)| p.clone()).collect::<Vec<_>>();
     recipients::commit(context, changes)?;

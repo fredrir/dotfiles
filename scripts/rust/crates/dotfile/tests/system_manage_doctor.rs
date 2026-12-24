@@ -20,16 +20,17 @@ impl Fixture {
         let bin = temporary.path().join("bin");
         for path in [
             root.join("config"),
-            root.join("environment/test"),
             root.join("shared"),
             home.join(".config"),
             bin.clone(),
         ] {
             fs::create_dir_all(path).unwrap();
         }
-        fs::write(root.join("config/targets.dotfile"), "shared = ~/.config\n").unwrap();
-        fs::write(root.join("environment/test/manifest"), "shared\n").unwrap();
-        fs::write(root.join("config/profile"), "test\n").unwrap();
+        fs::write(
+            root.join("config/targets.dotfile"),
+            "{\n  shared = ~/.config\n}\n",
+        )
+        .unwrap();
         assert!(
             Command::new("git")
                 .arg("init")
@@ -50,6 +51,17 @@ impl Fixture {
         let path = self.root.join(relative);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, value).unwrap();
+    }
+    fn host(&self, name: &str, targets: &str) {
+        self.write(
+            "config/hosts.dotfile",
+            &format!("{name} {{\n  hostname = {name}\n}}\n"),
+        );
+        self.write("config/host", &format!("{name}\n"));
+        self.write("config/targets.dotfile", targets);
+    }
+    fn targets(&self) -> String {
+        fs::read_to_string(self.root.join("config/targets.dotfile")).unwrap()
     }
     fn command(&self) -> Bin {
         Bin::new(env!("CARGO_BIN_EXE_dotfile"))
@@ -84,7 +96,7 @@ impl Fixture {
         self.write("shared/service/etc/service.conf", text);
         self.write(
             "config/targets.dotfile",
-            &format!("shared/service/etc = {}\n", target.display()),
+            &format!("{{\n  shared/service/etc = {}\n}}\n", target.display()),
         );
         target
     }
@@ -146,7 +158,7 @@ fn system_rejects_home_targets_and_symlink_aliases() {
     std::os::unix::fs::symlink(&fixture.home, &alias).unwrap();
     fixture.write(
         "config/targets.dotfile",
-        &format!("shared/service/etc = {}\n", alias.display()),
+        &format!("{{\n  shared/service/etc = {}\n}}\n", alias.display()),
     );
     let result = fixture.command().args(["system", "status"]).run();
     assert_eq!(result.code(), Some(1));
@@ -228,7 +240,7 @@ fn add_rollback_restores_original_config_and_git_index_on_staging_failure() {
     assert_eq!(fs::read(fixture.root.join(".git/index")).unwrap(), index);
     assert_eq!(
         fs::read_to_string(fixture.root.join("config/targets.dotfile")).unwrap(),
-        "shared = ~/.config\n"
+        "{\n  shared = ~/.config\n}\n"
     );
 }
 
@@ -256,8 +268,12 @@ fn remove_preserves_foreign_live_edits_and_unfolds_managed_parent() {
 #[test]
 fn doctor_caches_package_inventory_and_reports_nothing_missing() {
     let fixture = Fixture::new();
-    fixture.write("environment/test/pkglist.txt", "one\non-path\n");
-    fixture.write("environment/test/aurlist.txt", "two\n");
+    fixture.write("linux/arch/pkglist.txt", "one\non-path\n");
+    fixture.write("linux/arch/aurlist.txt", "two\n");
+    fixture.host(
+        "archie",
+        "{\n  shared = ~/.config\n}\n\narchie {\n  linux/arch = ~/.config\n}\n",
+    );
     executable(&fixture.bin.join("on-path"), "#!/bin/sh\n");
     let log = fixture.temporary.path().join("pacman-calls");
     executable(
@@ -283,7 +299,7 @@ fn doctor_caches_package_inventory_and_reports_nothing_missing() {
 #[test]
 fn doctor_reads_saved_benchmark_host() {
     let fixture = Fixture::new();
-    fs::write(fixture.root.join("config/host"), "fixture-host\n").unwrap();
+    fixture.host("fixture-host", "");
     hwtune::bench::store::Store::new(fixture.temporary.path().join("benchmarks"))
         .save_run(&hwtune::bench::record::Run {
             host: "fixture-host".into(),
@@ -301,6 +317,7 @@ fn doctor_reads_saved_benchmark_host() {
 #[test]
 fn doctor_uses_hwtune_host_for_benchmark_history() {
     let fixture = Fixture::new();
+    fixture.host("inventory-host", "");
     hwtune::bench::store::Store::new(fixture.temporary.path().join("benchmarks"))
         .save_run(&hwtune::bench::record::Run {
             host: "benchmark-host".into(),
@@ -322,31 +339,112 @@ fn doctor_uses_hwtune_host_for_benchmark_history() {
 }
 
 #[test]
-fn profile_relevance_uses_manifest_desktop_requirements() {
+fn add_maps_shared_files_for_everyone_and_the_rest_to_this_host() {
     let fixture = Fixture::new();
-    fixture.write("environment/arch-linux/kde/manifest", "shared\nlinux/kde\n");
-    fixture.write(
-        "environment/arch-linux/both/manifest",
-        "shared\nlinux/kde\nlinux/hyprland\n",
-    );
-    let context = dotfile_cli::context::Context::new(
-        fixture.root.clone(),
-        fixture.home.clone(),
-        fixture.root.join("config"),
-        fixture.home.join(".config"),
-    )
-    .unwrap();
-    let profiles = dotfile_cli::config::profiles::filter(
-        &context,
-        "arch-linux",
-        &[("linux/kde", true), ("linux/hyprland", false)],
-    )
-    .unwrap();
-    assert_eq!(profiles, ["arch-linux/kde"]);
+    fixture.host("archie", "{\n}\n\narchie {\n}\n");
+    executable(&fixture.bin.join("dot-zsh"), "#!/bin/sh\n");
+    for (path, arguments) in [
+        (".config/widget/config.toml", vec!["--shared"]),
+        (".config/widget/extra.toml", vec!["--shared"]),
+        (".config/gadget/config.toml", vec!["--arch"]),
+        (".profile", vec!["--arch", "--pkg", "shell"]),
+    ] {
+        let source = fixture.home.join(path);
+        fs::create_dir_all(source.parent().unwrap()).unwrap();
+        fs::write(&source, "a=1\n").unwrap();
+        let added = fixture
+            .command()
+            .arg("add")
+            .arg(&source)
+            .args(arguments)
+            .run();
+        assert!(added.success(), "{path}: {}", added.stderr);
+    }
     assert_eq!(
-        dotfile_cli::config::profiles::linux_platform("ID=cachyos\nID_LIKE=\"arch\"\n"),
-        "arch-linux"
+        fixture.targets(),
+        "{\n  shared/widget = ~/.config/widget\n}\n\narchie {\n  linux/arch/gadget = ~/.config/gadget\n  linux/arch/shell/.profile = ~/.profile\n}\n"
     );
+    let synced = fixture
+        .command()
+        .args(["link", "--dry-run"])
+        .env("CI", "1")
+        .run();
+    assert!(synced.success(), "{}", synced.stderr);
+    let removed = fixture
+        .command()
+        .args(["remove", "linux/arch/gadget"])
+        .run();
+    assert!(removed.success(), "{}", removed.stderr);
+    assert!(!fixture.targets().contains("gadget"));
+}
+
+#[test]
+fn add_into_an_existing_package_maps_only_the_added_file() {
+    let fixture = Fixture::new();
+    fixture.write("shared/tools/ruff.toml", "a=1\n");
+    fixture.write("shared/tools/unlinked.toml", "a=1\n");
+    fixture.write(
+        "config/targets.dotfile",
+        "{\n  shared/tools/ruff.toml = ~/.config/ruff/ruff.toml\n}\n",
+    );
+    let source = fixture.home.join(".config/taplo/taplo.toml");
+    fs::create_dir_all(source.parent().unwrap()).unwrap();
+    fs::write(&source, "a=1\n").unwrap();
+    let added = fixture
+        .command()
+        .arg("add")
+        .arg(&source)
+        .args(["--pkg", "tools"])
+        .run();
+    assert!(added.success(), "{}", added.stderr);
+    assert_eq!(
+        fixture.targets(),
+        "{\n  shared/tools/ruff.toml = ~/.config/ruff/ruff.toml\n  shared/tools/taplo.toml = ~/.config/taplo/taplo.toml\n}\n"
+    );
+}
+
+#[test]
+fn an_unlisted_machine_cannot_add_host_files() {
+    let fixture = Fixture::new();
+    let source = fixture.home.join(".config/widget/config.toml");
+    fs::create_dir_all(source.parent().unwrap()).unwrap();
+    fs::write(&source, "a=1\n").unwrap();
+    let before = fixture.targets();
+    let added = fixture
+        .command()
+        .arg("add")
+        .arg(&source)
+        .arg("--arch")
+        .run();
+    assert_eq!(added.code(), Some(1));
+    assert!(added.stderr.contains("not in config/hosts.dotfile"));
+    assert_eq!(fixture.targets(), before);
+    assert!(!source.is_symlink());
+}
+
+#[test]
+fn another_hosts_files_cannot_be_removed_from_this_one() {
+    let fixture = Fixture::new();
+    fixture.write("linux/arch/widget/a", "a");
+    fixture.host("macie", "");
+    fixture.write("config/hosts.dotfile", "macie {\n}\n\narchie {\n}\n");
+    fixture.write(
+        "config/targets.dotfile",
+        "archie {\n  linux/arch/widget = ~/.config/widget\n}\n",
+    );
+    let removed = fixture
+        .command()
+        .args(["remove", "linux/arch/widget"])
+        .run();
+    assert_eq!(removed.code(), Some(1));
+    assert!(
+        removed
+            .stderr
+            .contains("linux/arch/widget belongs to archie, not this machine"),
+        "{}",
+        removed.stderr
+    );
+    assert!(fixture.root.join("linux/arch/widget/a").exists());
 }
 
 #[test]
@@ -355,13 +453,13 @@ fn symlinked_targets_cannot_redirect_transaction_writes() {
     let source = fixture.home.join(".config/widget.conf");
     fs::write(&source, "original\n").unwrap();
     let victim = fixture.temporary.path().join("victim");
-    fs::write(&victim, "shared = ~/.config\n").unwrap();
+    fs::write(&victim, "{\n}\n").unwrap();
     let targets = fixture.root.join("config/targets.dotfile");
     fs::remove_file(&targets).unwrap();
     std::os::unix::fs::symlink(&victim, &targets).unwrap();
     let result = fixture.command().arg("add").arg(&source).run();
     assert_eq!(result.code(), Some(1));
-    assert_eq!(fs::read_to_string(&victim).unwrap(), "shared = ~/.config\n");
+    assert_eq!(fs::read_to_string(&victim).unwrap(), "{\n}\n");
     assert_eq!(fs::read_to_string(&source).unwrap(), "original\n");
     assert!(!source.is_symlink());
     assert!(targets.is_symlink());

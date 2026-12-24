@@ -3,6 +3,7 @@ use std::path::Path;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
     pub block: String,
+    pub section: String,
     pub number: usize,
     pub text: String,
     pub opens: bool,
@@ -25,16 +26,35 @@ pub enum Comments {
     None,
 }
 
+#[derive(Clone, Copy)]
+pub struct Syntax {
+    pub comments: Comments,
+    pub unnamed: bool,
+    pub sections: bool,
+}
+
 pub fn parse(text: &str) -> Result<Vec<Entry>, String> {
     parse_with_comments(text, Comments::Inline)
 }
 
 pub fn parse_with_comments(text: &str, comments: Comments) -> Result<Vec<Entry>, String> {
+    parse_with(
+        text,
+        Syntax {
+            comments,
+            unnamed: false,
+            sections: false,
+        },
+    )
+}
+
+pub fn parse_with(text: &str, syntax: Syntax) -> Result<Vec<Entry>, String> {
     let mut entries = Vec::new();
     let mut block: Option<&str> = None;
+    let mut section: Option<&str> = None;
     for (offset, raw) in text.lines().enumerate() {
         let number = offset + 1;
-        let line = match comments {
+        let line = match syntax.comments {
             Comments::Inline => raw.split('#').next().unwrap_or_default().trim(),
             Comments::Lines if raw.trim_start().starts_with('#') => "",
             _ => raw.trim(),
@@ -42,42 +62,54 @@ pub fn parse_with_comments(text: &str, comments: Comments) -> Result<Vec<Entry>,
         if line.is_empty() {
             continue;
         }
+        let nestable = syntax.sections && section.is_none();
         let compact = line.strip_suffix("{}").filter(|name| {
-            block.is_none() && (name.is_empty() || name.ends_with(char::is_whitespace))
+            (block.is_none() || nestable)
+                && (name.is_empty() || name.ends_with(char::is_whitespace))
         });
         if line == "}" {
-            if block.take().is_none() {
+            if section.take().is_none() && block.take().is_none() {
                 return Err(format!("line {number}: unexpected }}"));
             }
         } else if let Some(name) = line.strip_suffix('{').or(compact) {
-            if block.is_some() {
+            if block.is_some() && !nestable {
                 return Err(format!("line {number}: nested block"));
             }
             let name = name.trim();
-            if name.is_empty() {
+            if name.is_empty() && (block.is_some() || !syntax.unnamed) {
                 return Err(format!("line {number}: block name missing"));
             }
-            block = if compact.is_some() { None } else { Some(name) };
             entries.push(Entry {
-                block: name.to_string(),
+                block: block.unwrap_or(name).to_string(),
+                section: block.map_or("", |_| name).to_string(),
                 number,
                 text: String::new(),
                 opens: true,
             });
+            if compact.is_none() {
+                if block.is_some() {
+                    section = Some(name);
+                } else {
+                    block = Some(name);
+                }
+            }
         } else {
             let name = block.ok_or_else(|| format!("line {number}: entry outside a block"))?;
             entries.push(Entry {
                 block: name.to_string(),
+                section: section.unwrap_or_default().to_string(),
                 number,
                 text: line.to_string(),
                 opens: false,
             });
         }
     }
-    if let Some(block) = block {
-        return Err(format!("missing }} for {block}"));
+    match (block, section) {
+        (Some(""), None) => Err("missing } for the unnamed block".to_string()),
+        (Some(block), None) => Err(format!("missing }} for {block}")),
+        (_, Some(section)) => Err(format!("missing }} for {section}")),
+        (None, None) => Ok(entries),
     }
-    Ok(entries)
 }
 
 pub fn read(path: &Path) -> Result<Vec<Entry>, String> {

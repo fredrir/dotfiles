@@ -39,16 +39,20 @@ fn completion_script_covers_dotfile_and_skips_unchanged_writes() {
 fn host_completions_follow_the_inventory_override_and_fail_quietly() {
     let (_temp, mut context) = sandbox();
     let hosts = context.root.join("custom-hosts.dotfile");
-    fs::write(&hosts, "laptop {\n  ROLE = laptop\n}\n").unwrap();
+    fs::write(
+        &hosts,
+        "laptop {\n  hardware {\n    role = laptop\n  }\n}\n",
+    )
+    .unwrap();
     context
         .process_env
         .insert("SYSINFO_CONFIG".into(), hosts.clone().into());
     assert_eq!(
-        dotfile_cli::surface::values::lines(&context, "hosts", &[]),
+        dotfile_cli::surface::values::lines(&context, "hosts"),
         ["laptop:laptop"]
     );
     fs::write(&hosts, "invalid inventory").unwrap();
-    assert!(dotfile_cli::surface::values::lines(&context, "hosts", &[]).is_empty());
+    assert!(dotfile_cli::surface::values::lines(&context, "hosts").is_empty());
 }
 
 #[cfg(unix)]

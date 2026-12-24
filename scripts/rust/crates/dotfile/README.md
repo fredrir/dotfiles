@@ -3,7 +3,7 @@
 | Area | Source |
 | --- | --- |
 | Command tree, dispatch | `src/cli.rs` |
-| Profiles, targets, manifests, block syntax | `src/config/` |
+| Hosts, targets, block syntax | `src/hosts.rs`, `src/config/` |
 | Atomic writes, recovery journals, path resolution | `src/fs.rs`, `src/fs/transaction.rs` |
 | Repository and workstation locks | `src/lock.rs` |
 | Cancellable processes, terminal ownership | `src/process.rs`, `hostkit::process` |
@@ -13,7 +13,7 @@
 | Palette model, validation, emitters, picker | `src/theme/` |
 | Workstation checks | `src/doctor/` |
 | Reconciliation and remote sync | `src/sync/`, `src/push/` |
-| Profile and override selection | `src/sync/selection.rs` |
+| Host flags, age identity | `src/sync/selection.rs` |
 | Toolchain discovery, build, install | `src/tooling/` |
 | Docs, keybind parsers, README capture, benchmark tables | `src/docs/` |
 | Package inventory | `src/artifacts/packages.rs` |
@@ -120,7 +120,20 @@ installed by `src/tooling/` as sync's first phase.
 | `dotfile sync` | install stale commands, then reconcile |
 | `dotfile sync --commands-only` | install commands, stop |
 | `dotfile sync --rebuild` | rebuild regardless of stamps |
-| `dotfile sync --macos` | profile spelled as a flag; same as `dotfile sync macos` |
+| `dotfile sync archie` | reconcile as that host; saved in `config/host` |
+| `dotfile sync --archie` | host spelled as a flag; same as `dotfile sync archie` |
 
-Prompts for a profile and its machine overrides only when none is saved and the
-terminal is interactive; a saved profile or an explicit one never prompts.
+| Host selection | Value |
+| --- | --- |
+| Order | argument, `SYSINFO_HOST`, `config/host`, hostname match in `config/hosts.dotfile` |
+| Unlisted machine | links the unnamed block only |
+| Unknown name | fatal; lists the known hosts |
+
+| `config/targets.dotfile` | Applies to |
+| --- | --- |
+| `{ … }` | every machine |
+| `<host> { … }` | that host; layered over the unnamed block |
+| Package group | `linux/<name>` or the first path component; active when the host maps a path in it |
+| `requirements.dotfile` block | hosts where that group is active |
+| `linux/arch/pkglist.txt`, `aurlist.txt`, `macos/Brewfile` | hosts where `linux/arch` or `macos` is active |
+| Unmapped links | left in place; only links to deleted files are pruned |

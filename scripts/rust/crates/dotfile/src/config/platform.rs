@@ -54,7 +54,7 @@ pub fn linux_platform(text: &str) -> &str {
     }
 }
 
-pub fn platform() -> String {
+pub fn current() -> String {
     match std::env::consts::OS {
         "macos" => "macos".into(),
         "linux" => {
@@ -62,50 +62,6 @@ pub fn platform() -> String {
         }
         _ => String::new(),
     }
-}
-
-pub fn relevant(context: &Context) -> Result<Vec<String>, String> {
-    let desktop = [
-        (
-            "linux/kde",
-            ["plasmashell", "startplasma-wayland", "startplasma-x11"]
-                .iter()
-                .any(|name| command_path(context, name).is_some()),
-        ),
-        (
-            "linux/hyprland",
-            ["Hyprland", "hyprctl"]
-                .iter()
-                .any(|name| command_path(context, name).is_some()),
-        ),
-    ];
-    filter(context, &platform(), &desktop)
-}
-
-pub fn filter(
-    context: &Context,
-    platform: &str,
-    desktops: &[(&str, bool)],
-) -> Result<Vec<String>, String> {
-    let mut found = Vec::new();
-    if platform.is_empty() {
-        return Ok(found);
-    }
-    for profile in context.profiles()? {
-        if (platform == "macos" && profile != "macos")
-            || profile.split('/').next() != Some(platform)
-        {
-            continue;
-        }
-        let groups = super::read_manifest(&context.manifest(&profile))?;
-        if desktops
-            .iter()
-            .all(|(group, installed)| *installed || !groups.iter().any(|entry| entry == group))
-        {
-            found.push(profile);
-        }
-    }
-    Ok(found)
 }
 
 #[cfg(test)]

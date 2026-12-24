@@ -9,7 +9,7 @@ use crate::config::Configuration;
 
 pub fn reconcile(
     context: &Context,
-    profile: &str,
+    host: Option<&str>,
     cli: &SyncCli,
     decisions: &Client,
     events: &dyn EventSink,
@@ -17,7 +17,7 @@ pub fn reconcile(
     let changed = ChangeSetSink::new(events);
     let git_config = super::integrations::prefetch(context);
     crate::cancel::check()?;
-    let configuration = Configuration::load(context, profile, &cli.overrides, &changed)?;
+    let configuration = Configuration::load(context, host)?;
     let (merge_entries, merge_paths) = super::merge::discover(context, &configuration)?;
     crate::cancel::check()?;
     let links = super::links::synchronize(
@@ -55,8 +55,9 @@ pub fn reconcile(
         &changed,
         git_config,
     )?;
-    context.save_profile(profile, cli.dry_run)?;
-    configuration.save_overrides(context, cli.dry_run)?;
+    if let Some(host) = host.filter(|_| !cli.dry_run) {
+        crate::hosts::save(context, host)?;
+    }
     if secrets.blocked > 0 || merges.blocked > 0 {
         let mut problems = Vec::new();
         if secrets.blocked > 0 {
@@ -77,7 +78,7 @@ pub fn reconcile(
     }
     super::links::save_index(context, &links.managed, cli.dry_run)?;
     Ok(Summary {
-        profile: profile.to_string(),
+        host: host.unwrap_or(crate::hosts::SHARED).to_string(),
         peer: None,
         remote_changed: None,
         checked: links.checked + secrets.checked + merges.checked + integrations.checked,

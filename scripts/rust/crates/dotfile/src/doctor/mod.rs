@@ -1,4 +1,4 @@
-use crate::config::{Configuration, blocks, profiles};
+use crate::config::{Configuration, blocks, platform};
 use crate::context::Context;
 use crate::event::{Event, VecSink};
 use clap::Args as ClapArgs;
@@ -15,7 +15,8 @@ pub mod report;
 
 #[derive(Debug, ClapArgs)]
 pub struct Args {
-    pub profile: Option<String>,
+    #[arg(value_name = "HOST")]
+    pub host: Option<String>,
     #[arg(long = "all")]
     pub show_all: bool,
 }
@@ -40,7 +41,7 @@ impl<'a> Probes<'a> {
             .unwrap_or_else(|error| error.into_inner());
         commands
             .entry(name.into())
-            .or_insert_with(|| profiles::command_path(self.context, name))
+            .or_insert_with(|| platform::command_path(self.context, name))
             .clone()
     }
     fn output(&self, words: &[&str]) -> Result<String, String> {
@@ -88,30 +89,22 @@ impl<'a> Probes<'a> {
 }
 
 pub fn run(args: Args, context: &Context) -> Result<ExitCode, String> {
-    let profile = context.profile(args.profile.as_deref())?;
-    let configuration = Configuration::load(context, &profile, &[], &VecSink::default())?;
-    let groups = crate::config::read_manifest(&context.manifest(&profile))?;
+    let host = crate::hosts::resolve(context, args.host.as_deref())?;
+    let configuration = Configuration::load(context, host.as_deref())?;
+    let groups = &configuration.groups;
     let probes = Probes::new(context);
-    let platform = profiles::platform();
-    let manager = default_manager(&profile, &platform, &probes);
+    let manager = default_manager(&platform::current(), &probes);
     let rows = std::thread::scope(|scope| -> Result<Vec<Row>, String> {
-        let requirements = scope.spawn(|| requirement_rows(context, &groups, manager, &probes));
-        let pins = scope.spawn(|| pin_rows(context, &groups, &probes));
+        let requirements = scope.spawn(|| requirement_rows(context, groups, manager, &probes));
+        let pins = scope.spawn(|| pin_rows(context, groups, &probes));
         let other = scope.spawn(|| -> Result<Vec<Row>, String> {
-            let mut rows = plugin_rows(context, &groups, &probes)?;
-            rows.extend(package_rows(context, &profile, &groups, &probes)?);
+            let mut rows = plugin_rows(context, groups, &probes)?;
+            rows.extend(package_rows(context, groups, &probes)?);
             rows.extend(benchmark_rows(context, &probes)?);
             Ok(rows)
         });
         let mut rows = link_rows(context, &configuration)?;
-        rows.extend(environment_rows(
-            context,
-            &profile,
-            &platform,
-            &groups,
-            &configuration,
-            &probes,
-        )?);
+        rows.extend(shell_row(context, &probes));
         rows.extend(
             requirements
                 .join()
@@ -125,7 +118,6 @@ pub fn run(args: Args, context: &Context) -> Result<ExitCode, String> {
         "{}",
         report::render(
             &report::Report {
-                profile: &profile,
                 rows: &rows,
                 show_all: args.show_all,
             },
@@ -139,14 +131,12 @@ pub fn run(args: Args, context: &Context) -> Result<ExitCode, String> {
     })
 }
 
-fn default_manager(profile: &str, platform: &str, probes: &Probes<'_>) -> Option<Manager> {
-    Manager::for_platform(profile.split('/').next().unwrap_or_default())
-        .or_else(|| Manager::for_platform(platform))
-        .or_else(|| {
-            [Manager::Brew, Manager::Pacman, Manager::Apt]
-                .into_iter()
-                .find(|manager| probes.path(manager.program()).is_some())
-        })
+fn default_manager(platform: &str, probes: &Probes<'_>) -> Option<Manager> {
+    Manager::for_platform(platform).or_else(|| {
+        [Manager::Brew, Manager::Pacman, Manager::Apt]
+            .into_iter()
+            .find(|manager| probes.path(manager.program()).is_some())
+    })
 }
 
 fn link_rows(context: &Context, configuration: &Configuration) -> Result<Vec<Row>, String> {
@@ -236,56 +226,19 @@ fn link_rows(context: &Context, configuration: &Configuration) -> Result<Vec<Row
     Ok(vec![row])
 }
 
-fn environment_rows(
-    context: &Context,
-    profile: &str,
-    platform: &str,
-    groups: &[String],
-    configuration: &Configuration,
-    probes: &Probes<'_>,
-) -> Result<Vec<Row>, String> {
-    let mut rows = Vec::new();
-    if !platform.is_empty()
-        && context.environment_dir.join(platform).is_dir()
-        && profile.split('/').next() != Some(platform)
-    {
-        rows.push(Row::new(
-            Status::Warn,
-            "profile",
-            format!("not a {platform} profile (host {platform})"),
-            1,
-        ));
-    }
-    let pending = groups
-        .iter()
-        .filter(|group| {
-            context.root.join(group).join("overrides").is_dir()
-                && !configuration.overrides.contains_key(*group)
-        })
-        .cloned()
-        .collect::<Vec<_>>();
-    if !pending.is_empty() {
-        rows.push(Row::new(
-            Status::Warn,
-            "overrides",
-            format!("unselected for {}", pending.join(" ")),
-            1,
-        ));
-    }
+fn shell_row(context: &Context, probes: &Probes<'_>) -> Option<Row> {
     let shell = login_shell(context, probes);
-    if !shell.is_empty()
-        && Path::new(&shell)
-            .file_name()
-            .is_some_and(|name| name != "zsh")
-    {
-        rows.push(Row::new(
-            Status::Warn,
-            "shell",
-            format!("login shell is {shell}, not zsh"),
-            1,
-        ));
-    }
-    Ok(rows)
+    Path::new(&shell)
+        .file_name()
+        .is_some_and(|name| name != "zsh")
+        .then(|| {
+            Row::new(
+                Status::Warn,
+                "shell",
+                format!("login shell is {shell}, not zsh"),
+                1,
+            )
+        })
 }
 
 fn login_shell(context: &Context, probes: &Probes<'_>) -> String {
@@ -673,13 +626,13 @@ fn plugin_rows(
 
 fn package_rows(
     context: &Context,
-    profile: &str,
     groups: &[String],
     probes: &Probes<'_>,
 ) -> Result<Vec<Row>, String> {
+    let uses = |name: &str| groups.iter().any(|group| group == name);
     let mut sources = Vec::new();
     let brewfile = context.root.join("macos/Brewfile");
-    if groups.iter().any(|group| group == "macos") && brewfile.is_file() {
+    if uses("macos") && brewfile.is_file() {
         let mut names = Vec::new();
         for line in fs::read_to_string(brewfile)
             .map_err(|error| error.to_string())?
@@ -707,9 +660,9 @@ fn package_rows(
         ("pkglist.txt", "pkglist", Manager::Pacman),
         ("aurlist.txt", "aurlist", Manager::Aur),
     ] {
-        let path = context.environment_dir.join(profile).join(file);
-        if path.is_file() {
-            sources.push((label, manager, crate::config::read_manifest(&path)?));
+        let path = context.root.join("linux/arch").join(file);
+        if uses("linux/arch") && path.is_file() {
+            sources.push((label, manager, crate::config::read_list(&path)?));
         }
     }
     let mut rows = Vec::new();

@@ -89,8 +89,6 @@ pub struct AddArgs {
     #[arg(long)]
     pub arch: bool,
     #[arg(long)]
-    pub ubuntu: bool,
-    #[arg(long)]
     pub kde: bool,
     #[arg(long)]
     pub hyprland: bool,

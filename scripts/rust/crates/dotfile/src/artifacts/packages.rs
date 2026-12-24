@@ -1,36 +1,26 @@
 use std::collections::BTreeSet;
-use std::fs;
-use std::path::{Path, PathBuf};
 
-use crate::config::read_manifest;
 pub use crate::config::sorted_directories as directories;
+use crate::config::targets::Targets;
 use crate::context::Context;
 
 pub const DEFAULT_GROUPS: &[&str] = &[
     "shared",
     "linux/common",
     "linux/arch",
-    "linux/ubuntu",
     "linux/kde",
     "linux/hyprland",
-    "linux/server",
     "macos",
 ];
 
 pub fn package_groups(context: &Context) -> Result<Vec<String>, String> {
-    let mut groups = DEFAULT_GROUPS
+    let mut seen = BTreeSet::new();
+    Ok(DEFAULT_GROUPS
         .iter()
         .map(|group| (*group).to_string())
-        .collect::<Vec<_>>();
-    let mut manifests = Vec::new();
-    collect_named_files(&context.environment_dir, "manifest", &mut manifests)?;
-    manifests.sort();
-    for manifest in manifests {
-        groups.extend(read_manifest(&manifest)?);
-    }
-    let mut seen = BTreeSet::new();
-    groups.retain(|group| !group.is_empty() && seen.insert(group.clone()));
-    Ok(groups)
+        .chain(Targets::load(context)?.all_groups())
+        .filter(|group| seen.insert(group.clone()))
+        .collect())
 }
 
 pub fn validate_packages(context: &Context, groups: &[String]) -> Result<(), String> {
@@ -45,35 +35,9 @@ pub fn validate_packages(context: &Context, groups: &[String]) -> Result<(), Str
                         package.display()
                     )
                 })?;
-            if name != "overrides" {
-                validate_package(name).map_err(|_| {
-                    format!("package directory has an unsupported name: {group}/{name}")
-                })?;
-            }
-        }
-    }
-    Ok(())
-}
-
-fn collect_named_files(
-    directory: &Path,
-    name: &str,
-    found: &mut Vec<PathBuf>,
-) -> Result<(), String> {
-    let entries = match fs::read_dir(directory) {
-        Ok(entries) => entries,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(format!("read {}: {error}", directory.display())),
-    };
-    for entry in entries {
-        let entry = entry.map_err(|error| format!("read {}: {error}", directory.display()))?;
-        let path = entry.path();
-        let metadata = fs::symlink_metadata(&path)
-            .map_err(|error| format!("read {}: {error}", path.display()))?;
-        if metadata.is_dir() {
-            collect_named_files(&path, name, found)?;
-        } else if path.file_name().and_then(|value| value.to_str()) == Some(name) {
-            found.push(path);
+            validate_package(name).map_err(|_| {
+                format!("package directory has an unsupported name: {group}/{name}")
+            })?;
         }
     }
     Ok(())

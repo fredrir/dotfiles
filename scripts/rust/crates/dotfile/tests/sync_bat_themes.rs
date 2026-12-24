@@ -27,9 +27,8 @@ impl Sandbox {
         let temporary = tree_pairs(&[
             (
                 "repo/config/targets.dotfile",
-                "config/theme/bat = ~/.config/bat\n",
+                "{\n  config/theme/bat = ~/.config/bat\n}\n",
             ),
-            ("repo/environment/test/manifest", "shared\n"),
             ("repo/config/theme/bat/themes/Test.tmTheme", "<plist/>\n"),
             ("home/", ""),
             ("bin/", ""),
@@ -53,7 +52,7 @@ impl Sandbox {
 
     fn sync(&self, arguments: &[&str]) -> Ran {
         Bin::new(env!("CARGO_BIN_EXE_dotfile"))
-            .args(["sync", "test"])
+            .args(["sync"])
             .args(arguments)
             .env("DOTFILE_ROOT", &self.root)
             .env("DOTFILE_REEXECED", "1")

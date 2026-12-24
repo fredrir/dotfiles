@@ -1068,11 +1068,11 @@ fn qualify_remote_prompt(host: &str, prompt: crate::decision::Prompt) -> crate::
 
 fn translate_remote_event(host: &str, event: Event, events: &dyn EventSink) {
     match event {
-        Event::Started { profile, .. } => events.emit(Event::Progress {
+        Event::Started { .. } => events.emit(Event::Progress {
             phase: Phase::Remote,
             completed: 1,
             total: Some(2),
-            label: format!("{host} | {profile}"),
+            label: host.to_string(),
         }),
         Event::PhaseStarted { phase, .. } => events.emit(Event::Progress {
             phase: Phase::Remote,

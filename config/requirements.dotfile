@@ -68,10 +68,6 @@ macos {
   font JetBrains Mono       = font-jetbrains-mono
 }
 
-linux/common {
-  ?sensors  = lm_sensors
-}
-
 linux/arch {
   dnsmasq
   hostapd
@@ -94,6 +90,7 @@ linux/arch {
   file /usr/lib/systemd/system-generators/zram-generator = zram-generator
   file /usr/lib/firmware/regulatory.db = wireless-regdb
   ?memtester
+  ?sensors                  = lm_sensors
   ?y-cruncher               = aur:y-cruncher
   ?llama-cli                = aur:llama.cpp-cuda
 }

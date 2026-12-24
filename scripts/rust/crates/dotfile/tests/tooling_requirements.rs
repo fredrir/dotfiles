@@ -23,9 +23,8 @@ impl Sandbox {
         let temporary = tree_pairs(&[
             (
                 "repo/config/targets.dotfile",
-                "shared/git/.gitconfig = ~/.gitconfig\n",
+                "{\n  shared/git/.gitconfig = ~/.gitconfig\n}\n",
             ),
-            ("repo/environment/test/manifest", "shared\n"),
             ("repo/shared/git/.gitconfig", "[user]\nname = Test\n"),
             ("repo/.sops.yaml", "creation_rules: []\n"),
             ("home/.config/", ""),
@@ -68,7 +67,7 @@ impl Sandbox {
         let (input, activity, errors) = stdio(slave);
         let mut command = Command::new(env!("CARGO_BIN_EXE_dotfile"));
         command
-            .args(["sync", "test", "--dry-run"])
+            .args(["sync", "--dry-run"])
             .envs(self.environment())
             .env("TERM", "xterm-256color")
             .env_remove("CI")
@@ -135,7 +134,7 @@ fn a_declined_install_leaves_the_package_manager_alone() {
 fn a_batch_run_names_the_install_command_without_asking() {
     let sandbox = Sandbox::new();
     let ran = Bin::new(env!("CARGO_BIN_EXE_dotfile"))
-        .args(["sync", "test", "--dry-run"])
+        .args(["sync", "--dry-run"])
         .envs(sandbox.environment())
         .env("CI", "1")
         .run();
@@ -152,7 +151,7 @@ fn a_batch_run_names_the_install_command_without_asking() {
 fn a_manager_without_the_1password_cli_names_it_and_installs_the_rest() {
     let sandbox = Sandbox::with_manager("pacman");
     let ran = Bin::new(env!("CARGO_BIN_EXE_dotfile"))
-        .args(["sync", "test", "--dry-run"])
+        .args(["sync", "--dry-run"])
         .envs(sandbox.environment())
         .env("CI", "1")
         .run();
