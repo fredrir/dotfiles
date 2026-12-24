@@ -1,0 +1,1131 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "fan2go configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": {
+    "^(x-|\\.)": {
+      "description": "Ignored by fan2go, use it to hold YAML anchors."
+    }
+  },
+  "properties": {
+    "dbPath": {
+      "description": "Path of the database file.",
+      "type": "string",
+      "minLength": 1,
+      "default": "/var/lib/fan2go/fan2go.db"
+    },
+    "runFanInitializationInParallel": {
+      "description": "Analyze all fans at the same time. With false, the other fans keep cooling while one is measured.",
+      "type": "boolean",
+      "default": true
+    },
+    "maxRpmDiffForSettledFan": {
+      "description": "Maximum difference between consecutive RPM measurements to consider a fan speed settled. Only used by the fan analysis.",
+      "type": "number",
+      "minimum": 0,
+      "default": 20
+    },
+    "fanResponseDelay": {
+      "description": "Time to wait before checking that a fan has responded to a control change. Only used by the fan analysis.",
+      "$ref": "#/definitions/duration",
+      "default": "2s"
+    },
+    "tempSensorPollingRate": {
+      "description": "Interval between temperature sensor readings.",
+      "$ref": "#/definitions/positiveDuration",
+      "default": "200ms"
+    },
+    "tempRollingWindowSize": {
+      "description": "Smoothing of temperatures: each reading moves the average by 1/tempRollingWindowSize. Larger is smoother but slower.",
+      "type": "integer",
+      "minimum": 1,
+      "default": 10
+    },
+    "sensorStaleTimeout": {
+      "description": "Time after the last successful reading before a sensor counts as failed. Must be longer than tempSensorPollingRate. Default: 10 x tempSensorPollingRate, at least 10s.",
+      "$ref": "#/definitions/positiveDuration"
+    },
+    "rpmPollingRate": {
+      "description": "Interval between fan RPM readings.",
+      "$ref": "#/definitions/positiveDuration",
+      "default": "1s"
+    },
+    "rpmRollingWindowSize": {
+      "description": "Smoothing of RPM values: each reading moves the average by 1/rpmRollingWindowSize. Larger is smoother but slower.",
+      "type": "integer",
+      "minimum": 1,
+      "default": 10
+    },
+    "cmdUser": {
+      "description": "User that the commands of cmd fans and sensors run as, unless they set runAsRoot. Must exist and not be root.",
+      "type": "string",
+      "default": "fan2go"
+    },
+    "analysis": {
+      "description": "Measurement of the RPM curve during fan initialization.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "coarseStep": {
+          "description": "PWM step size of the coarse sweep. Larger is faster but less accurate.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 16
+        },
+        "sampleCount": {
+          "description": "RPM samples per PWM value, aggregated with the median.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 3
+        },
+        "sampleDelay": {
+          "description": "Time between RPM samples.",
+          "$ref": "#/definitions/duration",
+          "default": "200ms"
+        },
+        "settleTimeout": {
+          "description": "Maximum time to wait for a fan to settle. The analysis then continues with the current RPM.",
+          "$ref": "#/definitions/duration",
+          "default": "30s"
+        }
+      }
+    },
+    "fanController": {
+      "description": "Options shared by all fan controllers.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "adjustmentTickRate": {
+          "description": "Interval between fan speed updates (one cycle).",
+          "$ref": "#/definitions/positiveDuration",
+          "default": "200ms"
+        },
+        "pwmSetDelay": {
+          "description": "Minimum time to wait before reading back a PWM value that was written.",
+          "$ref": "#/definitions/duration",
+          "default": "5ms"
+        },
+        "sensorWaitTimeout": {
+          "description": "Longest time a controller waits for valid sensor data at startup before it takes control of its fan. 0 disables the wait.",
+          "$ref": "#/definitions/duration",
+          "default": "60s"
+        }
+      }
+    },
+    "fans": {
+      "description": "Fans to control.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/fan"
+      }
+    },
+    "sensors": {
+      "description": "Temperature sensors to monitor.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/sensor"
+      }
+    },
+    "curves": {
+      "description": "Speed curves, used by fans or by other curves.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/curve"
+      }
+    },
+    "api": {
+      "description": "REST API and event stream.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "host": {
+          "$ref": "#/definitions/host"
+        },
+        "port": {
+          "$ref": "#/definitions/port",
+          "default": 9001
+        },
+        "maxStreamClients": {
+          "description": "Maximum number of simultaneous event stream clients.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 10
+        }
+      }
+    },
+    "statistics": {
+      "description": "Prometheus exporter.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "host": {
+          "$ref": "#/definitions/host"
+        },
+        "port": {
+          "$ref": "#/definitions/port",
+          "default": 9000
+        }
+      }
+    },
+    "profiling": {
+      "description": "Go pprof endpoints.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "host": {
+          "$ref": "#/definitions/host"
+        },
+        "port": {
+          "$ref": "#/definitions/port",
+          "default": 6060
+        }
+      }
+    }
+  },
+  "definitions": {
+    "duration": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(0|((\\d+(\\.\\d*)?|\\.\\d+)(ns|us|µs|μs|ms|s|m|h))+)$",
+          "patternErrorMessage": "Expected a duration with a unit, e.g. 500ms, 10s or 1m30s."
+        },
+        {
+          "const": 0
+        }
+      ]
+    },
+    "positiveDuration": {
+      "type": "string",
+      "pattern": "^(?=.*[1-9])((\\d+(\\.\\d*)?|\\.\\d+)(ns|us|µs|μs|ms|s|m|h))+$",
+      "patternErrorMessage": "Expected a duration above 0 with a unit, e.g. 500ms, 10s or 1m30s."
+    },
+    "host": {
+      "description": "Address to listen on. 0.0.0.0 allows remote connections.",
+      "type": "string",
+      "default": "127.0.0.1"
+    },
+    "port": {
+      "description": "Port to listen on.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535
+    },
+    "pwm": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "curveUnits": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "string",
+          "pattern": "^\\d+(\\.\\d+)?\\s*%?$",
+          "patternErrorMessage": "Expected curve units (0..255) or a percentage, e.g. 10%."
+        }
+      ]
+    },
+    "emptyObject": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "enabledCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "exec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exec"
+      ],
+      "properties": {
+        "exec": {
+          "description": "Path of the executable.",
+          "type": "string",
+          "minLength": 1
+        },
+        "args": {
+          "description": "Arguments of the command. In setPwm, %pwm% is replaced with the raw PWM value.",
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          }
+        },
+        "timeout": {
+          "description": "Maximum time the command may run.",
+          "$ref": "#/definitions/duration",
+          "default": "2s"
+        },
+        "runAsRoot": {
+          "description": "Run the command as root instead of cmdUser.",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "nvidia": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "device"
+      ],
+      "properties": {
+        "device": {
+          "description": "Case-insensitive regex for the device shown by `fan2go detect`. `nvidia` matches every NVIDIA GPU.",
+          "type": "string",
+          "pattern": "\\S",
+          "format": "regex"
+        },
+        "index": {
+          "description": "Index shown by `fan2go detect`. Ignored for sensors.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "platform": {
+      "description": "Case-insensitive regex for the platform shown by `fan2go detect`. It only has to match a part of the name.",
+      "type": "string",
+      "minLength": 1,
+      "format": "regex"
+    },
+    "pwmPoints": {
+      "description": "PWM value to PWM value, both 0..255. Values must increase with the keys.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "patternProperties": {
+        "^(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$": {
+          "$ref": "#/definitions/pwm"
+        }
+      }
+    },
+    "pwmMap": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "autodetect",
+            "identity"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "maxProperties": 1,
+          "properties": {
+            "autodetect": {
+              "description": "Detect the mapping during fan initialization.",
+              "$ref": "#/definitions/emptyObject"
+            },
+            "identity": {
+              "description": "Map every value to itself.",
+              "$ref": "#/definitions/emptyObject"
+            },
+            "linear": {
+              "description": "Control points, interpolated linearly.",
+              "$ref": "#/definitions/pwmPoints"
+            },
+            "values": {
+              "description": "Control points, interpolated in steps.",
+              "$ref": "#/definitions/pwmPoints"
+            }
+          }
+        }
+      ]
+    },
+    "controlModeValue": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "pwm",
+            "manual",
+            "disabled",
+            "auto",
+            "automatic"
+          ]
+        },
+        {
+          "description": "Driver specific mode. nvidia fans only support 0, 1 and 2.",
+          "type": "integer",
+          "minimum": 0
+        }
+      ]
+    },
+    "controlAlgorithm": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "direct",
+            "pid"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "maxProperties": 1,
+          "properties": {
+            "direct": {
+              "description": "Apply the curve value directly, optionally smoothed.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "timeConstant": {
+                  "description": "Time constant of a low-pass filter on the curve value. 0 turns it off.",
+                  "$ref": "#/definitions/duration",
+                  "default": 0
+                },
+                "rampUp": {
+                  "description": "Maximum increase per second, in curve units (0..255) or percent. 0 is unlimited.",
+                  "$ref": "#/definitions/curveUnits",
+                  "default": 0
+                },
+                "rampDown": {
+                  "description": "Maximum decrease per second, in curve units (0..255) or percent. 0 is unlimited.",
+                  "$ref": "#/definitions/curveUnits",
+                  "default": 0
+                },
+                "deadband": {
+                  "description": "Ignore changes smaller than this, in curve units (0..255) or percent. Must be below 255 (100%). 0 turns it off.",
+                  "$ref": "#/definitions/curveUnits",
+                  "default": 0
+                },
+                "maxPwmChangePerCycle": {
+                  "description": "Maximum PWM change per fanController.adjustmentTickRate.",
+                  "deprecationMessage": "Removed in fan2go 1.0.0, which refuses to start with it. Use rampUp and rampDown, which are per second: maxPwmChangePerCycle / adjustmentTickRate in seconds (2 per 200ms is 10).",
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "pid": {
+              "description": "Approach the curve value with a PID loop.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "p": {
+                  "description": "Proportional gain.",
+                  "type": "number",
+                  "default": 0.05
+                },
+                "i": {
+                  "description": "Integral gain.",
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "default": 0.4
+                },
+                "d": {
+                  "description": "Derivative gain.",
+                  "type": "number",
+                  "default": 0.01
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "fan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "curve"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "hwmon"
+          ]
+        },
+        {
+          "required": [
+            "nvidia"
+          ]
+        },
+        {
+          "required": [
+            "file"
+          ]
+        },
+        {
+          "required": [
+            "cmd"
+          ]
+        }
+      ],
+      "dependencies": {
+        "quirks": [
+          "hwmon"
+        ]
+      },
+      "properties": {
+        "id": {
+          "description": "Unique id of the fan. Also the key of its saved analysis, so a new id analyzes the fan again.",
+          "type": "string",
+          "minLength": 1
+        },
+        "curve": {
+          "description": "Id of the curve that sets the speed.",
+          "type": "string",
+          "minLength": 1
+        },
+        "neverStop": {
+          "description": "Keep the fan spinning at minPwm when the curve value is 0. File and cmd fans also need minPwm or startPwm.",
+          "type": "boolean",
+          "default": false
+        },
+        "minPwm": {
+          "description": "Lowest PWM value that keeps a spinning fan spinning. Detected if not set.",
+          "$ref": "#/definitions/pwm"
+        },
+        "startPwm": {
+          "description": "Lowest PWM value that starts the fan from standstill. Detected if not set.",
+          "$ref": "#/definitions/pwm"
+        },
+        "maxPwm": {
+          "description": "PWM value that curve value 255 (100%) is scaled to. Must not be below minPwm or startPwm.",
+          "$ref": "#/definitions/pwm"
+        },
+        "maxPwmRule": {
+          "description": "How maxPwm is determined if it is not set: 255 (fullRange), or the lowest value that reaches 98% of the peak RPM (saturation).",
+          "type": "string",
+          "enum": [
+            "fullRange",
+            "saturation"
+          ],
+          "default": "fullRange"
+        },
+        "useUnscaledCurveValues": {
+          "description": "Use curve values as PWM values instead of scaling them to minPwm..maxPwm. Values between 1 and minPwm still become minPwm, but maxPwm is no limit.",
+          "type": "boolean",
+          "default": false
+        },
+        "pwmMap": {
+          "description": "Maps PWM values 0..255 to the values the hardware takes.",
+          "$ref": "#/definitions/pwmMap",
+          "default": "autodetect"
+        },
+        "setPwmToGetPwmMap": {
+          "description": "Maps a PWM value that was set to the value the hardware reports back.",
+          "$ref": "#/definitions/pwmMap",
+          "default": "autodetect"
+        },
+        "pwmSetDelay": {
+          "description": "Overrides fanController.pwmSetDelay for this fan.",
+          "$ref": "#/definitions/duration"
+        },
+        "controlAlgorithm": {
+          "description": "How the curve value is approached. Default: direct with timeConstant 2s and deadband 1%.",
+          "$ref": "#/definitions/controlAlgorithm"
+        },
+        "controlMode": {
+          "description": "Control mode of the fan while fan2go runs and after it exits.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "active": {
+              "description": "Mode to set when fan2go takes control of the fan.",
+              "$ref": "#/definitions/controlModeValue",
+              "default": "pwm"
+            },
+            "onExit": {
+              "description": "What to do with the fan when fan2go exits.",
+              "default": "restore",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "restore",
+                    "none"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "minProperties": 1,
+                  "properties": {
+                    "restore": {
+                      "description": "Restore the original control mode and PWM value.",
+                      "$ref": "#/definitions/emptyObject"
+                    },
+                    "none": {
+                      "description": "Leave the fan at the last speed.",
+                      "$ref": "#/definitions/emptyObject"
+                    },
+                    "mode": {
+                      "description": "Control mode to set.",
+                      "$ref": "#/definitions/controlModeValue"
+                    },
+                    "speed": {
+                      "description": "Speed to set, mapped through pwmMap.",
+                      "$ref": "#/definitions/pwm"
+                    }
+                  },
+                  "dependencies": {
+                    "restore": {
+                      "maxProperties": 1
+                    },
+                    "none": {
+                      "maxProperties": 1
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "onSensorFailure": {
+          "description": "What to do while the curve can't be evaluated: hand the fan back like on exit (restore), or run it at maxPwm (max).",
+          "type": "string",
+          "enum": [
+            "restore",
+            "max"
+          ],
+          "default": "restore"
+        },
+        "kickStart": {
+          "description": "Higher PWM value that is set for a moment to start the fan from standstill.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "description": "fixed requires pwm. Use off for pumps.",
+              "type": "string",
+              "enum": [
+                "auto",
+                "fixed",
+                "off"
+              ],
+              "default": "auto"
+            },
+            "pwm": {
+              "description": "PWM value of the kick, at most maxPwm. With auto, the first value to try.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 255
+            },
+            "duration": {
+              "description": "How long a kick is held if the RPM of the fan can't be read, 1s to 60s.",
+              "$ref": "#/definitions/duration",
+              "default": "3s"
+            }
+          },
+          "if": {
+            "required": [
+              "mode"
+            ],
+            "properties": {
+              "mode": {
+                "const": "fixed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "pwm"
+            ]
+          }
+        },
+        "sanityCheck": {
+          "description": "Checks for other programs that control the fan, and for stalls.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "pwmValueChangedByThirdParty": {
+              "description": "Warn when something else keeps changing the PWM value.",
+              "$ref": "#/definitions/enabledCheck"
+            },
+            "fanModeChangedByThirdParty": {
+              "description": "Set the control mode again when something else changed it.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "throttleDuration": {
+                  "description": "Time between checks.",
+                  "$ref": "#/definitions/duration",
+                  "default": "10s"
+                }
+              }
+            },
+            "fanStalled": {
+              "description": "Warn when a fan without neverStop doesn't spin although it should.",
+              "$ref": "#/definitions/enabledCheck"
+            }
+          }
+        },
+        "quirks": {
+          "description": "Built-in workarounds for known hardware. Only for hwmon fans.",
+          "$ref": "#/definitions/enabledCheck"
+        },
+        "hwmon": {
+          "description": "Fan of a hwmon chip. Set one of rpmChannel or index.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "platform"
+          ],
+          "oneOf": [
+            {
+              "required": [
+                "rpmChannel"
+              ]
+            },
+            {
+              "required": [
+                "index"
+              ]
+            }
+          ],
+          "properties": {
+            "platform": {
+              "$ref": "#/definitions/platform"
+            },
+            "rpmChannel": {
+              "description": "Channel of the RPM sensor (the N of fanN_input).",
+              "type": "integer",
+              "minimum": 1
+            },
+            "pwmChannel": {
+              "description": "Channel of the PWM output (the N of pwmN). Defaults to rpmChannel.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "index": {
+              "description": "Index shown by `fan2go detect`.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "nvidia": {
+          "description": "Fan of an NVIDIA GPU.",
+          "$ref": "#/definitions/nvidia"
+        },
+        "file": {
+          "description": "Fan that is controlled through files.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path"
+          ],
+          "properties": {
+            "path": {
+              "description": "File that gets the raw PWM value.",
+              "type": "string",
+              "minLength": 1
+            },
+            "rpmPath": {
+              "description": "File with the RPM value.",
+              "type": "string"
+            }
+          }
+        },
+        "cmd": {
+          "description": "Fan that is controlled through commands.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "setPwm"
+          ],
+          "properties": {
+            "setPwm": {
+              "description": "Sets the raw PWM value.",
+              "$ref": "#/definitions/exec"
+            },
+            "getPwm": {
+              "description": "Prints the current raw PWM value.",
+              "$ref": "#/definitions/exec"
+            },
+            "getRpm": {
+              "description": "Prints the current RPM.",
+              "$ref": "#/definitions/exec"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "hwmon"
+          ]
+        },
+        {
+          "required": [
+            "nvidia"
+          ]
+        },
+        {
+          "required": [
+            "file"
+          ]
+        },
+        {
+          "required": [
+            "cmd"
+          ]
+        },
+        {
+          "required": [
+            "disk"
+          ]
+        }
+      ],
+      "properties": {
+        "id": {
+          "description": "Unique id of the sensor, used by curves.",
+          "type": "string",
+          "minLength": 1
+        },
+        "hwmon": {
+          "description": "Temperature input of a hwmon chip.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "platform"
+          ],
+          "oneOf": [
+            {
+              "required": [
+                "channel"
+              ]
+            },
+            {
+              "required": [
+                "index"
+              ]
+            }
+          ],
+          "properties": {
+            "platform": {
+              "$ref": "#/definitions/platform"
+            },
+            "channel": {
+              "description": "Channel shown by `fan2go detect` (the N of tempN_input).",
+              "type": "integer",
+              "minimum": 1
+            },
+            "index": {
+              "description": "Position among the temperature inputs of the chip, from 1.",
+              "deprecationMessage": "Removed in fan2go 1.0.0, which refuses to start with it. Use channel, the Channel column of `fan2go detect`. It can differ from the index.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "nvidia": {
+          "description": "Temperature of an NVIDIA GPU.",
+          "$ref": "#/definitions/nvidia"
+        },
+        "file": {
+          "description": "File with the temperature.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path"
+          ],
+          "properties": {
+            "path": {
+              "description": "File with the temperature in millidegrees Celsius.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "cmd": {
+          "description": "Command that prints the temperature in millidegrees Celsius.",
+          "$ref": "#/definitions/exec"
+        },
+        "disk": {
+          "description": "Temperature of a SATA or NVMe drive.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "device"
+          ],
+          "properties": {
+            "device": {
+              "description": "Block device, preferably its stable path in /dev/disk/by-id/.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "sensorId": {
+      "description": "Id of the sensor to follow.",
+      "type": "string",
+      "minLength": 1
+    },
+    "hysteresis": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "down": {
+          "description": "Temperature drop in degrees Celsius that is ignored before the curve value decreases. 0 turns it off.",
+          "type": "number",
+          "minimum": 0,
+          "default": 0
+        }
+      }
+    },
+    "stepMap": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "patternProperties": {
+        "^-?\\d+$": {
+          "description": "Speed at this temperature (whole degrees Celsius), 0..255 or 0%..100%.",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "string",
+              "pattern": "^(100(\\.0+)?|\\d{1,2}(\\.\\d+)?)%$",
+              "patternErrorMessage": "Expected a speed of 0..255 or 0%..100%."
+            }
+          ]
+        }
+      }
+    },
+    "steps": {
+      "description": "Temperature in degrees Celsius to speed, e.g. `- 40: 25%`.",
+      "anyOf": [
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/stepMap"
+          }
+        },
+        {
+          "$ref": "#/definitions/stepMap"
+        }
+      ]
+    },
+    "curve": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "linear"
+          ]
+        },
+        {
+          "required": [
+            "staircase"
+          ]
+        },
+        {
+          "required": [
+            "pid"
+          ]
+        },
+        {
+          "required": [
+            "function"
+          ]
+        }
+      ],
+      "properties": {
+        "id": {
+          "description": "Unique id of the curve, used by fans and function curves.",
+          "type": "string",
+          "minLength": 1
+        },
+        "linear": {
+          "description": "Speed interpolated between steps, or from 0 at min to 255 at max.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sensor"
+          ],
+          "anyOf": [
+            {
+              "required": [
+                "steps"
+              ]
+            },
+            {
+              "required": [
+                "min",
+                "max"
+              ]
+            }
+          ],
+          "properties": {
+            "sensor": {
+              "$ref": "#/definitions/sensorId"
+            },
+            "steps": {
+              "$ref": "#/definitions/steps"
+            },
+            "min": {
+              "description": "Temperature in degrees Celsius with speed 0. Ignored with steps.",
+              "type": "integer"
+            },
+            "max": {
+              "description": "Temperature in degrees Celsius with full speed. Ignored with steps.",
+              "type": "integer"
+            },
+            "hysteresis": {
+              "$ref": "#/definitions/hysteresis"
+            }
+          }
+        },
+        "staircase": {
+          "description": "Speed of the highest step that is reached, without interpolation.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sensor",
+            "steps"
+          ],
+          "properties": {
+            "sensor": {
+              "$ref": "#/definitions/sensorId"
+            },
+            "steps": {
+              "$ref": "#/definitions/steps"
+            },
+            "hysteresis": {
+              "$ref": "#/definitions/hysteresis"
+            }
+          }
+        },
+        "pid": {
+          "description": "PID loop that holds a target temperature. Negative gains cool.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sensor",
+            "setPoint"
+          ],
+          "anyOf": [
+            {
+              "required": [
+                "p"
+              ]
+            },
+            {
+              "required": [
+                "i"
+              ]
+            },
+            {
+              "required": [
+                "d"
+              ]
+            }
+          ],
+          "properties": {
+            "sensor": {
+              "$ref": "#/definitions/sensorId"
+            },
+            "setPoint": {
+              "description": "Target temperature in degrees Celsius.",
+              "type": "number"
+            },
+            "p": {
+              "description": "Proportional gain, e.g. -0.05.",
+              "type": "number",
+              "default": 0
+            },
+            "i": {
+              "description": "Integral gain, e.g. -0.005.",
+              "type": "number",
+              "default": 0
+            },
+            "d": {
+              "description": "Derivative gain, e.g. -0.005.",
+              "type": "number",
+              "default": 0
+            }
+          }
+        },
+        "function": {
+          "description": "Combines the values of other curves.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "curves"
+          ],
+          "properties": {
+            "type": {
+              "description": "delta is the difference between the highest and the lowest value.",
+              "type": "string",
+              "enum": [
+                "minimum",
+                "maximum",
+                "average",
+                "delta",
+                "sum",
+                "difference"
+              ]
+            },
+            "curves": {
+              "description": "Ids of at least two other curves.",
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

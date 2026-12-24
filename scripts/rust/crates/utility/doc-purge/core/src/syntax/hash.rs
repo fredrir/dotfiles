@@ -1110,7 +1110,7 @@ pub static CMAKE: Syntax = Syntax {
 
 pub static INI: Syntax = Syntax {
     name: "ini",
-    extensions: &["ini", "cfg", "conf"],
+    extensions: &["ini", "cfg", "conf", "link"],
     filenames: &[".editorconfig"],
     shebangs: &[],
     family: Family::Hash,

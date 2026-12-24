@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../fan2go.schema.json
 dbPath: /var/lib/fan2go/fan2go.db
 runFanInitializationInParallel: false
 tempSensorPollingRate: 500ms

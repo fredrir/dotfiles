@@ -1,10 +1,10 @@
 require "hs.ipc"
 hs.loadSpoon "EmmyLua"
-hs.loadSpoon "ReloadConfiguration"
+-- hs.loadSpoon "ReloadConfiguration"
 local key = require "utils.key"
 local spell = require "utils.spell"
 
-spoon.ReloadConfiguration:start()
+-- spoon.ReloadConfiguration:start()
 
 local right_shift = { "cmd", "ctrl", "alt" }
 
@@ -17,6 +17,9 @@ end)
 
 -- Spelling --
 key.createKeybind({ "fn" }, "s", spell.fix)
+
+-- ArchTeX --
+key.openApp({ "fn" }, "l", "ArchTeX")
 
 -- Obsidian --
 key.openApp({ "fn" }, "n", "Obsidian")

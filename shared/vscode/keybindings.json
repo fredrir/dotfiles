@@ -913,4 +913,14 @@
     "command": "-dotCode.selectBlock",
     "when": "editorTextFocus"
   },
+  {
+    "key": "cmd+i",
+    "command": "-markdown.editor.toggleItalic",
+    "when": "markdownEditorFocus && activeCustomEditorId == 'vscode.markdown.editor'"
+  },
+  {
+    "key": "cmd+i",
+    "command": "-markdown.extension.editing.toggleItalic",
+    "when": "editorTextFocus && !editorReadonly && editorLangId =~ /^markdown$|^rmd$|^quarto$/"
+  },
 ]

@@ -25,7 +25,6 @@ add_plugins \
   docker:docker-compose \
   fzf \
   fzf:fzf-tab \
-  zoxide \
   eza \
   brew \
   sw_vers:macos \

@@ -545,7 +545,7 @@ pub const LANGUAGES: &[Language] = &[
     Language {
         name: "ini",
         dialect: Dialect::Ini,
-        extensions: &["ini", "cfg", "conf"],
+        extensions: &["ini", "cfg", "conf", "link"],
     },
     Language {
         name: "shell",

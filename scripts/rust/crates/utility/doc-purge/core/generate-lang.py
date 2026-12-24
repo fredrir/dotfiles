@@ -3,7 +3,7 @@
 import re
 import pathlib
 
-SRC = pathlib.Path("/home/fredrir/dotfiles/scripts/rust/crates/utility/doc-purge/core/src")
+SRC = pathlib.Path(__file__).resolve().parent / "src"
 SYNTAX = SRC / "syntax"
 
 FILES = ["curly.rs", "hash.rs", "dash.rs", "config.rs", "markup.rs", "template.rs",

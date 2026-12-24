@@ -27,6 +27,10 @@
   // "[python]": {
   //   "editor.defaultFormatter": "charliermarsh.ruff"
   // },
+  "[bash]": {
+    "editor.semanticHighlighting.enabled": true,
+    "editor.wordBasedSuggestions": "off"
+  },
   "[javascript]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
@@ -43,7 +47,7 @@
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
   "[tailwindcss]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.defaultFormatter": "jkillian.custom-local-formatters",
     "editor.formatOnSave": true,
     "files.autoSave": "off",
   },
@@ -94,6 +98,12 @@
     "editor.tabSize": 2
   },
   "customLocalFormatters.formatters": [
+    {
+      "command": "dotfmt -l tailwind -eq --stdin \"${file}\"",
+      "languages": [
+        "tailwindcss"
+      ]
+    },
     {
       "command": "sqlfluff format -",
       "languages": [
@@ -197,7 +207,8 @@
     "Cargo.lock": "properties",
     "uv.lock": "properties",
     "*.just": "just",
-    "*.toml": "toml"
+    "*.toml": "toml",
+    "*.yaml": "yaml"
   },
   "tailwindCSS.classFunctions": [
     "tw",
@@ -252,7 +263,7 @@
   "yaml.validate": true,
   "yaml.completion": true,
   "yaml.hover": true,
-  "diffEditor.ignoreTrimWhitespace": true,
+  "diffEditor.ignoreTrimWhitespace": false,
   "github.copilot.enable": {
     "*": false,
     "plaintext": false,
@@ -499,7 +510,6 @@
   "js/ts.preferences.autoImportEntrypointDirectorySearch": true,
   "js/ts.server.goMemLimit": "8GiB",
   "oxc.enable": true,
-  "oxc.enable.oxfmt": true,
   "editor.codeActionsOnSave": {
     "source.fixAll.oxc": "always"
   },
@@ -520,4 +530,12 @@
   },
   "window.zoomPerWindow": false,
   "debug.disassemblyView.showSourceCode": false,
+  "chat.instructionsFilesLocations": {
+    "~/.copilot/instructions": false,
+    ".claude/rules": false,
+    "~/.claude/rules": false
+  },
+  "chat.includeReferencedInstructions": true,
+  "chat.experimental.collectInstructionsInExtension": true,
+  "chat.useNestedAgentsMdFiles": true,
 }

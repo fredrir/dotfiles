@@ -8,6 +8,8 @@ f() {
 alias c="clear"
 alias u="uname -mrs"
 
+alias z="cd"
+
 alias n="nvim"
 alias nn="nvim ."
 alias v="nvim"

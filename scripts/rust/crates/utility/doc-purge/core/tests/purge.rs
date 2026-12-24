@@ -897,6 +897,28 @@ fn sugarss_comments_go_and_urls_stay() {
 }
 
 #[test]
+fn link_files_resolve_to_ini_and_purge_comments() {
+    use doc_purge_core::lang::{for_path, for_token};
+    use std::path::Path;
+
+    assert_eq!(
+        for_path(Path::new("10-macie-usb.link")).map(|language| language.dialect),
+        Some(Dialect::Ini)
+    );
+    assert_eq!(
+        for_token("link").map(|language| language.dialect),
+        Some(Dialect::Ini)
+    );
+    assert_eq!(
+        purged(
+            "# Match the USB function\n[Match]\nProperty=ID_VENDOR_ID=05ac\n\n[Link]\nName=macie0\n; keep the frame size\nMTUBytes=8128\n",
+            Dialect::Ini
+        ),
+        "[Match]\nProperty=ID_VENDOR_ID=05ac\n\n[Link]\nName=macie0\nMTUBytes=8128\n"
+    );
+}
+
+#[test]
 fn css_family_types_and_variations_resolve() {
     use doc_purge_core::lang::{for_path, for_token};
     use std::path::Path;

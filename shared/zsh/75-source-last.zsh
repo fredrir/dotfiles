@@ -29,8 +29,8 @@ if (($+functions[_direnv_hook])); then
   chpwd_functions[${chpwd_functions[(i)_direnv_hook]}]=_direnv_hook_chpwd
 fi
 
-if (($+functions[__zoxide_hook])); then
-  __zoxide_hook() {
-    \command zoxide add -- "$PWD" &!
-  }
-fi
+# if (($+functions[__zoxide_hook])); then
+#   __zoxide_hook() {
+#     \command zoxide add -- "$PWD" &!
+#   }
+# fi
