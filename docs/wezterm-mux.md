@@ -146,12 +146,12 @@ the mux. Peer-facing port is 8453.
 | dogit | Copy selected paths and commit hashes with `dclip` |
 
 ```
-macos/launchd/com.fredrir.dclip.plist
-macos/launchd/com.fredrir.dclip-route.{cable,wifi,lan,tailscale}.plist
-macos/launchd/com.fredrir.dclip-dial.lan.plist
-linux/arch/dclip/dclip.service
-linux/arch/dclip/dclip-route-lan.service
-linux/arch/dclip/dclip-dial-lan.service
+config/dclip/macie/com.fredrir.dclip.plist
+config/dclip/macie/com.fredrir.dclip-route.{cable,wifi,lan,tailscale}.plist
+config/dclip/macie/com.fredrir.dclip-dial.lan.plist
+config/dclip/archie/dclip.service
+config/dclip/archie/dclip-route-lan.service
+config/dclip/archie/dclip-dial-lan.service
 scripts/rust/crates/dclip/
 ```
 

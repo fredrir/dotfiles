@@ -1,20 +1,36 @@
 # shared
-shared/bat = ~/.config/bat
 shared/fastfetch = ~/.config/fastfetch
 shared/gh = ~/.config/gh
 shared/git = ~/.config/git
 shared/git/.gitconfig = ~/.gitconfig
 shared/nvim = ~/.config/nvim
-shared/op-bridge/op = ~/.local/bin/op
 shared/obsidian = ~/Documents/main/.obsidian
 shared/ssh = ~/.ssh
 shared/wezterm = ~/.config/wezterm
 shared/zsh/00-global.zsh = ~/.zshenv
 shared/zsh/01-init.zsh = ~/.zshrc
 shared/zsh/dot-zsh.toml = ~/.config/dot-zsh/config.toml
-macos:shared/zsh/00-profile.zsh = ~/.zprofile
 
 shared/dot-zsh/config.toml = ~/.config/dot-zsh/config.toml
+
+# ----------dotfiles/scripts----------#
+
+config/theme/bat = ~/.config/bat
+config/op-bridge/op.sh = ~/.local/bin/op
+
+## ----archie----##
+
+linux:config/dclip/archie = ~/.config/systemd/user
+linux:config/hport/archie = ~/.config/systemd/user
+linux:config/op-bridge/archie = ~/.config/systemd/user
+
+## ----macie----##
+
+macos:config/dclip/macie = ~/Library/LaunchAgents
+macos:config/op-bridge/macie = ~/Library/LaunchAgents
+macos:config/hport/macie = ~/Library/LaunchAgents
+
+# ------------------------------------#
 
 # shared/tools
 shared/tools/.editorconfig = ~/.editorconfig
@@ -29,7 +45,7 @@ shared/tools/shucked.toml = ~/.config/shucked/shucked.toml
 shared/tools/stylua.toml = ~/.config/stylua/stylua.toml
 shared/tools/prettier.config.ts = ~/prettier.config.ts
 
-# shared/vscode
+# vscode
 macos:shared/vscode = ~/Library/Application Support/Code/User
 linux:shared/vscode = ~/.config/Code/User
 
@@ -41,6 +57,8 @@ macos/launchd = ~/Library/LaunchAgents
 macos/ssh = ~/.ssh
 macos/sunshine = ~/.config/sunshine
 macos/wezterm-mtls = ~/.local/share/wezterm/mtls
+macos/hammerspoon = ~/.hammerspoon
+macos:shared/zsh/00-profile.zsh = ~/.zprofile
 
 # linux/common
 linux/common/flameshot = ~/.config/flameshot
@@ -56,17 +74,14 @@ linux/arch/avahi/etc = /etc
 linux/arch/cargo/config.toml = ~/.cargo/config.toml
 linux/arch/cpu-power/etc = /etc
 linux/arch/cpu-power/usr/local/libexec = /usr/local/libexec
-linux/arch/dclip = ~/.config/systemd/user
 linux/arch/fan2go/etc = /etc
 linux/arch/fastfetch = ~/.config/fastfetch
 linux/arch/fstrim/etc = /etc
 linux/arch/git/.gitconfig = ~/.gitconfig
-linux/arch/hport = ~/.config/systemd/user
 linux/arch/kernel/etc = /etc
 linux/arch/lact/etc = /etc
 linux/arch/macie-usb/etc = /etc
 linux/arch/macie-usb/usr/lib = /usr/lib
-linux/arch/op-bridge = ~/.config/systemd/user
 linux/arch/nvidia/etc = /etc
 linux/arch/rapl/etc = /etc
 linux/arch/ssh = ~/.ssh
@@ -100,4 +115,3 @@ linux/kde/kvitals = ~/.local/share/plasma/plasmoids/org.kde.plasma.kvitals
 linux/kde/my-panel = ~/.config/my-panel
 linux/kde/panel-colorizer = ~/.config/panel-colorizer
 linux/kde/plasma = ~/.config
-macos/hammerspoon = ~/.hammerspoon

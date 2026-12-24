@@ -27,10 +27,10 @@ impl Sandbox {
         let temporary = tree_pairs(&[
             (
                 "repo/config/targets.dotfile",
-                "shared/bat = ~/.config/bat\n",
+                "config/theme/bat = ~/.config/bat\n",
             ),
             ("repo/environment/test/manifest", "shared\n"),
-            ("repo/shared/bat/themes/Test.tmTheme", "<plist/>\n"),
+            ("repo/config/theme/bat/themes/Test.tmTheme", "<plist/>\n"),
             ("home/", ""),
             ("bin/", ""),
         ]);
@@ -92,7 +92,7 @@ impl Sandbox {
     fn build(&self) -> String {
         format!(
             "cache --build --source {} --target {}",
-            self.root.join("shared/bat").display(),
+            self.root.join("config/theme/bat").display(),
             self.cache().join("bat").display()
         )
     }
@@ -112,7 +112,7 @@ fn the_bat_cache_is_built_once_and_again_when_a_theme_changes() {
 
     File::options()
         .write(true)
-        .open(sandbox.root.join("shared/bat/themes/Test.tmTheme"))
+        .open(sandbox.root.join("config/theme/bat/themes/Test.tmTheme"))
         .unwrap()
         .set_modified(SystemTime::now() + Duration::from_secs(60))
         .unwrap();

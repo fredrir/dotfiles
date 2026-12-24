@@ -149,7 +149,7 @@ fn bat_themes(
     outcome: &mut IntegrationOutcome,
     warnings: &mut Vec<(String, Option<String>)>,
 ) -> Result<(), String> {
-    let source = context.root.join("shared/bat");
+    let source = context.root.join("config/theme/bat");
     let Some(newest) = newest_change(&source.join("themes"))? else {
         return Ok(());
     };

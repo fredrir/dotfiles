@@ -100,7 +100,7 @@
       {
         "id": "dotfmt",
         "aliases": [
-          "dotfmt Config",
+          "dotfmt config",
           "dotfmt"
         ],
         "filenames": [

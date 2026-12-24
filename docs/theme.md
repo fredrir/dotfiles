@@ -4,8 +4,8 @@
 | --- | --- |
 | Component gallery | `dotfile theme gallery [PROFILE]` |
 | Component preview | `dotfile theme preview [PROFILE]` |
-| Generated runtime palette | `shared/ui/theme.json` |
-| Installed runtime palette | `~/dotfile/config/ui/theme.json` |
+| Generated runtime palette | `config/theme/theme.json` |
+| Installed runtime palette | `~/.config/dotfile/theme/theme.json` |
 | Shared libraries | [Rust UI](../scripts/rust/crates/ui/README.md) |
 
 A theme profile is an immutable set of five UI primitives and sixteen ANSI colors. Semantic
@@ -69,7 +69,7 @@ so generated snapshots deliberately do not attach that stale schema.
 
 ## Profile assignment
 
-`config/profiles.dotfile` declares which profile each group uses and allows package-specific
+`config/theme/profiles.dotfile` declares which profile each group uses and allows package-specific
 overrides:
 
 ```text

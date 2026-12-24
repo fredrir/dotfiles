@@ -6,7 +6,7 @@
 | Binary | `sysinfo` |
 | Platforms | Linux, macOS |
 | Collection | Parallel in-process probes per scope; optional `fastfetch` enrichment |
-| Pretty palette | `ui-theme`; generated `~/dotfiles/config/ui/theme.json` |
+| Pretty palette | `ui-theme`; generated `~/dotfiles/config/theme/theme.json` |
 | Release measurements | [PERFORMANCE.md](PERFORMANCE.md) |
 
 ```sh

@@ -129,7 +129,7 @@ fn rows_emphasize_the_share_they_rank_by() {
 
 #[test]
 fn shares_cores_and_sizes_each_get_their_own_color() {
-    let theme = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../shared/ui/theme.json");
+    let theme = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../config/theme/theme.json");
     let palette = Arc::new(Palette::from_path(&theme).unwrap());
     let style = Style::from_palette(palette, ColorMode::Always, true);
     let text = render(&fixture(), Sort::Cpu, &style, None);

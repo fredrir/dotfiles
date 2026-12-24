@@ -52,7 +52,7 @@ op read op://Dev/… (macie) ─────────────────
 
 | Name | Value |
 | --- | --- |
-| Configured | macie: `macos/launchd/com.fredrir.op-bridge.plist`; archie: `linux/arch/op-bridge/op-bridge.service` |
+| Configured | macie: `config/op-bridge/macie/com.fredrir.op-bridge.plist`; archie: `config/op-bridge/archie/op-bridge.service` |
 | Sleep | wall clock more than 30 s ahead of the monotonic clock |
 | Refill list | `~/.local/state/op-bridge/known.json`; references only, never values |
 | Refill prompt | none; rides the session the first fetch unlocked |

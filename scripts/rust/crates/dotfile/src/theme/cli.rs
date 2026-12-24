@@ -190,7 +190,7 @@ pub fn run(args: Args, context: &Context) -> Result<ExitCode> {
                     return Ok(ExitCode::SUCCESS);
                 }
             }
-            let path = repo.root_config.join("profiles.dotfile");
+            let path = repo.root_config.join("theme/profiles.dotfile");
             let source = fs::read_to_string(&path).map_err(|e| e.to_string())?;
             let candidate =
                 selection::switched(&source, &selection, &group, &key, global, &profile);
@@ -230,7 +230,7 @@ pub fn run(args: Args, context: &Context) -> Result<ExitCode> {
             let theme = repo.theme(
                 profile
                     .as_deref()
-                    .unwrap_or(selection.current("shared", "ui")),
+                    .unwrap_or(selection.for_path("config/theme/theme.json")),
             )?;
             print!("{}", emitters::ui::render(theme)?);
         }
@@ -255,7 +255,7 @@ fn formatted(context: &Context, text: &str) -> Result<String> {
         input.seek(SeekFrom::Start(0))?;
         let mut command = context.command("dotfmt");
         command
-            .args(["-l", "conf", "--stdin", "config/profiles.dotfile"])
+            .args(["-l", "conf", "--stdin", "config/theme/profiles.dotfile"])
             .current_dir(&context.root)
             .stdin(Stdio::from(input));
         crate::process::output(

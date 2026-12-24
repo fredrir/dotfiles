@@ -37,9 +37,9 @@ dotfile dev check -p ui-theme,ui-terminal,ui-widgets,ui-picker,ui-file-explorer,
 | Theme input | Priority |
 | --- | --- |
 | `DOTFILE_UI_THEME` | Explicit palette file; authoritative |
-| `DOTFILE_ROOT/shared/ui/theme.json` | Explicit repository root |
-| `${XDG_CONFIG_HOME:-$HOME/.config}/dotfile/ui/theme.json` | Installed palette |
-| Compiled repository `shared/ui/theme.json` | Repository fallback |
+| `DOTFILE_ROOT/config/theme/theme.json` | Explicit repository root |
+| `${DOTFILE_CONFIG:-$HOME/.config}/dotfile/theme/theme.json` | Installed palette |
+| Compiled repository `config/theme/theme.json` | Repository fallback |
 | Terminal palette | No usable file |
 
 Explicit palette paths do not fall through to another file. Live sessions keep the last valid palette if reload fails. `ThemeHandle::source()` and `error()` expose resolution. Reload checks run at most once per second; renderers receive immutable palettes.

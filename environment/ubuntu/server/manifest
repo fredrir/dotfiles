@@ -1,3 +1,4 @@
 shared
+config/theme
 linux/server
 linux/ubuntu

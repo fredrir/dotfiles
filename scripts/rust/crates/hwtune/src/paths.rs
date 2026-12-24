@@ -15,7 +15,7 @@ impl Paths {
     }
 
     pub fn bios_dir(&self) -> PathBuf {
-        self.root.join("config").join("bios")
+        self.root.join("linux/arch/bios")
     }
 
     pub fn exports_dir(&self) -> PathBuf {

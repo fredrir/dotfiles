@@ -38,12 +38,13 @@ pub fn inventory(targets: &[Target]) -> BTreeMap<String, Vec<String>> {
 }
 impl Selection {
     pub fn load(repo: &Repository, targets: &[Target]) -> Result<Self> {
-        let source = fs::read_to_string(repo.root_config.join("profiles.dotfile"))
-            .map_err(|e| format!("config/profiles.dotfile: {e}"))?;
+        let source = fs::read_to_string(repo.root_config.join("theme/profiles.dotfile"))
+            .map_err(|e| format!("config/theme/profiles.dotfile: {e}"))?;
         Self::parse(repo, targets, &source)
     }
     pub fn parse(repo: &Repository, targets: &[Target], source: &str) -> Result<Self> {
-        let entries = blocks::parse(source).map_err(|e| format!("config/profiles.dotfile {e}"))?;
+        let entries =
+            blocks::parse(source).map_err(|e| format!("config/theme/profiles.dotfile {e}"))?;
         let mut groups: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
         let mut errors = Vec::new();
         for entry in entries {
@@ -83,7 +84,7 @@ impl Selection {
             Ok(Self { groups })
         } else {
             Err(format!(
-                "config/profiles.dotfile is not usable:\n  {}",
+                "config/theme/profiles.dotfile is not usable:\n  {}",
                 errors.join("\n  ")
             ))
         }

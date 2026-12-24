@@ -226,8 +226,8 @@ fn every_tracked_dotfile_survives_a_round_trip() {
             include_str!("../../../../../../../../config/keys.dotfile"),
         ),
         (
-            "config/profiles.dotfile",
-            include_str!("../../../../../../../../config/profiles.dotfile"),
+            "config/theme/profiles.dotfile",
+            include_str!("../../../../../../../../config/theme/profiles.dotfile"),
         ),
         (
             "config/requirements.dotfile",

@@ -66,7 +66,6 @@ macos {
   ?7z                       = sevenzip
   font Hack Nerd Font Mono  = font-hack-nerd-font
   font JetBrains Mono       = font-jetbrains-mono
-  font Noto Sans            = font-noto-sans
 }
 
 linux/common {
