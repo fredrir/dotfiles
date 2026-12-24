@@ -136,16 +136,16 @@
 | --- | --- |
 | Desired OS settings | `config/hwtune/<host>.json` |
 | Bench settings | `config/hwtune/<host>.bench.dotfile` |
-| Per-core throughput samples | `benchmarks/hosts/<host>/curve/<id>.json` |
-| Store schema | `benchmarks/store.json` |
-| Benchmark runs | `benchmarks/hosts/<host>/runs/<id>.json` |
-| Baselines | `benchmarks/hosts/<host>/baselines.json` |
-| Stability sessions | `benchmarks/hosts/<host>/stability/<id>.json` |
-| Tuning sessions | `benchmarks/hosts/<host>/tuning/<id>.json` |
+| Per-core throughput samples | `config/hwtune/benchmarks/hosts/<host>/curve/<id>.json` |
+| Store schema | `config/hwtune/benchmarks/store.json` |
+| Benchmark runs | `config/hwtune/benchmarks/hosts/<host>/runs/<id>.json` |
+| Baselines | `config/hwtune/benchmarks/hosts/<host>/baselines.json` |
+| Stability sessions | `config/hwtune/benchmarks/hosts/<host>/stability/<id>.json` |
+| Tuning sessions | `config/hwtune/benchmarks/hosts/<host>/tuning/<id>.json` |
 
 | Env | Default |
 | --- | --- |
-| `HWTUNE_BENCHMARKS` | `<repository>/benchmarks` |
+| `HWTUNE_BENCHMARKS` | `<repository>/config/hwtune/benchmarks` |
 | `HWTUNE_HOST` | Saved host, inventory alias, or local hostname |
 | `HWTUNE_LACT_CONFIG` | `/etc/lact/config.yaml` |
 | `HWTUNE_MEASUREMENT_LOCK` | `/tmp/hwtune-measurement.lock` |

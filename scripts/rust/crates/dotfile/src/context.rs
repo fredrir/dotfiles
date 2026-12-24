@@ -44,7 +44,7 @@ impl Context {
                 root.display()
             ));
         }
-        Ok(Self {
+        let context = Self {
             targets_file: root_config.join("targets.dotfile"),
             overrides_file: root_config.join("overrides"),
             environment_dir: root.join("environment"),
@@ -53,7 +53,70 @@ impl Context {
             home,
             root_config,
             external_config,
-        })
+        };
+        context.migrate_sync_state()?;
+        hwtune::bench::store::migrate_legacy(&context.root)?;
+        Ok(context)
+    }
+
+    pub fn cache_dir(&self) -> PathBuf {
+        self.root.join(".cache")
+    }
+
+    pub fn sync_state_dir(&self) -> PathBuf {
+        self.cache_dir().join("sync")
+    }
+
+    fn migrate_sync_state(&self) -> Result<(), String> {
+        let target = self.sync_state_dir();
+        let legacy_dir = self.root_config.join("sync");
+        let legacy_directory = match fs::symlink_metadata(&legacy_dir) {
+            Ok(metadata) if metadata.is_dir() && !metadata.file_type().is_symlink() => {
+                Some(legacy_dir.clone())
+            }
+            Ok(_) => None,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+            Err(error) => return Err(format!("inspect {}: {error}", legacy_dir.display())),
+        };
+        let mut legacy_locks = Vec::new();
+        for name in ["sync.lock", "setup.lock"] {
+            let source = self.root_config.join(name);
+            match fs::symlink_metadata(&source) {
+                Ok(_) => legacy_locks.push(source),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(format!("inspect {}: {error}", source.display())),
+            }
+        }
+        if legacy_directory.is_none() && legacy_locks.is_empty() {
+            return Ok(());
+        }
+        fs::create_dir_all(&target)
+            .map_err(|error| format!("create {}: {error}", target.display()))?;
+        for source in legacy_locks {
+            let name = source
+                .file_name()
+                .ok_or_else(|| format!("invalid path {}", source.display()))?;
+            migrate_entry(&source, &target.join(name))?;
+        }
+        let Some(legacy_directory) = legacy_directory else {
+            return Ok(());
+        };
+        let entries = fs::read_dir(&legacy_directory)
+            .map_err(|error| format!("read {}: {error}", legacy_directory.display()))?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|error| format!("read {}: {error}", legacy_directory.display()))?;
+        for entry in entries {
+            migrate_entry(&entry.path(), &target.join(entry.file_name()))?;
+        }
+        if fs::read_dir(&legacy_directory)
+            .map_err(|error| format!("read {}: {error}", legacy_directory.display()))?
+            .next()
+            .is_none()
+        {
+            fs::remove_dir(&legacy_directory)
+                .map_err(|error| format!("remove {}: {error}", legacy_directory.display()))?;
+        }
+        Ok(())
     }
 
     pub fn env(&self, name: &str) -> Option<OsString> {
@@ -160,6 +223,21 @@ impl Context {
             Err(error) => Err(format!("read {}: {error}", manifest.display())),
         }
     }
+}
+
+fn migrate_entry(source: &Path, destination: &Path) -> Result<(), String> {
+    match fs::symlink_metadata(destination) {
+        Ok(_) => return Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(format!("inspect {}: {error}", destination.display())),
+    }
+    fs::rename(source, destination).map_err(|error| {
+        format!(
+            "move {} to {}: {error}",
+            source.display(),
+            destination.display()
+        )
+    })
 }
 
 pub fn write_atomic(path: &Path, content: &[u8]) -> Result<(), String> {

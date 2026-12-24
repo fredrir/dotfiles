@@ -236,7 +236,7 @@ fn every_language_installs_its_binaries_and_stamps_them() {
     }
     for language in ["rust", "go"] {
         assert!(
-            root.path().join("config/sync").join(language).is_file(),
+            root.path().join(".cache/sync").join(language).is_file(),
             "{language} was not stamped"
         );
     }
@@ -309,7 +309,7 @@ fn a_failed_build_leaves_the_installed_tools_alone() {
     );
     assert_eq!(
         digest::of(&[root.path().join("scripts/go")]).unwrap(),
-        fs::read_to_string(root.path().join("config/sync/go"))
+        fs::read_to_string(root.path().join(".cache/sync/go"))
             .unwrap()
             .trim(),
         "stamps stay consistent with what is installed"
@@ -360,7 +360,7 @@ fn go_builds_against_a_patched_copy_of_a_patched_module() {
 fn installed_then_changed(context: &mut Context, root: &Path) -> String {
     with_build_env(context, root, "first");
     ensure(context, &install::Options::default()).unwrap();
-    let go_stamp = fs::read_to_string(root.join("config/sync/go")).unwrap();
+    let go_stamp = fs::read_to_string(root.join(".cache/sync/go")).unwrap();
     fs::write(
         root.join("scripts/rust/crates/tool/src/main.rs"),
         "fn main() { /* changed */ }\n",
@@ -392,7 +392,7 @@ fn assert_go_kept_and_rust_installed(root: &Path, go_stamp: &str) {
         "go first"
     );
     assert_eq!(
-        fs::read_to_string(root.join("config/sync/go")).unwrap(),
+        fs::read_to_string(root.join(".cache/sync/go")).unwrap(),
         go_stamp,
         "the next sync retries the Go build"
     );
@@ -543,7 +543,7 @@ fn a_digest_follows_content_and_ignores_build_output() {
 fn a_cached_digest_holds_until_an_input_moves() {
     let root = sandbox();
     let inputs = [root.path().join("scripts/go")];
-    let cache = root.path().join("config/sync/go.inputs");
+    let cache = root.path().join(".cache/sync/go.inputs");
     assert_eq!(
         digest::cached(&inputs, &cache).unwrap(),
         digest::of(&inputs).unwrap()

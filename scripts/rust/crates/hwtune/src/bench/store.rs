@@ -7,7 +7,70 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 const STORE_SCHEMA: u32 = 1;
+pub const DEFAULT_DIRECTORY: &str = "config/hwtune/benchmarks";
 pub type Baselines = BTreeMap<String, BTreeMap<String, String>>;
+
+pub fn default_root(root: &Path) -> PathBuf {
+    root.join(DEFAULT_DIRECTORY)
+}
+
+pub fn migrate_legacy(root: &Path) -> Result<(), String> {
+    let legacy = root.join("benchmarks");
+    match fs::symlink_metadata(&legacy) {
+        Ok(metadata) if metadata.is_dir() && !metadata.file_type().is_symlink() => {}
+        Ok(_) => return Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(format!("inspect {}: {error}", legacy.display())),
+    }
+    let target = default_root(root);
+    match fs::symlink_metadata(&target) {
+        Ok(metadata) if metadata.is_dir() && !metadata.file_type().is_symlink() => {}
+        Ok(_) => {
+            return Err(format!(
+                "{}: benchmark directory must not be a symlink or file",
+                target.display()
+            ));
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            if let Some(parent) = target.parent() {
+                fs::create_dir_all(parent)
+                    .map_err(|error| format!("create {}: {error}", parent.display()))?;
+            }
+            return fs::rename(&legacy, &target).map_err(|error| {
+                format!("move {} to {}: {error}", legacy.display(), target.display())
+            });
+        }
+        Err(error) => return Err(format!("inspect {}: {error}", target.display())),
+    }
+    let entries = fs::read_dir(&legacy)
+        .map_err(|error| format!("read {}: {error}", legacy.display()))?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| format!("read {}: {error}", legacy.display()))?;
+    for entry in entries {
+        let source = entry.path();
+        let destination = target.join(entry.file_name());
+        match fs::symlink_metadata(&destination) {
+            Ok(_) => continue,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(format!("inspect {}: {error}", destination.display())),
+        }
+        fs::rename(&source, &destination).map_err(|error| {
+            format!(
+                "move {} to {}: {error}",
+                source.display(),
+                destination.display()
+            )
+        })?;
+    }
+    if fs::read_dir(&legacy)
+        .map_err(|error| format!("read {}: {error}", legacy.display()))?
+        .next()
+        .is_none()
+    {
+        fs::remove_dir(&legacy).map_err(|error| format!("remove {}: {error}", legacy.display()))?;
+    }
+    Ok(())
+}
 
 #[derive(Deserialize, Serialize)]
 struct Manifest {
@@ -110,12 +173,15 @@ impl Store {
     }
 
     pub fn discover() -> Self {
-        Self::new(
-            std::env::var_os("HWTUNE_BENCHMARKS")
-                .filter(|value| !value.is_empty())
-                .map(PathBuf::from)
-                .unwrap_or_else(|| sysinfo::inventory::repo_root().join("benchmarks")),
-        )
+        if let Some(root) = std::env::var_os("HWTUNE_BENCHMARKS").filter(|value| !value.is_empty())
+        {
+            return Self::new(PathBuf::from(root));
+        }
+        let root = sysinfo::inventory::repo_root();
+        if migrate_legacy(&root).is_err() && root.join("benchmarks").is_dir() {
+            return Self::new(root.join("benchmarks"));
+        }
+        Self::new(default_root(&root))
     }
 
     fn host_path(&self, host: &str) -> Result<PathBuf, String> {

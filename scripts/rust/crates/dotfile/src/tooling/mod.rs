@@ -102,7 +102,7 @@ pub(crate) fn native_current() -> Result<bool, String> {
 fn current(context: &Context) -> Result<bool, String> {
     let toolchain = catalog::Toolchain::read(&context.root)?;
     let bin = install::binary_dir(context);
-    let stamps = context.root_config.join("sync");
+    let stamps = context.sync_state_dir();
     for stage in &toolchain.stages {
         if !stage.binaries.iter().all(|name| bin.join(name).is_file()) {
             return Ok(false);

@@ -224,8 +224,8 @@ fn benchmark_commands_are_not_available() {
 #[test]
 fn reports_do_not_read_benchmark_history_or_mutate_host_configuration() {
     let fixture = Fixture::new();
-    let history = fixture.root.path().join("benchmarks");
-    std::fs::create_dir(&history).unwrap();
+    let history = fixture.root.path().join("config/hwtune/benchmarks");
+    std::fs::create_dir_all(&history).unwrap();
     std::fs::write(history.join("store.json"), "{broken\n").unwrap();
     let config = fixture.root.path().join("config/hosts.dotfile");
     let before = std::fs::read(&config).unwrap();

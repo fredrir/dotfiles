@@ -105,7 +105,7 @@ fn system_dry_run_does_not_write_destinations_or_plaintext_staging_files() {
     assert!(result.stdout.contains("sudo install -D -o root -g root"));
     assert!(!target.join("service.conf").exists());
     assert_eq!(fs::read_dir(temp).unwrap().count(), 0);
-    assert!(!fixture.root.join("config/mutation.lock").exists());
+    assert!(!fixture.root.join(".cache/sync/sync.lock").exists());
 }
 
 #[test]

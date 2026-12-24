@@ -203,7 +203,7 @@ fn benchmark_document_uses_stored_rust_records_without_running_benchmarks() {
         store::Store,
     };
     let repo = Repository::new();
-    let store = Store::new(repo.root.join("benchmarks"));
+    let store = Store::new(repo.root.join("config/hwtune/benchmarks"));
     store
         .save_run(&Run {
             run_id: "sample".into(),
@@ -225,7 +225,7 @@ fn benchmark_document_uses_stored_rust_records_without_running_benchmarks() {
         "{}",
         String::from_utf8_lossy(&result.stderr)
     );
-    let path = Path::new("benchmarks/BENCHMARKS.md");
+    let path = Path::new("config/hwtune/benchmarks/BENCHMARKS.md");
     let page = fs::read_to_string(repo.root.join(path)).unwrap();
     assert!(page.contains("`cpu.hash`"));
     assert!(page.contains("101.0"));
@@ -234,4 +234,31 @@ fn benchmark_document_uses_stored_rust_records_without_running_benchmarks() {
             .status
             .success()
     );
+}
+
+#[test]
+fn legacy_benchmark_store_moves_before_docs_read_it() {
+    use hwtune::bench::{record::Run, store::Store};
+    let repo = Repository::new();
+    Store::new(repo.root.join("benchmarks"))
+        .save_run(&Run {
+            run_id: "legacy".into(),
+            host: "workstation".into(),
+            started: "2026-01-01".into(),
+            grade: "clean".into(),
+            ..Default::default()
+        })
+        .unwrap();
+
+    let result = repo.run(&["docs", "--only", "benchmarks"]);
+
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(!repo.root.join("benchmarks").exists());
+    let page =
+        fs::read_to_string(repo.root.join("config/hwtune/benchmarks/BENCHMARKS.md")).unwrap();
+    assert!(page.contains("`workstation`"));
 }

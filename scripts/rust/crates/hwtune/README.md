@@ -58,15 +58,15 @@ dotfile dev check --pkg hwtune --lang rust
 
 | Data | Path |
 | --- | --- |
-| Store schema | `benchmarks/store.json` |
-| Runs | `benchmarks/hosts/<host>/runs/<run_id>.json` |
-| Baselines | `benchmarks/hosts/<host>/baselines.json` |
-| Stability sessions | `benchmarks/hosts/<host>/stability/<id>.json` |
-| Tuning sessions | `benchmarks/hosts/<host>/tuning/<id>.json` |
+| Store schema | `config/hwtune/benchmarks/store.json` |
+| Runs | `config/hwtune/benchmarks/hosts/<host>/runs/<run_id>.json` |
+| Baselines | `config/hwtune/benchmarks/hosts/<host>/baselines.json` |
+| Stability sessions | `config/hwtune/benchmarks/hosts/<host>/stability/<id>.json` |
+| Tuning sessions | `config/hwtune/benchmarks/hosts/<host>/tuning/<id>.json` |
 | Desired OS settings | `config/hwtune/<host>.json` |
 | Bench settings | `config/hwtune/<host>.bench.dotfile` |
-| Per-core throughput samples | `benchmarks/hosts/<host>/curve/<id>.json` |
-| GPU sweep sessions | `benchmarks/hosts/<host>/tuning/gpu-sweep-<id>.json` |
+| Per-core throughput samples | `config/hwtune/benchmarks/hosts/<host>/curve/<id>.json` |
+| GPU sweep sessions | `config/hwtune/benchmarks/hosts/<host>/tuning/gpu-sweep-<id>.json` |
 | Selected profile | `/var/lib/hwtune/profile`: `HWTUNE_PROFILE=<name>`; absent: `balanced` |
 | Fan profiles | `linux/arch/fan2go/etc/fan2go/profiles/<name>.yaml` |
 | CPU profiles | `linux/arch/cpu-power/etc/cpu-power/<name>.env` |
@@ -77,7 +77,7 @@ dotfile dev check --pkg hwtune --lang rust
 | Env | Default |
 | --- | --- |
 | `DOTFILE_ROOT` | Repository discovered from executable or build location |
-| `HWTUNE_BENCHMARKS` | `$DOTFILE_ROOT/benchmarks` |
+| `HWTUNE_BENCHMARKS` | `$DOTFILE_ROOT/config/hwtune/benchmarks` |
 | `HWTUNE_HOST` | Shared host pin, inventory match, then local hostname |
 | `HWTUNE_LACT_CONFIG` | `/etc/lact/config.yaml` |
 | `HWTUNE_ETC_ROOT` | `/etc` |

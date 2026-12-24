@@ -416,7 +416,7 @@
     {
       "phase": "baseline",
       "run_id": "2026-09-15T19-29-51.715567755Z-32a50c85-3c737",
-      "run_path": "/home/fredrir/dotfiles/benchmarks/hosts/archie/runs/2026-09-15T19-29-51.715567755Z-32a50c85-3c737.json",
+      "run_path": "/home/fredrir/dotfiles/config/hwtune/benchmarks/hosts/archie/runs/2026-09-15T19-29-51.715567755Z-32a50c85-3c737.json",
       "grade": "clean",
       "monitor": {
         "passed": true,

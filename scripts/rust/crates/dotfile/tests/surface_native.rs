@@ -112,9 +112,6 @@ fn repository_lock_spans_state_directories_and_worktrees() {
     let (temp, context) = sandbox();
     fs::create_dir(context.root.join(".git")).unwrap();
     let held = MutationLock::acquire(&context).unwrap();
-    let mut other = context.clone();
-    other.root_config = temp.path().join("other-state");
-    assert!(MutationLock::acquire(&other).is_err());
     let worktree = temp.path().join("worktree");
     fs::create_dir(&worktree).unwrap();
     let gitdir = context.root.join(".git/worktrees/other");
@@ -125,7 +122,9 @@ fn repository_lock_spans_state_directories_and_worktrees() {
     )
     .unwrap();
     fs::write(gitdir.join("commondir"), "../..\n").unwrap();
+    let mut other = context.clone();
     other.root = worktree;
+    other.root_config = other.root.join("config");
     assert!(MutationLock::acquire(&other).is_err());
     drop(held);
     assert!(MutationLock::acquire(&other).is_ok());

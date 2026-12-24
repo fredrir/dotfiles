@@ -1,15 +1,11 @@
-config/sync
 .bin/
 .cache/
 
-config/sync
 config/profile
 config/host
 config/overrides
 config/links
-config/sync.lock
 config/mutation.lock
-config/setup.lock
 config/canaries
 config/merge/
 config/secret-transaction/
@@ -73,7 +69,7 @@ scripts/rust/target/
 
 .DS_Store
 
-benchmarks/.lock
+config/hwtune/benchmarks/.lock
 
 **/.claude/worktrees/
 

@@ -64,10 +64,10 @@ pub struct SetupLock {
 
 impl SetupLock {
     pub fn acquire(context: &Context) -> Result<Self, String> {
-        fs::create_dir_all(&context.root_config)
-            .map_err(|e| format!("{}: {e}", context.root_config.display()))?;
+        let state = context.sync_state_dir();
+        fs::create_dir_all(&state).map_err(|e| format!("{}: {e}", state.display()))?;
         Ok(Self {
-            _state: SyncLock::held(&context.root_config.join("setup.lock"), true, &|| {
+            _state: SyncLock::held(&state.join("setup.lock"), true, &|| {
                 println!("another setup is running; waiting");
             })?,
         })
@@ -110,7 +110,7 @@ impl MutationLock {
         };
         let lock = Self {
             _repository: repository,
-            _state: SyncLock::acquire(&context.root_config)?,
+            _state: SyncLock::acquire(&context.sync_state_dir())?,
         };
         crate::fs::transaction::recover(context)?;
         Ok(lock)

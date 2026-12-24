@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "kind": "os-tuning",
-  "session": "tune-20260912T003210.603770297Z-137673",
+  "session": "tune-20260912T001841.022220868Z-113763",
   "host": "archie",
-  "started": "2026-09-12T00:32:10.603Z",
-  "finished": "2026-09-12T00:44:20.877Z",
+  "started": "2026-09-12T00:18:41.022Z",
+  "finished": "2026-09-12T00:22:03.940Z",
   "objective": "compile.dev",
   "guards": [
     "idle"
@@ -414,42 +414,28 @@
   ],
   "trials": [
     {
-      "phase": "baseline",
-      "run_id": "2026-09-12T00-32-16.170089806Z-91b4b3e3-219c9",
-      "run_path": "/home/fredrir/dotfiles/benchmarks/hosts/archie/runs/2026-09-12T00-32-16.170089806Z-91b4b3e3-219c9.json",
       "grade": "clean",
       "monitor": {
-        "passed": true,
-        "reason": null,
-        "peak_temp_c": 85.875,
+        "elapsed_seconds": 77.134356444,
         "max_temp_c": 90.0,
-        "samples": 305,
-        "elapsed_seconds": 76.585915387
-      }
+        "passed": true,
+        "peak_temp_c": 85.875,
+        "reason": null,
+        "samples": 307
+      },
+      "phase": "baseline",
+      "run_id": "2026-09-12T00-18-41.592631552Z-91b4b3e3-1bc63",
+      "run_path": "/home/fredrir/dotfiles/config/hwtune/benchmarks/hosts/archie/runs/2026-09-12T00-18-41.592631552Z-91b4b3e3-1bc63.json"
     },
     {
       "phase": "performance-stability",
       "stability": {
-        "passed": true,
-        "reason": null,
-        "peak_temp_c": 80.25,
+        "elapsed_seconds": 30.020753576,
         "max_temp_c": 90.0,
-        "samples": 121,
-        "elapsed_seconds": 30.019982963
-      }
-    },
-    {
-      "phase": "performance",
-      "run_id": "2026-09-12T00-34-52.997877759Z-91b4b3e3-219c9",
-      "run_path": "/home/fredrir/dotfiles/benchmarks/hosts/archie/runs/2026-09-12T00-34-52.997877759Z-91b4b3e3-219c9.json",
-      "grade": "clean",
-      "monitor": {
         "passed": true,
+        "peak_temp_c": 81.125,
         "reason": null,
-        "peak_temp_c": 85.875,
-        "max_temp_c": 90.0,
-        "samples": 306,
-        "elapsed_seconds": 76.713064759
+        "samples": 121
       }
     },
     {
@@ -491,36 +477,18 @@
           "devices/system/cpu/cpuidle/current_governor": "teo"
         }
       },
-      "run_id": "2026-09-12T00-34-52.997877759Z-91b4b3e3-219c9",
-      "verdict": {
-        "accepted": false,
-        "improvement_pct": 0.0,
-        "reason": "idle.tctl_c regressed by 2.77% beyond measurement noise"
-      }
+      "reason": "load average is 8.30 across 16 logical cores\nconditions are not suitable; pass --force to measure anyway",
+      "status": "rejected"
     },
     {
       "phase": "efficient-stability",
       "stability": {
-        "passed": true,
-        "reason": null,
-        "peak_temp_c": 82.125,
+        "elapsed_seconds": 30.022435628,
         "max_temp_c": 90.0,
-        "samples": 121,
-        "elapsed_seconds": 30.018940245
-      }
-    },
-    {
-      "phase": "efficient",
-      "run_id": "2026-09-12T00-37-35.163647197Z-91b4b3e3-219c9",
-      "run_path": "/home/fredrir/dotfiles/benchmarks/hosts/archie/runs/2026-09-12T00-37-35.163647197Z-91b4b3e3-219c9.json",
-      "grade": "clean",
-      "monitor": {
         "passed": true,
+        "peak_temp_c": 81.125,
         "reason": null,
-        "peak_temp_c": 86.375,
-        "max_temp_c": 90.0,
-        "samples": 307,
-        "elapsed_seconds": 76.99223918
+        "samples": 120
       }
     },
     {
@@ -562,36 +530,18 @@
           "devices/system/cpu/cpuidle/current_governor": "teo"
         }
       },
-      "run_id": "2026-09-12T00-37-35.163647197Z-91b4b3e3-219c9",
-      "verdict": {
-        "accepted": false,
-        "improvement_pct": -0.7316000208753409,
-        "reason": "compile.dev improvement -0.73% does not exceed 5.28% noise and 3.00% minimum"
-      }
+      "reason": "load average is 10.88 across 16 logical cores\nconditions are not suitable; pass --force to measure anyway",
+      "status": "rejected"
     },
     {
       "phase": "cpuidle-ladder-stability",
       "stability": {
-        "passed": true,
-        "reason": null,
-        "peak_temp_c": 79.875,
+        "elapsed_seconds": 30.019061982,
         "max_temp_c": 90.0,
-        "samples": 121,
-        "elapsed_seconds": 30.020641556
-      }
-    },
-    {
-      "phase": "cpuidle-ladder",
-      "run_id": "2026-09-12T00-40-27.373761030Z-91b4b3e3-219c9",
-      "run_path": "/home/fredrir/dotfiles/benchmarks/hosts/archie/runs/2026-09-12T00-40-27.373761030Z-91b4b3e3-219c9.json",
-      "grade": "clean",
-      "monitor": {
         "passed": true,
+        "peak_temp_c": 81.625,
         "reason": null,
-        "peak_temp_c": 86.375,
-        "max_temp_c": 90.0,
-        "samples": 306,
-        "elapsed_seconds": 76.833379826
+        "samples": 121
       }
     },
     {
@@ -633,36 +583,18 @@
           "devices/system/cpu/cpuidle/current_governor": "ladder"
         }
       },
-      "run_id": "2026-09-12T00-40-27.373761030Z-91b4b3e3-219c9",
-      "verdict": {
-        "accepted": false,
-        "improvement_pct": -0.1071167397446833,
-        "reason": "compile.dev improvement -0.11% does not exceed 2.70% noise and 3.00% minimum"
-      }
+      "reason": "load average is 12.90 across 16 logical cores\nconditions are not suitable; pass --force to measure anyway",
+      "status": "rejected"
     },
     {
       "phase": "cpuidle-menu-stability",
       "stability": {
-        "passed": true,
-        "reason": null,
-        "peak_temp_c": 82.125,
+        "elapsed_seconds": 30.019257523,
         "max_temp_c": 90.0,
-        "samples": 121,
-        "elapsed_seconds": 30.016850966
-      }
-    },
-    {
-      "phase": "cpuidle-menu",
-      "run_id": "2026-09-12T00-43-04.422025282Z-91b4b3e3-219c9",
-      "run_path": "/home/fredrir/dotfiles/benchmarks/hosts/archie/runs/2026-09-12T00-43-04.422025282Z-91b4b3e3-219c9.json",
-      "grade": "clean",
-      "monitor": {
         "passed": true,
+        "peak_temp_c": 80.75,
         "reason": null,
-        "peak_temp_c": 87.75,
-        "max_temp_c": 90.0,
-        "samples": 306,
-        "elapsed_seconds": 76.875187175
+        "samples": 121
       }
     },
     {
@@ -704,12 +636,8 @@
           "devices/system/cpu/cpuidle/current_governor": "menu"
         }
       },
-      "run_id": "2026-09-12T00-43-04.422025282Z-91b4b3e3-219c9",
-      "verdict": {
-        "accepted": false,
-        "improvement_pct": -0.5048074960840405,
-        "reason": "compile.dev improvement -0.50% does not exceed 2.00% noise and 3.00% minimum"
-      }
+      "reason": "load average is 14.12 across 16 logical cores\nconditions are not suitable; pass --force to measure anyway",
+      "status": "rejected"
     }
   ],
   "recommendation": null,

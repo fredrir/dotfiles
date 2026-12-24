@@ -1,6 +1,9 @@
 #![forbid(unsafe_code)]
 
-use hwtune::bench::{record::Run, store::Store};
+use hwtune::bench::{
+    record::Run,
+    store::{self, Store},
+};
 use serde_json::json;
 use std::fs;
 
@@ -280,6 +283,51 @@ fn measurement_lock_is_shared_across_processes_without_mutating_existing_files()
     assert!(!path.with_extension("other-runtime").exists());
     assert!(!path.with_extension("other-cache").exists());
     assert!(!path.with_extension("other-home").exists());
+}
+
+#[test]
+fn legacy_benchmarks_move_under_config_hwtune() {
+    let temporary = tempfile::tempdir().unwrap();
+    let repo = temporary.path().join("repo");
+    fs::create_dir_all(repo.join("benchmarks/hosts/archie")).unwrap();
+    fs::write(repo.join("benchmarks/store.json"), "{\"schema\":1}\n").unwrap();
+    fs::write(repo.join("benchmarks/.lock"), "").unwrap();
+
+    store::migrate_legacy(&repo).unwrap();
+
+    let target = repo.join("config/hwtune/benchmarks");
+    assert_eq!(store::default_root(&repo), target);
+    assert!(target.join("store.json").is_file());
+    assert!(target.join("hosts/archie").is_dir());
+    assert!(target.join(".lock").is_file());
+    assert!(!repo.join("benchmarks").exists());
+}
+
+#[test]
+fn legacy_benchmarks_merge_into_an_existing_store() {
+    let temporary = tempfile::tempdir().unwrap();
+    let repo = temporary.path().join("repo");
+    let target = repo.join("config/hwtune/benchmarks");
+    fs::create_dir_all(&target).unwrap();
+    fs::write(target.join("existing.json"), "new").unwrap();
+    fs::create_dir_all(repo.join("benchmarks")).unwrap();
+    fs::write(repo.join("benchmarks/existing.json"), "old").unwrap();
+    fs::write(repo.join("benchmarks/legacy.json"), "legacy").unwrap();
+
+    store::migrate_legacy(&repo).unwrap();
+
+    assert_eq!(
+        fs::read_to_string(target.join("existing.json")).unwrap(),
+        "new"
+    );
+    assert_eq!(
+        fs::read_to_string(target.join("legacy.json")).unwrap(),
+        "legacy"
+    );
+    assert_eq!(
+        fs::read_to_string(repo.join("benchmarks/existing.json")).unwrap(),
+        "old"
+    );
 }
 
 #[test]

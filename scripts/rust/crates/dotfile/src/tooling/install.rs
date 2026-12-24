@@ -42,7 +42,7 @@ pub fn ensure(
 ) -> Result<Report, String> {
     let toolchain = Toolchain::read(&context.root)?;
     let bin = binary_dir(context);
-    let stamps = context.root_config.join("sync");
+    let stamps = context.sync_state_dir();
     fs::create_dir_all(&bin).map_err(|e| format!("create {}: {e}", bin.display()))?;
 
     let mut pending = Vec::new();

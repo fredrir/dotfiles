@@ -818,7 +818,7 @@ fn benchmark_rows(context: &Context, probes: &Probes<'_>) -> Result<Vec<Row>, St
             .env("HWTUNE_BENCHMARKS")
             .filter(|value| !value.is_empty())
             .map(PathBuf::from)
-            .unwrap_or_else(|| context.root.join("benchmarks")),
+            .unwrap_or_else(|| hwtune::bench::store::default_root(&context.root)),
     );
     let runs = store.list_runs(Some(&host), hwtune::bench::record::CLEAN)?;
     if runs.is_empty() {

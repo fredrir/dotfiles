@@ -37,7 +37,7 @@
 | `sync -p` peer rebase | Stash, rebase, pop; any conflict restores the peer untouched |
 | `sync -p` peer prompt | Conflicting uncommitted changes only; discard = `reset --hard` + `clean -fd`; `--force`: yes |
 | `sync -p` peer commits | Rebased onto incoming; a conflicting commit fails, never discarded |
-| Secret stamps | `config/sync/secrets`: ciphertext SHA-256 + destination metadata; match skips `sops -d` |
+| Secret stamps | `.cache/sync/secrets`: ciphertext SHA-256 + destination metadata; match skips `sops -d` |
 | Bootstrap | `setup.sh` builds `dotfile`; `dotfile sync` installs everything else |
 | Interrupted mutations | Recovered under the next mutation lock; ambiguous or edited paths are preserved |
 | Documentation writes | Render/validate all outputs, then durable transaction; unchanged files retain timestamps |
@@ -103,8 +103,8 @@ installed by `src/tooling/` as sync's first phase.
 
 | Behaviour | Value |
 | --- | --- |
-| Staleness | sha256 of inputs, stamped in `config/sync/<language>` |
-| Staleness cache | `config/sync/<language>.inputs`, keyed by input metadata |
+| Staleness | sha256 of inputs, stamped in `.cache/sync/<language>` |
+| Staleness cache | `.cache/sync/<language>.inputs`, keyed by input metadata |
 | Build order | all stale languages in parallel |
 | Rust profile | `commands`: no LTO, incremental |
 | Rust profile override | `[package.metadata.dotfile] profile = "release"` |

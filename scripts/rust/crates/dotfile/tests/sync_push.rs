@@ -58,7 +58,7 @@ impl Machines {
             ("shared/git/.gitconfig", "[user]\nname = Test\n"),
             (
                 ".gitignore",
-                "config/sync\nconfig/profile\nconfig/links\nconfig/overrides\nconfig/*.lock\n.cache/\n.bin/\n",
+                "config/profile\nconfig/host\nconfig/links\nconfig/overrides\nconfig/*.lock\n.cache/\n.bin/\n",
             ),
         ] {
             write(&local.join(path), content);

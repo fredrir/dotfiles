@@ -114,7 +114,7 @@ fn identity(context: &Context) -> Option<String> {
 }
 
 fn path(context: &Context) -> PathBuf {
-    context.root_config.join("sync/secrets")
+    context.sync_state_dir().join("secrets")
 }
 
 #[cfg(unix)]

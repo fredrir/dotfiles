@@ -164,7 +164,7 @@ pub(super) fn output(context: &Context) -> Result<Output, String> {
         .env("HWTUNE_BENCHMARKS")
         .filter(|value| !value.is_empty())
         .map(PathBuf::from)
-        .unwrap_or_else(|| context.root.join("benchmarks"));
+        .unwrap_or_else(|| hwtune::bench::store::default_root(&context.root));
     let directory = if directory.is_absolute() {
         directory
     } else {

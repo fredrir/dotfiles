@@ -42,7 +42,7 @@ fn source(context: &Context) -> PathBuf {
 }
 
 fn stamp(context: &Context) -> PathBuf {
-    context.root_config.join("sync/upgrades")
+    context.sync_state_dir().join("upgrades")
 }
 
 fn newer(context: &Context, source: &Path, module: &str) -> Option<String> {
