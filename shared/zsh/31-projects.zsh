@@ -25,11 +25,14 @@ alias ww="just --justfile $HOME/projects/wez-plugins/vertical-tabs/justfile"
 
 #ArchTeX
 export ARCHTEX="$HOME/ArchTeX"
-unalias bi
-alias bi="bun --cwd $ARCHTEX/apps bun install"
-unset br
-alias br="bun --cwd $ARCHTEX/apps bun run dev"
-unset bc
-alias bc="bun --cwd $ARCHTEX/apps bun check"
-unset bl
-alias bl="bun --cwd $ARCHTEX/apps bun run lint"
+
+if [[ -n $DARWIN ]]; then
+  unalias bi
+  alias bi="bun --cwd $ARCHTEX/apps bun install"
+  unset br
+  alias br="bun --cwd $ARCHTEX/apps bun run dev"
+  unset bc
+  alias bc="bun --cwd $ARCHTEX/apps bun check"
+  unset bl
+  alias bl="bun --cwd $ARCHTEX/apps bun run lint"
+fi
