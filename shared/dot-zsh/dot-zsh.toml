@@ -15,6 +15,10 @@ ambient = [
   "ZSH_THEME",
   "FZF_BASE",
   "MSYSTEM_PREFIX",
+  "LANG",
+  "LC_ALL",
+  "LC_COLLATE",
+  "LC_CTYPE",
 ]
 
 [[target]]

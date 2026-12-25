@@ -1,4 +1,4 @@
-for _bin in "$DOTFILES_COMPILED"/*(N); do
+for _bin in "$DOTFILES_COMPILED_BIN_DIR"/*(N); do
   cached_eval "${_bin:t}-completion" "$_bin" --completions zsh
 done
 unset _bin
