@@ -66,10 +66,6 @@ pub fn run(args: Args, context: &Context) -> Result<ExitCode, String> {
             return scan::run(context, &paths, staged, &commits, !no_canaries, all, review);
         }
         Command::Init => {
-            crate::tooling::requirements::ensure(
-                context,
-                &crate::tooling::requirements::SECRET_TOOLS,
-            )?;
             let (host, reference) = identity::this(context)?;
             if identity::exists(context, &reference)? {
                 return Err(format!("{reference} already exists; roll it instead"));

@@ -16,7 +16,6 @@ pub mod digest;
 mod go_patches;
 mod go_upgrades;
 pub mod install;
-pub mod requirements;
 
 #[derive(Clone)]
 pub struct Refresh {

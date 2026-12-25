@@ -17,10 +17,7 @@ pub enum Resolution {
     about = "Reconcile the repository, generated metadata, and this workstation"
 )]
 pub struct SyncCli {
-    #[arg(
-        value_name = "HOST",
-        help = "Host in config/profile.dotfile to reconcile as; this machine by default"
-    )]
+    #[arg(value_name = "HOST", help = "Host in config/profile.dotfile")]
     pub host: Option<String>,
 
     #[arg(
@@ -373,9 +370,7 @@ pub(crate) fn synchronize(
         println!("{}", installed_line(0));
         return ExitCode::SUCCESS;
     }
-    if let Err(error) = crate::tooling::requirements::secret_tools(&context) {
-        return failure(error);
-    }
+
     if let Err(error) = crate::hosts::select(&mut context, cli.host.as_deref()) {
         return failure(error);
     }
