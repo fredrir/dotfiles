@@ -25,7 +25,7 @@ alias ww="just --justfile $HOME/projects/wez-plugins/vertical-tabs/justfile"
 
 #ArchTeX
 export ARCHTEX="$HOME/ArchTeX"
-unset bi
+unalias bi
 alias bi="bun --cwd $ARCHTEX/apps bun install"
 unset br
 alias br="bun --cwd $ARCHTEX/apps bun run dev"

@@ -1,12 +1,9 @@
 {
   # shared
-  shared/fastfetch          = ~/.config/fastfetch
-  shared/gh                 = ~/.config/gh
-  shared/git                = ~/.config/git
-  shared/git/.gitconfig     = ~/.gitconfig
+  shared/fastfetch  = ~/.config/fastfetch
+
   shared/nvim               = ~/.config/nvim
   shared/obsidian           = ~/Documents/main/.obsidian
-  shared/ssh                = ~/.ssh
   shared/wezterm            = ~/.config/wezterm
   shared/zsh/00-global.zsh  = ~/.zshenv
   shared/zsh/01-init.zsh    = ~/.zshrc
@@ -27,17 +24,31 @@
   shared/tools/prettier.config.ts = ~/prettier.config.ts
 
   # dotfiles/scripts
-  config/theme/bat        = ~/.config/bat
-  config/op-bridge/op.sh  = ~/.local/bin/op
+  config/theme/bat  = ~/.config/bat
+}
+
+darkie {
+  config/dclip/archie  = ~/.config/systemd/user
+
+  linux/arch/cargo/config.toml = ~/.cargo/config.toml
+  linux/arch/fastfetch      = ~/.config/fastfetch
 }
 
 archie {
+
+  shared/ssh  = ~/.ssh
+
+  shared/gh              = ~/.config/gh
+  shared/git             = ~/.config/git
+  shared/git/.gitconfig  = ~/.gitconfig
+
   # dotfiles/scripts
   config/dclip/archie      = ~/.config/systemd/user
   config/hport/archie      = ~/.config/systemd/user
   config/op-bridge/archie  = ~/.config/systemd/user
 
-  shared/vscode  = ~/.config/Code/User
+  config/op-bridge/op.sh  = ~/.local/bin/op
+  shared/vscode           = ~/.config/Code/User
 
   # linux/arch
   linux/arch/archie-direct/etc = /etc
@@ -67,11 +78,18 @@ archie {
 }
 
 macie {
+  shared/ssh  = ~/.ssh
+
+  shared/gh              = ~/.config/gh
+  shared/git             = ~/.config/git
+  shared/git/.gitconfig  = ~/.gitconfig
+
   # dotfiles/scripts
   config/dclip/macie      = ~/Library/LaunchAgents
   config/hport/macie      = ~/Library/LaunchAgents
   config/op-bridge/macie  = ~/Library/LaunchAgents
 
+  config/op-bridge/op.sh    = ~/.local/bin/op
   shared/vscode             = ~/Library/Application Support/Code/User
   shared/zsh/00-profile.zsh = ~/.zprofile
 

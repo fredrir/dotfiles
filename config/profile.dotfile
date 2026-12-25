@@ -16,6 +16,16 @@ archie {
   }
 }
 
+darkie {
+  hostname  = darkie
+
+  hardware {
+    cpu     = AMD EPYC-Rome (16) @ 2.00 GHz
+    gpu     = RedHat Virtio 1.0 GPU
+    memory  = 32 GiB
+  }
+}
+
 macie {
   hostname  = macie
 

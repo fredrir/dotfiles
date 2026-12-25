@@ -923,4 +923,8 @@
     "command": "-markdown.extension.editing.toggleItalic",
     "when": "editorTextFocus && !editorReadonly && editorLangId =~ /^markdown$|^rmd$|^quarto$/"
   },
+  {
+    "key": "shift+cmd+c",
+    "command": "editor.action.clipboardCopyAction"
+  },
 ]

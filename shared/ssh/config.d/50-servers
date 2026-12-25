@@ -57,3 +57,17 @@ Host fredrir-11
     User root
     IdentityFile ~/.ssh/id_ed25519
     IdentitiesOnly yes
+
+# Ubuntu - One.com 32 GB (2)
+Host fredrir-12
+    HostName fredrir-12
+    User administrator
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
+
+# Arch - One.com 32 GB (2)
+Host darkie
+    HostName darkie
+    User darkie
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
