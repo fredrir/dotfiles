@@ -497,11 +497,32 @@ fn inventory_keeps_whole_line_comments_and_hardware_part_hashes() {
     );
 }
 #[test]
+fn inventory_lists_each_host_profile_once_in_order_and_renders_them_back() {
+    let hosts = inventory::parse_hosts(
+        "archie {\n hostname = archie\n\n profiles {\n  archie\n  arch-linux\n  # shared with macie\n  home\n  archie\n }\n\n hardware {\n  cpu = Test\n }\n}\ndarkie {\n profiles {}\n}\n",
+    )
+    .unwrap();
+    assert_eq!(hosts[0].profiles, ["archie", "arch-linux", "home"]);
+    assert!(hosts[1].profiles.is_empty());
+    let rendered = inventory::render_host(&hosts[0]);
+    assert_eq!(
+        rendered,
+        "archie {\n  hostname  = archie\n\n  profiles {\n    archie\n    arch-linux\n    home\n  }\n\n  hardware {\n    cpu  = Test\n  }\n}\n"
+    );
+    assert_eq!(
+        inventory::parse_hosts(&rendered).unwrap(),
+        vec![hosts[0].clone()]
+    );
+}
+#[test]
 fn inventory_rejects_unsafe_names_and_malformed_blocks() {
     for source in [
         "../escape {\n}\n",
         "-option {\n}\n",
         "archie {\n malformed field\n}\n",
+        "archie {\n profiles {\n  home = yes\n }\n}\n",
+        "archie {\n profiles {\n  two words\n }\n}\n",
+        "archie {\n profiles {\n  ../escape\n }\n}\n",
         "archie {\n hardware {\n}\n",
         "archie {\n hardware {\n  nested {\n  }\n }\n}\n",
         "archie {\n",

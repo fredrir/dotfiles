@@ -297,6 +297,75 @@ fn doctor_caches_package_inventory_and_reports_nothing_missing() {
 }
 
 #[test]
+fn doctor_requires_the_unnamed_block_and_the_profiles_this_host_lists() {
+    let fixture = Fixture::new();
+    fixture.host("fixture", "{\n  shared = ~/.config\n}\n");
+    fixture.write(
+        "config/profile.dotfile",
+        "fixture {\n  hostname = fixture\n\n  profiles {\n    home\n  }\n}\n",
+    );
+    fixture.write(
+        "config/requirement.dotfile",
+        "{\n  on-path\n  brew {\n    listed-pkg\n  }\n  pacman {\n    listed-pkg\n  }\n  optional {\n    extra-pkg\n  }\n}\n\nhome {\n  needed-pkg\n}\n\nelsewhere {\n  foreign-pkg\n}\n",
+    );
+    executable(&fixture.bin.join("on-path"), "#!/bin/sh\n");
+    let log = fixture.temporary.path().join("manager-calls");
+    for manager in ["brew", "pacman"] {
+        executable(
+            &fixture.bin.join(manager),
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$PROBE_LOG\"\nprintf 'listed-pkg\\n'\n",
+        );
+    }
+    let result = fixture
+        .command()
+        .arg("doctor")
+        .env("PROBE_LOG", &log)
+        .run();
+    assert_eq!(
+        result.code(),
+        Some(1),
+        "{}\n{}",
+        result.stdout,
+        result.stderr
+    );
+    assert!(result.stdout.contains("  needed-pkg\n"), "{}", result.stdout);
+    for absent in ["on-path", "listed-pkg", "extra-pkg", "foreign-pkg"] {
+        assert!(!result.stdout.contains(absent), "{}", result.stdout);
+    }
+    if cfg!(target_os = "macos") {
+        assert_eq!(
+            fs::read_to_string(&log).unwrap(),
+            "list --formula -1\nlist --cask -1\n"
+        );
+    }
+    let all = fixture
+        .command()
+        .args(["doctor", "--all"])
+        .env("PROBE_LOG", &log)
+        .run();
+    assert!(all.stdout.contains("  extra-pkg"), "{}", all.stdout);
+    assert!(!all.stdout.contains("foreign-pkg"), "{}", all.stdout);
+}
+
+#[test]
+fn doctor_names_the_line_of_an_entry_in_the_retired_syntax() {
+    let fixture = Fixture::new();
+    fixture.write(
+        "config/requirement.dotfile",
+        "{\n  git\n}\n\nunused {\n  ssh = openssh\n}\n",
+    );
+    let result = fixture.command().arg("doctor").run();
+    assert_ne!(result.code(), Some(0));
+    assert!(
+        result
+            .stderr
+            .contains("config/requirement.dotfile: line 6: a package is a bare name"),
+        "{}",
+        result.stderr
+    );
+}
+
+#[test]
 fn doctor_reads_saved_benchmark_host() {
     let fixture = Fixture::new();
     fixture.host("fixture-host", "");

@@ -1,145 +1,188 @@
-#   name                    a command that has to be on PATH
-#   name = package          ... installed under a different package name
-#   name = manager:package  ... provided by aur, pacman, apt, brew, cargo or uv
-#                           instead of the platform's package manager
-#   font <family>           a font family the configs ask for by name
-#   file <path>             a path that has to exist but is not tracked here
-#   ?name                   wanted but not required: reported, never a failure
+#   { … }                      every machine
+#   <profile> { … }            machines that list <profile> under profiles { } in profile.dotfile
+#   name                       a package: listed by the package manager, or a command of that name on PATH
+#   name { brew = package }    ... under a different name per manager; the first manager the machine has wins
+#   pacman { … }               packages from that manager, skipped on machines without it:
+#                              brew, pacman, yay, apt, cargo or uv
+#   font { family = package }  font families the configs ask for by name
+#   optional { … }             wanted but not required: reported, never a failure
 #   A later block refines an earlier entry with the same name.
 
-shared {
+{
   git
   curl
   bash
-  python3
-  ssh    = openssh
   zsh
   uv
-  age
-  sops
-  nvim   = neovim
+  neovim
   yazi
   starship
   fastfetch
   go
-  difft  = difftastic
+  difftastic
   fzf
   eza
   bat
   fd
-  rg     = ripgrep
+  ripgrep
   rsync
   zoxide
   direnv
   openssl
   jq
   atuin
-  ?wezterm
-  ?ncdu
-  ?gh    = github-cli
-  ?docker
-  ?fio
-  ?sysbench
-  ?hyperfine
-  ?stress-ng
-  ?7z    = 7zip
-  ?portview
-  ?kondo
-  ?shucked
-  ?biome
-  ?ruff
-  ?stylua
-  ?taplo
-  ?yamllint
-  ?sqlfluff
-  ?prettier
-  ?prettier-plugin-organize-imports
-  ?prettier-plugin-tailwindcss
+  python {
+    brew    = python3
+    pacman  = python
+  }
+  optional {
+    wezterm
+    ncdu
+    docker
+    fio
+    sysbench
+    hyperfine
+    stress-ng
+    portview
+    kondo
+    shucked
+    biome
+    ruff
+    stylua
+    taplo
+    yamllint
+    sqlfluff
+    prettier
+    prettier-plugin-organize-imports
+    prettier-plugin-tailwindcss
+    gh {
+      pacman  = github-cli
+    }
+    sevenzip {
+      pacman  = 7zip
+    }
+  }
 }
 
-macos {
-  brew                      = homebrew
-  atuin-server
-  mosh
-  socat
-  ?gh                       = gh
-  ?7z                       = sevenzip
-  font Hack Nerd Font Mono  = font-hack-nerd-font
-  font JetBrains Mono       = font-jetbrains-mono
+home {
+  wezterm
+  age
+  sops
 }
 
-linux/arch {
-  dnsmasq
-  hostapd
-  iw
-  nmcli                     = networkmanager
-  nft                       = nftables
-  iptables
-  mosh
-  socat
-  avahi-daemon              = avahi
-  wezterm-mux-server        = aur:wezterm-nightly-bin
-  fan2go                    = aur:fan2go-git
-  lact
-  nvme                      = nvme-cli
-  fwupdmgr                  = fwupd
-  mold
-  sccache
-  taskset                   = util-linux
-  plymouth
-  file /usr/lib/systemd/system-generators/zram-generator = zram-generator
-  file /usr/lib/firmware/regulatory.db = wireless-regdb
-  ?memtester
-  ?sensors                  = lm_sensors
-  ?y-cruncher               = aur:y-cruncher
-  ?llama-cli                = aur:llama.cpp-cuda
+arch-linux {
+  pacman {
+    openssh
+    mosh
+    socat
+    nftables
+    iptables
+    mold
+    sccache
+    util-linux
+  }
 }
 
-linux/kde {
-  plasmashell               = plasma-desktop
-  konsole
-  kate
-  ?dolphin
-  flameshot
-  xremap                    = aur:xremap-kde-bin
-  fc-cache                  = fontconfig
-  wl-copy                   = wl-clipboard
-  wl-paste                  = wl-clipboard
-  ?glmark2
-  ?vkmark
-  font Hack Nerd Font Mono  = ttf-hack-nerd
-  font JetBrains Mono       = ttf-jetbrains-mono
-  font Noto Sans            = noto-fonts
+macie {
+  brew {
+    atuin-server
+    mosh
+    socat
+    font {
+      Hack Nerd Font Mono  = font-hack-nerd-font
+      JetBrains Mono       = font-jetbrains-mono
+    }
+  }
 }
 
-linux/hyprland {
-  Hyprland                  = hyprland
-  hyprlock
-  hypridle
-  waybar
-  dunst
-  wofi
-  wlogout
-  walker
-  elephant
-  swaybg
-  qt5ct
-  qt6ct
-  flameshot
-  xremap                    = aur:xremap-hypr-bin
-  fc-cache                  = fontconfig
-  wl-copy                   = wl-clipboard
-  wl-paste                  = wl-clipboard
-  ?cliphist
-  ?grimblast
-  ?brightnessctl
-  ?playerctl
-  ?hyprsunset
-  ?glmark2
-  ?vkmark
-  font Hack Nerd Font Mono  = ttf-hack-nerd
-  font JetBrains Mono       = ttf-jetbrains-mono
-  font JetBrainsMono Nerd Font = ttf-jetbrains-mono-nerd
-  font Noto Sans            = noto-fonts
-  file ~/.config/hypr/wallpaper.png
+archie {
+  pacman {
+    dnsmasq
+    hostapd
+    iw
+    networkmanager
+    avahi
+    lact
+    nvme-cli
+    fwupd
+    plymouth
+    zram-generator
+    wireless-regdb
+    font {
+      Hack Nerd Font Mono  = ttf-hack-nerd
+      JetBrains Mono       = ttf-jetbrains-mono
+    }
+    optional {
+      memtester
+      lm_sensors
+    }
+  }
+  yay {
+    wezterm-nightly-bin
+    fan2go-git
+    optional {
+      y-cruncher
+      llama.cpp-cuda
+    }
+  }
+}
+
+kde {
+  pacman {
+    plasma-desktop
+    konsole
+    kate
+    dolphin
+    flameshot
+    fontconfig
+    wl-clipboard
+    font {
+      Noto Sans  = noto-fonts
+    }
+    optional {
+      glmark2
+      vkmark
+    }
+  }
+  yay {
+    xremap-kde-bin
+  }
+}
+
+hyprland {
+  pacman {
+    hyprland
+    hyprlock
+    hypridle
+    waybar
+    dunst
+    wofi
+    wlogout
+    walker
+    elephant
+    swaybg
+    qt5ct
+    qt6ct
+    flameshot
+    fontconfig
+    wl-clipboard
+    font {
+      Hack Nerd Font Mono      = ttf-hack-nerd
+      JetBrains Mono           = ttf-jetbrains-mono
+      JetBrainsMono Nerd Font  = ttf-jetbrains-mono-nerd
+      Noto Sans                = noto-fonts
+    }
+    optional {
+      cliphist
+      grimblast
+      brightnessctl
+      playerctl
+      hyprsunset
+      glmark2
+      vkmark
+    }
+  }
+  yay {
+    xremap-hypr-bin
+  }
 }

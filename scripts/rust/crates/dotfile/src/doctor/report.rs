@@ -27,7 +27,7 @@ impl Manager {
     pub fn parse(tag: &str) -> Option<Self> {
         match tag {
             "pacman" => Some(Self::Pacman),
-            "aur" => Some(Self::Aur),
+            "yay" => Some(Self::Aur),
             "apt" => Some(Self::Apt),
             "brew" => Some(Self::Brew),
             "cargo" => Some(Self::Cargo),
@@ -41,6 +41,13 @@ impl Manager {
             "ubuntu" => Some(Self::Apt),
             "macos" => Some(Self::Brew),
             _ => None,
+        }
+    }
+    pub fn serves(self, native: Option<Self>) -> bool {
+        match self {
+            Self::Cargo | Self::Uv => true,
+            Self::Aur => native == Some(Self::Pacman),
+            manager => native == Some(manager),
         }
     }
     pub fn program(self) -> &'static str {

@@ -134,6 +134,18 @@ installed by `src/tooling/` as sync's first phase.
 | `{ … }` | every machine |
 | `<host> { … }` | that host; layered over the unnamed block |
 | Package group | `linux/<name>` or the first path component; active when the host maps a path in it |
-| `requirement.dotfile` block | hosts where that group is active |
 | `linux/arch/pkglist.txt`, `aurlist.txt`, `macos/Brewfile` | hosts where `linux/arch` or `macos` is active |
 | Unmapped links | left in place; only links to deleted files are pruned |
+
+| `config/requirement.dotfile` | Meaning |
+| --- | --- |
+| `{ … }` | every machine |
+| `<profile> { … }` | hosts listing `<profile>` under `profiles { … }` in `config/profile.dotfile` |
+| Unlisted profile | block is checked for syntax, never required |
+| `name` | package; present in the manager's inventory or as a command of that name on `PATH` |
+| `name { <manager> = <package> }` | package name per manager; the first manager the machine has wins |
+| `<manager> { … }` | `brew`, `pacman`, `yay`, `apt`, `cargo`, `uv`; skipped on machines without it |
+| `font { <family> = <package> }` | font family; the package is optional |
+| `optional { … }` | listed by `doctor --all`, never a failure |
+| Same name twice | required outranks optional; a later package name replaces an earlier one |
+| Inventory | `brew list`, `pacman -Qq`; other managers are checked on `PATH` only |

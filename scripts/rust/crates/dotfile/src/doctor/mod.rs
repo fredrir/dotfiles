@@ -3,15 +3,19 @@ use crate::context::Context;
 use crate::event::{Event, VecSink};
 use clap::Args as ClapArgs;
 use report::{Manager, Package, Row, Status};
+use requirements::{Kind, Requirement};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 use workstation::path::home_relative_in;
 
 pub mod report;
+pub mod requirements;
+
+type Inventory = OnceLock<Result<BTreeSet<String>, String>>;
 
 #[derive(Debug, ClapArgs)]
 pub struct Args {
@@ -25,6 +29,8 @@ struct Probes<'a> {
     context: &'a Context,
     commands: Mutex<BTreeMap<String, Option<PathBuf>>>,
     outputs: Mutex<BTreeMap<Vec<String>, Result<String, String>>>,
+    brew: Inventory,
+    pacman: Inventory,
 }
 impl<'a> Probes<'a> {
     fn new(context: &'a Context) -> Self {
@@ -32,7 +38,45 @@ impl<'a> Probes<'a> {
             context,
             commands: Mutex::new(BTreeMap::new()),
             outputs: Mutex::new(BTreeMap::new()),
+            brew: OnceLock::new(),
+            pacman: OnceLock::new(),
         }
+    }
+    fn inventory(&self, manager: Manager) -> Option<&BTreeSet<String>> {
+        let (cell, listings): (_, &[&[&str]]) = match manager {
+            Manager::Brew => (
+                &self.brew,
+                &[
+                    &["brew", "list", "--formula", "-1"],
+                    &["brew", "list", "--cask", "-1"],
+                ],
+            ),
+            Manager::Pacman | Manager::Aur => (&self.pacman, &[&["pacman", "-Qq"]]),
+            _ => return None,
+        };
+        self.path(listings[0][0])?;
+        cell.get_or_init(|| {
+            let mut installed = BTreeSet::new();
+            for words in listings {
+                installed.extend(self.output(words)?.split_whitespace().map(str::to_string));
+            }
+            Ok(installed)
+        })
+        .as_ref()
+        .ok()
+    }
+    fn inventory_failures(&self) -> Vec<Row> {
+        [("brew", &self.brew), ("pacman", &self.pacman)]
+            .into_iter()
+            .filter_map(|(label, cell)| {
+                Some(Row::new(
+                    Status::Bad,
+                    label,
+                    cell.get()?.as_ref().err()?.clone(),
+                    1,
+                ))
+            })
+            .collect()
     }
     fn path(&self, name: &str) -> Option<PathBuf> {
         let mut commands = self
@@ -90,12 +134,13 @@ impl<'a> Probes<'a> {
 
 pub fn run(args: Args, context: &Context) -> Result<ExitCode, String> {
     let host = crate::hosts::resolve(context, args.host.as_deref())?;
+    let profiles = crate::hosts::profiles(context, host.as_deref())?;
     let configuration = Configuration::load(context, host.as_deref())?;
     let groups = &configuration.groups;
     let probes = Probes::new(context);
     let manager = default_manager(&platform::current(), &probes);
     let rows = std::thread::scope(|scope| -> Result<Vec<Row>, String> {
-        let requirements = scope.spawn(|| requirement_rows(context, groups, manager, &probes));
+        let requirements = scope.spawn(|| requirement_rows(context, &profiles, manager, &probes));
         let pins = scope.spawn(|| pin_rows(context, groups, &probes));
         let other = scope.spawn(|| -> Result<Vec<Row>, String> {
             let mut rows = plugin_rows(context, groups, &probes)?;
@@ -112,6 +157,7 @@ pub fn run(args: Args, context: &Context) -> Result<ExitCode, String> {
         );
         rows.extend(pins.join().map_err(|_| "version probe panicked")??);
         rows.extend(other.join().map_err(|_| "package probe panicked")??);
+        rows.extend(probes.inventory_failures());
         Ok(rows)
     })?;
     print!(
@@ -285,76 +331,41 @@ fn grouped(context: &Context, file: &str, groups: &[String]) -> Result<Vec<block
         .collect())
 }
 
-struct Requirement {
-    package: String,
-    manager: Option<Manager>,
-    optional: bool,
-}
-
 fn requirement_rows(
     context: &Context,
-    groups: &[String],
-    default_manager: Option<Manager>,
+    profiles: &[String],
+    native: Option<Manager>,
     probes: &Probes<'_>,
 ) -> Result<Vec<Row>, String> {
-    let mut requirements = BTreeMap::<(String, String), Requirement>::new();
-    for entry in grouped(context, "requirement.dotfile", groups)? {
-        let (name, value) = entry.split();
-        let optional = name.starts_with('?');
-        let name = name.trim_start_matches('?').trim();
-        let (kind, name) = if let Some(name) = name.strip_prefix("font ") {
-            ("font", name.trim())
-        } else if let Some(name) = name.strip_prefix("file ") {
-            ("file", name.trim())
-        } else {
-            ("command", name)
-        };
-        if name.is_empty() {
-            return Err(format!(
-                "config/requirement.dotfile:{}: empty entry",
-                entry.number
-            ));
-        }
-        let (manager, package) = match value.split_once(':') {
-            Some((tag, package)) if Manager::parse(tag).is_some() => {
-                (Manager::parse(tag), package.trim())
-            }
-            _ => (default_manager, value),
-        };
-        let package = if package.is_empty() && kind == "command" {
-            name
-        } else {
-            package
-        };
-        let previous = requirements.remove(&(kind.to_string(), name.to_string()));
-        requirements.insert(
-            (kind.to_string(), name.to_string()),
-            Requirement {
-                package: package.to_string(),
-                manager,
-                optional: optional && previous.is_none_or(|previous| previous.optional),
-            },
-        );
-    }
-    let fonts = if requirements.keys().any(|(kind, _)| kind == "font") {
+    let path = context.root_config.join(requirements::FILE);
+    let text = match fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(error) => return Err(format!("read {}: {error}", path.display())),
+    };
+    let requirements = requirements::resolve(&text, profiles, native)
+        .map_err(|error| format!("{}: {error}", path.display()))?;
+    let fonts = if requirements
+        .iter()
+        .any(|requirement| requirement.kind == Kind::Font)
+    {
         installed_fonts(context, probes)?
     } else {
         BTreeSet::new()
     };
     let mut rows = Vec::new();
     let mut optional = Row::new(Status::Note, "optional", String::new(), 0);
-    for (kind, label) in [("command", "tools"), ("font", "fonts"), ("file", "files")] {
+    for (kind, label) in [(Kind::Package, "tools"), (Kind::Font, "fonts")] {
         let mut wanted = 0;
         let mut packages = Vec::new();
         let mut details = Vec::new();
-        for ((entry_kind, name), requirement) in &requirements {
-            if entry_kind != kind {
+        for requirement in &requirements {
+            if requirement.kind != kind {
                 continue;
             }
             let gone = match kind {
-                "command" => probes.path(name).is_none(),
-                "file" => !crate::manage::expand(context, Path::new(name))?.exists(),
-                _ => font_missing(name, &fonts),
+                Kind::Package => !installed(requirement, probes),
+                Kind::Font => font_missing(&requirement.name, &fonts),
             };
             if !requirement.optional {
                 wanted += 1;
@@ -363,7 +374,7 @@ fn requirement_rows(
                 continue;
             }
             if requirement.package.is_empty() {
-                let detail = (name.clone(), String::new());
+                let detail = (requirement.name.clone(), String::new());
                 if requirement.optional {
                     optional.details.push(detail);
                 } else {
@@ -400,6 +411,16 @@ fn requirement_rows(
         rows.push(optional);
     }
     Ok(rows)
+}
+
+fn installed(requirement: &Requirement, probes: &Probes<'_>) -> bool {
+    probes.path(&requirement.name).is_some()
+        || probes.path(&requirement.package).is_some()
+        || requirement.manager.is_some_and(|manager| {
+            probes
+                .inventory(manager)
+                .is_some_and(|installed| inventory_has(installed, &requirement.package, manager))
+        })
 }
 
 fn pin_rows(context: &Context, groups: &[String], probes: &Probes<'_>) -> Result<Vec<Row>, String> {
@@ -666,64 +687,42 @@ fn package_rows(
         }
     }
     let mut rows = Vec::new();
-    let mut cached = BTreeMap::<&str, Result<BTreeSet<String>, String>>::new();
     let mut skipped = BTreeSet::new();
     for (label, manager, wanted) in sources {
-        let inventory = if manager == Manager::Brew {
+        let program = if manager == Manager::Brew {
             "brew"
         } else {
             "pacman"
         };
-        if probes.path(inventory).is_none() {
-            if skipped.insert(inventory) {
+        if probes.path(program).is_none() {
+            if skipped.insert(program) {
                 rows.push(Row::new(
                     Status::Note,
-                    inventory,
+                    program,
                     "not installed, package lists skipped",
                     0,
                 ));
             }
             continue;
         }
-        let installed = cached.entry(inventory).or_insert_with(|| {
-            if inventory == "brew" {
-                let formula = probes.output(&["brew", "list", "--formula", "-1"])?;
-                let cask = probes.output(&["brew", "list", "--cask", "-1"])?;
-                Ok(formula
-                    .split_whitespace()
-                    .chain(cask.split_whitespace())
-                    .map(str::to_string)
-                    .collect())
-            } else {
-                Ok(probes
-                    .output(&["pacman", "-Qq"])?
-                    .split_whitespace()
-                    .map(str::to_string)
-                    .collect())
-            }
-        });
-        match installed {
-            Ok(installed) => rows.push(Row::missing(
-                label,
-                wanted.len(),
-                wanted
-                    .into_iter()
-                    .filter(|name| {
-                        !inventory_has(installed, name, manager) && probes.path(name).is_none()
-                    })
-                    .map(|name| Package {
-                        manager: Some(manager),
-                        name,
-                        optional: false,
-                    })
-                    .collect(),
-            )),
-            Err(error) => {
-                if skipped.insert(inventory) {
-                    rows.push(Row::new(Status::Bad, inventory, error.clone(), 1));
-                }
-            }
-        }
+        let Some(installed) = probes.inventory(manager) else {
+            continue;
+        };
+        rows.push(Row::missing(
+            label,
+            wanted.len(),
+            wanted
+                .into_iter()
+                .filter(|name| {
+                    !inventory_has(installed, name, manager) && probes.path(name).is_none()
+                })
+                .map(|name| Package {
+                    manager: Some(manager),
+                    name,
+                    optional: false,
+                })
+                .collect(),
+        ));
     }
     Ok(rows)
 }

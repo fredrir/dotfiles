@@ -5,6 +5,12 @@
 archie {
   hostname  = archie
 
+  profiles {
+    archie
+    arch-linux
+    home
+  }
+
   hardware {
     cpu           = AMD Ryzen 7 9800X3D
     cpu_cooler    = ARCTIC Liquid Freezer III 420
@@ -19,6 +25,10 @@ archie {
 darkie {
   hostname  = darkie
 
+  profiles {
+    arch-linux
+  }
+
   hardware {
     cpu     = AMD EPYC-Rome (16) @ 2.00 GHz
     gpu     = RedHat Virtio 1.0 GPU
@@ -28,6 +38,11 @@ darkie {
 
 macie {
   hostname  = macie
+
+  profiles {
+    macie
+    home
+  }
 
   hardware {
     cpu     = M5 Pro

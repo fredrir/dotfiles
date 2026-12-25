@@ -19,6 +19,7 @@ pub const HARDWARE_KEYS: &[&str] = &[
 pub struct Host {
     pub name: String,
     pub hostname: String,
+    pub profiles: Vec<String>,
     pub hardware: BTreeMap<String, String>,
 }
 impl Host {
@@ -99,12 +100,24 @@ pub fn parse_hosts(text: &str) -> Result<Vec<Host>, String> {
         if entry.opens {
             continue;
         }
+        let host = &mut hosts[index];
+        if entry.section == "profiles" {
+            if !valid_name(&entry.text) {
+                return Err(format!(
+                    "line {}: invalid profile name: {}",
+                    entry.number, entry.text
+                ));
+            }
+            if !host.profiles.contains(&entry.text) {
+                host.profiles.push(entry.text.clone());
+            }
+            continue;
+        }
         if !entry.text.contains('=') {
             return Err(format!("line {}: host field requires '='", entry.number));
         }
         let (key, value) = entry.split();
         let key = key.to_ascii_lowercase();
-        let host = &mut hosts[index];
         match (entry.section.as_str(), key.as_str()) {
             ("", "hostname") => host.hostname = value.into(),
             ("hardware", key) if HARDWARE_KEYS.contains(&key) => {
@@ -210,9 +223,17 @@ pub fn valid_name(name: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
 }
 pub fn render_host(host: &Host) -> String {
-    let mut out = format!("{} {{\n", host.name);
+    let mut sections = Vec::new();
     if !host.hostname.is_empty() {
-        out.push_str(&format!("  hostname  = {}\n", host.hostname));
+        sections.push(format!("  hostname  = {}\n", host.hostname));
+    }
+    if !host.profiles.is_empty() {
+        let names: String = host
+            .profiles
+            .iter()
+            .map(|name| format!("    {name}\n"))
+            .collect();
+        sections.push(format!("  profiles {{\n{names}  }}\n"));
     }
     let hardware = HARDWARE_KEYS
         .iter()
@@ -220,15 +241,11 @@ pub fn render_host(host: &Host) -> String {
         .filter(|(_, value)| !value.is_empty())
         .collect::<Vec<_>>();
     if let Some(width) = hardware.iter().map(|(key, _)| key.len()).max() {
-        if !host.hostname.is_empty() {
-            out.push('\n');
-        }
-        out.push_str("  hardware {\n");
-        for (key, value) in hardware {
-            out.push_str(&format!("    {key:<width$}  = {value}\n"));
-        }
-        out.push_str("  }\n");
+        let fields: String = hardware
+            .iter()
+            .map(|(key, value)| format!("    {key:<width$}  = {value}\n"))
+            .collect();
+        sections.push(format!("  hardware {{\n{fields}  }}\n"));
     }
-    out.push_str("}\n");
-    out
+    format!("{} {{\n{}}}\n", host.name, sections.join("\n"))
 }

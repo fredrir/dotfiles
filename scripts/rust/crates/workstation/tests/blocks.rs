@@ -173,3 +173,74 @@ fn opted_in_blocks_still_reject_deeper_or_unclosed_ones() {
         assert_eq!(blocks::parse_with(source, NESTED).unwrap_err(), expected);
     }
 }
+
+fn outline(nodes: &[blocks::Node], depth: usize, out: &mut Vec<(usize, usize, String, bool)>) {
+    for node in nodes {
+        out.push((
+            depth,
+            node.number,
+            node.text.clone(),
+            node.children.is_some(),
+        ));
+        outline(node.children.as_deref().unwrap_or_default(), depth + 1, out);
+    }
+}
+
+#[test]
+fn trees_nest_to_any_depth_and_keep_source_lines() {
+    let source = "# header\n{\n  git\n  python {\n    brew = python3 # alias\n  }\n}\n\nhost {\n  pacman {\n    font {\n      Noto Sans = noto-fonts\n    }\n    empty {}\n  }\n}\n{}\n";
+    let nodes = blocks::parse_tree(source, Comments::Inline).unwrap();
+    let mut found = Vec::new();
+    outline(&nodes, 0, &mut found);
+    let found: Vec<_> = found
+        .iter()
+        .map(|(depth, number, text, block)| (*depth, *number, text.as_str(), *block))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            (0, 2, "", true),
+            (1, 3, "git", false),
+            (1, 4, "python", true),
+            (2, 5, "brew = python3", false),
+            (0, 9, "host", true),
+            (1, 10, "pacman", true),
+            (2, 11, "font", true),
+            (3, 12, "Noto Sans = noto-fonts", false),
+            (2, 14, "empty", true),
+            (0, 17, "", true),
+        ]
+    );
+    assert_eq!(
+        nodes[1].children.as_ref().unwrap()[0]
+            .children
+            .as_ref()
+            .unwrap()[0]
+            .children
+            .as_ref()
+            .unwrap()[0]
+            .split(),
+        ("Noto Sans", "noto-fonts")
+    );
+}
+
+#[test]
+fn trees_reject_unbalanced_unnamed_and_stray_lines() {
+    for (source, expected) in [
+        ("}", "line 1: unexpected }"),
+        ("a {\n}\n}", "line 3: unexpected }"),
+        ("value", "line 1: entry outside a block"),
+        ("a {}\nvalue", "line 2: entry outside a block"),
+        ("a {\n{\n}\n}", "line 2: block name missing"),
+        ("a {\n{}\n}", "line 2: block name missing"),
+        ("a {\nb {\nc {\n}\n}", "missing } for a"),
+        ("a {\nb {", "missing } for b"),
+        ("{\n", "missing } for the unnamed block"),
+    ] {
+        assert_eq!(
+            blocks::parse_tree(source, Comments::Lines).unwrap_err(),
+            expected,
+            "{source:?}"
+        );
+    }
+}

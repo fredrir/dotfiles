@@ -12,6 +12,14 @@ pub fn names(context: &Context) -> Result<Vec<String>, String> {
     Ok(load(context)?.into_iter().map(|host| host.name).collect())
 }
 
+pub fn profiles(context: &Context, host: Option<&str>) -> Result<Vec<String>, String> {
+    Ok(load(context)?
+        .into_iter()
+        .find(|known| Some(known.name.as_str()) == host)
+        .map(|host| host.profiles)
+        .unwrap_or_default())
+}
+
 pub fn unknown(name: &str, known: &[String]) -> String {
     if known.is_empty() {
         format!("unknown host '{name}' ({FILE} lists none)")
