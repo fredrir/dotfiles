@@ -32,6 +32,13 @@ const LANGUAGES = [
   "yaml",
 ] as const;
 
+/// Languages the CLI formats but the extension does not. They stay in
+/// schema.json, which also describes dotfmt.dotfile, and get no native settings.
+const CLI_ONLY_LANGUAGES: ReadonlySet<string> = new Set([
+  "javascript",
+  "typescript",
+]);
+
 const SHARED_CONFIGS: Record<string, readonly string[]> = {
   typescript: ["typescript", "javascript"],
 };
@@ -190,6 +197,9 @@ function generatedSettings(schema: Schema): Record<string, unknown> {
     generated[`${SETTING_PREFIX}${key}`] = settingsProperty(option);
   }
   for (const [language, options] of Object.entries(schema.languages)) {
+    if (CLI_ONLY_LANGUAGES.has(language)) {
+      continue;
+    }
     for (const [key, option] of Object.entries(schema.common)) {
       generated[`${SETTING_PREFIX}${language}.${key}`] =
         settingsProperty(option);

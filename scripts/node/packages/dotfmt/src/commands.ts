@@ -9,12 +9,7 @@ import {
   message,
   type Client,
 } from "./client";
-import {
-  doctorReportLines,
-  projectForFile,
-  requestDoctor,
-  tscState,
-} from "./lib/doctor";
+import { doctorReportLines, requestDoctor } from "./lib/doctor";
 import { explain, type Explanation } from "./lib/explain";
 import {
   CONFIG_NAME,
@@ -22,7 +17,7 @@ import {
   SELECTOR,
 } from "./lib/languages";
 import { configTarget, formatSettingsQuery } from "./lib/native";
-import { expandHome, findConfig, isWithin, tildify } from "./lib/paths";
+import { findConfig, isWithin, tildify } from "./lib/paths";
 import { readSettings } from "./lib/settings";
 import type { Status } from "./status";
 
@@ -201,10 +196,7 @@ async function showStatus(client: Client): Promise<void> {
     return;
   }
   try {
-    const [result, known] = await Promise.all([
-      explain(client, document.uri, document.languageId),
-      requestDoctor(client),
-    ]);
+    const result = await explain(client, document.uri, document.languageId);
     if (result.error) {
       const showOutput = "Show Output";
       const answer = await vscode.window.showWarningMessage(
@@ -224,24 +216,10 @@ async function showStatus(client: Client): Promise<void> {
       .filter(Boolean)
       .join(" ");
     const nearest = result.configs.at(-1);
-    const settings = readSettings(document.uri);
-    const report = known.report;
-    const project = report
-      ? projectForFile(report, document.uri.fsPath)
-      : undefined;
-    const server = report?.server;
-    const serverVersion = server?.version ?? client.version();
-    const tsc = tscState(
-      vscode.workspace.isTrusted,
-      settings.typeAware,
-      settings.tscScope,
-    );
+    const serverVersion = client.version();
     const summary = [
       detail,
-      `tsc: ${tsc}${project?.state ? `, ${project.state}` : ""}`,
-      serverVersion
-        ? `server: ${server?.name ?? "dotfmt-lsp"} ${serverVersion}`
-        : undefined,
+      serverVersion ? `server: dotfmt-lsp ${serverVersion}` : undefined,
       nearest ? tildify(nearest) : undefined,
     ]
       .filter(Boolean)
@@ -321,19 +299,9 @@ async function doctorSummary(
   } else {
     lines.push(
       `server report: unavailable (${known.error ?? "unexpected response"})`,
-      `type-aware diagnostics: ${settings.typeAware ? "on" : "off"} · scope: ${
-        settings.tscScope
-      } · debounce: ${settings.debounceMs}ms`,
       `syntax diagnostics: ${settings.syntaxDiagnostics ? "on" : "off"}`,
-      "tsc compiler: unavailable (the server did not report it)",
     );
   }
-  lines.push(
-    `fixes on save: ${settings.fixesOnSave}`,
-    `TypeScript SDK: ${
-      settings.tsdk ? tildify(expandHome(settings.tsdk)) : "auto"
-    }`,
-  );
   if (result.error) {
     lines.push(`configuration: error: ${result.error}`);
   } else {
@@ -362,15 +330,15 @@ function doctorTarget(): { uri: vscode.Uri; languageId: string } {
   const folder = vscode.workspace.workspaceFolders?.[0];
   if (folder) {
     return {
-      uri: vscode.Uri.joinPath(folder.uri, "__dotfmt_doctor__.ts"),
-      languageId: "typescript",
+      uri: vscode.Uri.joinPath(folder.uri, "__dotfmt_doctor__.json"),
+      languageId: "json",
     };
   }
   return {
     uri: vscode.Uri.file(
-      path.join(path.dirname(globalConfigFile()), "__dotfmt_doctor__.ts"),
+      path.join(path.dirname(globalConfigFile()), "__dotfmt_doctor__.json"),
     ),
-    languageId: "typescript",
+    languageId: "json",
   };
 }
 

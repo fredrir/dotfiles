@@ -50,7 +50,7 @@ bun run build -- --host                                                         
 
 ## dotfmt
 
-VS Code formatter for every dotfmt language, bundling the `dotfmt` binary from scripts/rust/crates/dotfmt/. It formats via `--editor`, reads the language status from `--explain`, and only speaks up when dotfmt itself fails. See [packages/dotfmt](packages/dotfmt/README.md).
+VS Code formatter for every dotfmt language except TypeScript and JavaScript, bundling the `dotfmt` binary from scripts/rust/crates/dotfmt/. It formats via `--editor`, reads the language status from `--explain`, and only speaks up when dotfmt itself fails. See [packages/dotfmt](packages/dotfmt/README.md).
 
 ## pptx-viewer
 

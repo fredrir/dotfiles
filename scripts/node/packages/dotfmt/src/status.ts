@@ -1,22 +1,16 @@
 import * as vscode from "vscode";
 import { cliPath, message, type Client } from "./client";
 import {
-  projectForFile,
-  requestDoctor,
-  tscState,
-  type DoctorReport,
-} from "./lib/doctor";
-import {
   explain,
   type Explanation,
   type TailwindStatus,
 } from "./lib/explain";
 import { CONFIG_NAME, SECTION, SELECTOR } from "./lib/languages";
-import { expandHome, tildify } from "./lib/paths";
+import { tildify } from "./lib/paths";
 import { readSettings } from "./lib/settings";
 
 type Result =
-  | { ok: true; value: Explanation; report?: DoctorReport }
+  | { ok: true; value: Explanation }
   | { ok: false; failure: string };
 
 export class Status implements vscode.Disposable {
@@ -94,12 +88,7 @@ export class Status implements vscode.Disposable {
     ]
       .filter(Boolean)
       .join(" ");
-    const tooltip = this.tooltip(
-      document,
-      configs,
-      result.report,
-      result.value.tailwind,
-    );
+    const tooltip = this.tooltip(document, configs, result.value.tailwind);
     this.item.command = nearest
       ? {
           title: CONFIG_NAME,
@@ -117,39 +106,17 @@ export class Status implements vscode.Disposable {
   private tooltip(
     document: vscode.TextDocument,
     configs: string[],
-    report: DoctorReport | undefined,
     tailwind: TailwindStatus | undefined,
   ): string {
     const settings = readSettings(document.uri);
-    const project = report
-      ? projectForFile(report, document.uri.fsPath)
-      : undefined;
-    const serverVersion = report?.server.version ?? this.client.version();
-    const serverName = report?.server.name ?? "dotfmt-lsp";
-    const tsc = tscState(
-      vscode.workspace.isTrusted,
-      settings.typeAware,
-      settings.tscScope,
-    );
+    const serverVersion = this.client.version();
     const lines = [
       `dotfmt ${this.version}`,
       `server: ${tildify(this.client.serverPath())}${
-        serverVersion ? ` (${serverName} ${serverVersion})` : ""
+        serverVersion ? ` (dotfmt-lsp ${serverVersion})` : ""
       }`,
       `CLI: ${tildify(cliPath(this.context))}`,
-      `tsc: ${tsc}${project?.state ? ` · ${project.state}` : ""}`,
-      ...(project?.compiler
-        ? [
-            `compiler: ${tildify(project.compiler)}${
-              project.version ? ` (${project.version})` : ""
-            }`,
-          ]
-        : []),
-      `fixes on save: ${settings.fixesOnSave}`,
       `syntax diagnostics: ${settings.syntaxDiagnostics ? "on" : "off"}`,
-      `TypeScript SDK: ${
-        settings.tsdk ? tildify(expandHome(settings.tsdk)) : "auto"
-      }`,
       ...(tailwind
         ? [
             `Tailwind: ${tailwind.orderSource ?? "builtin"}${
@@ -200,13 +167,10 @@ async function explainDocument(
   document: vscode.TextDocument,
 ): Promise<Result> {
   try {
-    const [value, known] = await Promise.all([
-      explain(client, document.uri, document.languageId),
-      requestDoctor(client),
-    ]);
+    const value = await explain(client, document.uri, document.languageId);
     return value.error
       ? { ok: false, failure: value.error }
-      : { ok: true, value, report: known.report };
+      : { ok: true, value };
   } catch (error) {
     return { ok: false, failure: message(error) };
   }

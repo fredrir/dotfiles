@@ -16,8 +16,6 @@ export const LANGUAGES: readonly string[] = [
   "ignore",
   "ini",
   "instructions",
-  "javascript",
-  "javascriptreact",
   "json",
   "jsonc",
   "jsonl",
@@ -34,8 +32,6 @@ export const LANGUAGES: readonly string[] = [
   "tailwindcss",
   "tex",
   "toml",
-  "typescript",
-  "typescriptreact",
   "vue",
   "yaml",
 ];
@@ -53,8 +49,6 @@ const LANGUAGE_IDS: Record<string, readonly string[]> = {
   plist: ["plist", "xml"],
   toml: ["toml"],
   yaml: ["yaml", "dockercompose"],
-  typescript: ["typescript", "typescriptreact"],
-  javascript: ["javascript", "javascriptreact"],
   css: ["css", "scss", "sass", "less", "tailwindcss"],
   html: ["html", "vue", "svelte", "astro"],
 };
@@ -66,8 +60,7 @@ export function enabledFormatterLanguages(
   const installed = new Set(available);
   const selected = new Set<string>();
   for (const name of enabled) {
-    const ids = LANGUAGE_IDS[name] ?? [name];
-    for (const id of ids) {
+    for (const id of LANGUAGE_IDS[name] ?? []) {
       if (installed.has(id)) {
         selected.add(id);
       }
@@ -80,7 +73,7 @@ export function enabledFormatterLanguages(
 }
 
 const PATTERNS = [
-  "**/*.{astro,bib,conf,config,dotfile,env,gitignore,gitattributes,ignore,ini,service,timer,path,socket,target,mount,automount,swap,slice,scope,device,network,netdev,link,json,jsonc,hujson,jwcc,jsonl,ndjson,jsonlines,tex,ltx,latex,sty,cls,dtx,ins,def,clo,lco,fd,bbx,cbx,lbx,pgf,tikz,ctx,mkii,mkiv,mkvi,mkxl,lua,luau,md,markdown,mdown,mkd,plist,toml,yaml,yml,ts,tsx,mts,cts,js,jsx,mjs,cjs,css,scss,sass,less,pcss,html,htm,xhtml,vue,svelte}",
+  "**/*.{astro,bib,conf,config,dotfile,env,gitignore,gitattributes,ignore,ini,service,timer,path,socket,target,mount,automount,swap,slice,scope,device,network,netdev,link,json,jsonc,hujson,jwcc,jsonl,ndjson,jsonlines,tex,ltx,latex,sty,cls,dtx,ins,def,clo,lco,fd,bbx,cbx,lbx,pgf,tikz,ctx,mkii,mkiv,mkvi,mkxl,lua,luau,md,markdown,mdown,mkd,plist,toml,yaml,yml,css,scss,sass,less,pcss,html,htm,xhtml,vue,svelte}",
   "**/{.env,env,.gitignore,.ignore,ignore,.prettierignore,.vscodeignore,.gitattributes,.gitconfig,.gitmodules,.editorconfig,ssh_config,sshd_config}",
   "**/.env.*",
   "**/{.git/info/exclude,.git/info/attributes,.git/config,git/config,.ssh/config,ssh/config}",

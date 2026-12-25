@@ -1,25 +1,10 @@
-import { isWithin } from "./paths";
-
 export interface DoctorServer {
   name: string;
   version?: string;
 }
 
-export interface DoctorProject {
-  root: string;
-  tsconfig?: string;
-  compiler?: string;
-  version?: string;
-  state?: string;
-}
-
 export interface DoctorSettings {
-  typeAware?: boolean;
   syntax?: boolean;
-  tscScope?: string;
-  debounceMs?: number;
-  fixesOnSave?: string;
-  tsdk?: string;
   hasFormat?: boolean;
   hasFormatExtra?: boolean;
 }
@@ -31,13 +16,10 @@ export interface DoctorFolder extends DoctorSettings {
 export interface DoctorReport {
   server: DoctorServer;
   trusted?: boolean;
-  typeAware?: boolean;
   syntax?: boolean;
-  tscScope?: string;
   default?: DoctorSettings;
   folders?: DoctorFolder[];
   roots: string[];
-  projects: DoctorProject[];
 }
 
 export interface DoctorRequester {
@@ -74,29 +56,13 @@ export function parseDoctorReport(value: unknown): DoctorReport | undefined {
       version: text(server.version),
     },
     trusted: flag(report.trusted),
-    typeAware: flag(report.typeAware),
     syntax: flag(report.syntax),
-    tscScope: text(report.tscScope),
     default: settings(report.default),
     folders: objects(report.folders).flatMap((folder) => {
       const root = text(folder.root);
       return root ? [{ root, ...(settings(folder) ?? {}) }] : [];
     }),
     roots: strings(report.roots),
-    projects: objects(report.projects).flatMap((project) => {
-      const root = text(project.root);
-      return root
-        ? [
-            {
-              root,
-              tsconfig: text(project.tsconfig),
-              compiler: text(project.compiler),
-              version: text(project.version),
-              state: text(project.state),
-            },
-          ]
-        : [];
-    }),
   };
 }
 
@@ -104,7 +70,7 @@ export function doctorReportLines(
   report: DoctorReport,
   shortenPath: (value: string) => string = (value) => value,
 ): string[] {
-  const lines = [
+  return [
     "server report:",
     `  server: ${report.server.name}${
       report.server.version
@@ -112,15 +78,11 @@ export function doctorReportLines(
         : " (version unavailable)"
     }`,
     `  trusted: ${yesNo(report.trusted)}`,
-    `  type-aware: ${onOff(report.typeAware)}`,
     `  syntax diagnostics: ${onOff(report.syntax)}`,
-    `  tsc scope: ${report.tscScope ?? "unknown"}`,
     ...(report.default
       ? [
           "  default settings:",
-          ...settingsLines(report.default, shortenPath).map(
-            (line) => `    ${line}`,
-          ),
+          ...settingsLines(report.default).map((line) => `    ${line}`),
         ]
       : []),
     ...(report.folders && report.folders.length > 0
@@ -128,9 +90,7 @@ export function doctorReportLines(
           "  folders:",
           ...report.folders.flatMap((folder) => [
             `    ${shortenPath(folder.root)}`,
-            ...settingsLines(folder, shortenPath).map(
-              (line) => `      ${line}`,
-            ),
+            ...settingsLines(folder).map((line) => `      ${line}`),
           ]),
         ]
       : []),
@@ -139,46 +99,7 @@ export function doctorReportLines(
         ? report.roots.map(shortenPath).join(", ")
         : "none"
     }`,
-    "  projects:",
   ];
-  if (report.projects.length === 0) {
-    lines.push("    (none)");
-    return lines;
-  }
-  for (const project of report.projects) {
-    lines.push(
-      `    ${shortenPath(project.root)}`,
-      `      tsconfig: ${
-        project.tsconfig ? shortenPath(project.tsconfig) : "none"
-      }`,
-      `      compiler: ${
-        project.compiler ? shortenPath(project.compiler) : "unavailable"
-      }`,
-      `      version: ${project.version ?? "unknown"}`,
-      `      state: ${project.state ?? "unknown"}`,
-    );
-  }
-  return lines;
-}
-
-export function projectForFile(
-  report: DoctorReport,
-  file: string,
-): DoctorProject | undefined {
-  return report.projects
-    .filter((project) => isWithin(project.root, file))
-    .sort((left, right) => right.root.length - left.root.length)[0];
-}
-
-export function tscState(
-  trusted: boolean,
-  typeAware: boolean,
-  scope: string,
-): string {
-  if (!trusted) {
-    return "off (untrusted)";
-  }
-  return typeAware ? `on (${scope})` : "off";
 }
 
 function object(value: unknown): Record<string, unknown> | undefined {
@@ -193,29 +114,14 @@ function settings(value: unknown): DoctorSettings | undefined {
     return undefined;
   }
   return {
-    typeAware: flag(found?.typeAware),
     syntax: flag(found?.syntax),
-    tscScope: text(found?.tscScope),
-    debounceMs: number(found?.debounceMs),
-    fixesOnSave: text(found?.fixesOnSave),
-    tsdk: text(found?.tsdk),
     hasFormat: flag(found?.hasFormat),
     hasFormatExtra: flag(found?.hasFormatExtra),
   };
 }
 
-function settingsLines(
-  value: DoctorSettings,
-  shortenPath: (path: string) => string,
-): string[] {
-  const lines = [
-    `type-aware: ${onOff(value.typeAware)}`,
-    `syntax diagnostics: ${onOff(value.syntax)}`,
-    `tsc scope: ${value.tscScope ?? "unknown"}`,
-    `debounce: ${value.debounceMs === undefined ? "unknown" : `${value.debounceMs} ms`}`,
-    `fixes on save: ${value.fixesOnSave ?? "unknown"}`,
-    `tsdk: ${value.tsdk ? shortenPath(value.tsdk) : "auto"}`,
-  ];
+function settingsLines(value: DoctorSettings): string[] {
+  const lines = [`syntax diagnostics: ${onOff(value.syntax)}`];
   if (value.hasFormat !== undefined || value.hasFormatExtra !== undefined) {
     lines.push(
       `native format: ${onOff(value.hasFormat)}`,
@@ -246,12 +152,6 @@ function text(value: unknown): string | undefined {
 
 function flag(value: unknown): boolean | undefined {
   return typeof value === "boolean" ? value : undefined;
-}
-
-function number(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isFinite(value)
-    ? value
-    : undefined;
 }
 
 function yesNo(value: boolean | undefined): string {

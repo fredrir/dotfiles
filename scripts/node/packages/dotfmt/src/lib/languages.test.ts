@@ -38,6 +38,54 @@ describe("Tailwind CSS language mode", () => {
   });
 });
 
+describe("TypeScript and JavaScript", () => {
+  const ids = [
+    "javascript",
+    "javascriptreact",
+    "typescript",
+    "typescriptreact",
+  ];
+
+  test("are not selected by language", () => {
+    for (const language of ids) {
+      expect(LANGUAGES).not.toContain(language);
+      expect(SELECTOR.some((filter) => filter.language === language)).toBe(
+        false,
+      );
+    }
+  });
+
+  test("are not selected by filename", () => {
+    const patterns = SELECTOR.flatMap((filter) =>
+      typeof filter.pattern === "string" ? [new Bun.Glob(filter.pattern)] : [],
+    );
+    const selected = (file: string) =>
+      patterns.some((pattern) => pattern.match(file));
+    expect(selected("src/app.css")).toBe(true);
+    for (const extension of [
+      "ts",
+      "tsx",
+      "mts",
+      "cts",
+      "js",
+      "jsx",
+      "mjs",
+      "cjs",
+    ]) {
+      expect(selected(`src/app.${extension}`)).toBe(false);
+    }
+  });
+
+  test("never get dotfmt as their default formatter", () => {
+    expect(
+      enabledFormatterLanguages(
+        ["css", "javascript", "typescript"],
+        ["css", ...ids],
+      ),
+    ).toEqual(["css"]);
+  });
+});
+
 describe("dotfmt config language", () => {
   test("is selected for files and untitled buffers", () => {
     for (const scheme of ["file", "untitled"]) {

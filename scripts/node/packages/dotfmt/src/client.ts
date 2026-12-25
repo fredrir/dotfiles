@@ -14,17 +14,12 @@ import {
   type ServerOptions,
 } from "vscode-languageclient/node";
 import { CONFIG_NAME, SECTION, SELECTOR } from "./lib/languages";
-import { expandHome, resolveBinary, tildify } from "./lib/paths";
-import { readSettings } from "./lib/settings";
+import { resolveBinary, tildify } from "./lib/paths";
 import { traceLevel, type TraceLevel } from "./lib/trace";
 
 const execFileAsync = promisify(execFile);
 
-export const DOCUMENT_COMMANDS = [
-  "dotfmt.fixAll",
-  "dotfmt.organizeImports",
-  "dotfmt.sortTailwind",
-] as const;
+export const DOCUMENT_COMMANDS = ["dotfmt.sortTailwind"] as const;
 
 const DOCUMENT_COMMAND_SET: ReadonlySet<string> = new Set(DOCUMENT_COMMANDS);
 
@@ -67,9 +62,6 @@ export class Client implements vscode.Disposable {
 
   public start(): Promise<void> {
     const command = this.serverPath();
-    const folder = vscode.workspace.workspaceFolders?.[0];
-    const settings = readSettings(folder?.uri);
-    const tsdk = settings.tsdk ? expandHome(settings.tsdk) : undefined;
     const server: ServerOptions = {
       command,
       transport: TransportKind.stdio,
@@ -104,7 +96,6 @@ export class Client implements vscode.Disposable {
       initializationOptions: {
         trusted: vscode.workspace.isTrusted,
         globalConfig: globalConfigFile(),
-        ...(tsdk ? { tsdk } : {}),
       },
       middleware: {
         executeCommand: (executable, args, next) =>
@@ -121,8 +112,6 @@ export class Client implements vscode.Disposable {
             ),
           ),
           vscode.workspace.createFileSystemWatcher("**/.prettierignore"),
-          vscode.workspace.createFileSystemWatcher("**/tsconfig*.json"),
-          vscode.workspace.createFileSystemWatcher("**/jsconfig*.json"),
         ],
       },
     };

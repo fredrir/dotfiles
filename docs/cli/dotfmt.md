@@ -48,7 +48,7 @@ dialect  ssh
 config   ~/.config/dotfmt/dotfmt.dotfile
 ```
 
-The [VS Code extension](../../scripts/node/packages/dotfmt/README.md) runs the `dotfmt-lsp` language server for formatting, ranges, on-type formatting, error diagnostics, code actions and `dotfmt.dotfile` editing (completion, hover, validation, quick fixes). Other editors can keep using editor mode (`--editor`) and `--explain`.
+The [VS Code extension](../../scripts/node/packages/dotfmt/README.md) runs the `dotfmt-lsp` language server for formatting, ranges, on-type formatting, error diagnostics, code actions and `dotfmt.dotfile` editing (completion, hover, validation, quick fixes). It does not support TypeScript/TSX or JavaScript/JSX files; the CLI does. Other editors can keep using editor mode (`--editor`) and `--explain`.
 
 Selection uses filenames and `dotfmt.dotfile`, not the editor's filetype. A `.json` file with comments is formatted as JSONC, keeping its comments and trailing commas; `dialect = json` in the applicable `json` block drops them instead. Map extensionless names through that block's `include` rules.
 
@@ -201,7 +201,7 @@ Inside a git repository, discovery, named paths, `--explain` and `--owns` skip f
 
 TypeScript/TSX, JavaScript/JSX, CSS/SCSS/Sass/Less and HTML/Vue/Svelte/Astro use the same configuration and selection rules as every other language. The formatter is quiet by design: syntax errors leave the file untouched, `--editor` passes the original buffer through and exits `0`, and only dotfmt's own configuration/I/O/internal failures are reported.
 
-dotfmt is a formatter, not a linter. In the editor it publishes errors only: syntax/configuration failures, plus project `tsc` errors when `dotfmt.typeAware` is on. Findings never become squiggles, and dotfmt publishes no Hint, Information or Warning diagnostics. `--diagnose`, `--fix`, `--fix-unsafe`, quick fixes and the `source.fixAll.dotfmt`/`source.organizeImports.dotfmt`/`source.format.dotfmt` code actions remain the lint and repair surface.
+dotfmt is a formatter, not a linter. In VS Code it publishes syntax and configuration errors only. Findings never become squiggles, and dotfmt publishes no Hint, Information or Warning diagnostics. `--diagnose`, `--fix` and `--fix-unsafe` are the lint and repair surface.
 
 `--diagnose` reports findings without editing and exits `1` when findings remain. `--fix` applies only `Safe` fixes; `--fix-unsafe` also applies `Unsafe` fixes and requires an explicit flag. Both intersect applicability with the configured fix categories, so `--fix-unsafe` never removes exports unless `remove_unused_exports = true` and never removes locals with side-effecting initializers unless `remove_impure_locals = true`. Quick fixes cover unused imports (a bare `import "module"` preserves side effects), type-only import conversion, organize imports and unsafe unused-variable removal (never applied by plain `--fix`). Exported declarations, `.d.ts` files, classic JSX factory bindings, decorator metadata, impure initializers and files containing `eval`/`new Function` are protected. Fixes are applied as byte-range edits, then the result is formatted, reparsed and re-analyzed up to a bounded fixpoint. `--fix --diff` prints the exact change instead of writing it.
 
@@ -222,7 +222,7 @@ Formatting applies fixes too when `dotfmt.dotfile` enables them. All options def
 
 `type_aware = true` (default) runs the project's `tsc --noEmit --pretty false --locale en --project <tsconfig>` once per reachable project config, expands TypeScript project references, and keeps only errors. The cache fingerprints path aliases, linked workspace packages and referenced sources; TS6305/TS6310 become one actionable build hint instead of published errors. Unused-only codes 6133, 6138, 6192, 6196, 6198, 6199, 6205, 7027 and 7028 are filtered, so unused code is never an editor error; `--diagnose` reports it instead. `remove_unused_exports = true` lets formatting remove project-wide unused exports; `--diagnose` reports them without removing anything. Type information never blocks formatting.
 
-`tsc` discovery: `DOTFMT_TSC`, an explicit `dotfmt.typescript.tsdk`, the project's `node_modules/typescript/lib/tsc.js` under Node, `node_modules/.bin/tsc`, `@typescript/native-preview`/`tsgo`, then `tsc` on `PATH`. The resolved compiler and version are logged once per project; failures clear stale diagnostics, and three consecutive failures or timeouts back off until the compiler or configuration changes.
+`tsc` discovery: `DOTFMT_TSC`, the project's `node_modules/typescript/lib/tsc.js` under Node, `node_modules/.bin/tsc`, `@typescript/native-preview`/`tsgo`, then `tsc` on `PATH`. The resolved compiler and version are logged once per project; failures clear stale diagnostics, and three consecutive failures or timeouts back off until the compiler or configuration changes.
 
 ### Tailwind CSS
 
@@ -313,24 +313,18 @@ typescript {
 
 VS Code normally opens `.css` as the `css` language, and dotfmt formats it as Tailwind when detection or `dialect` says so. The extension also activates for the optional `tailwindcss` language id (`onLanguage:tailwindcss`). Map custom filenames to `css` with `files.associations`; use a `tailwindcss` association only when another extension provides that language id. `--explain` reports the detected `tailwindcss` dialect for a CSS file.
 
-In VS Code, the extension uses LSP for document/range/ranges formatting, `;`/`}` on-type formatting, error diagnostics, quick fixes, `source.fixAll.dotfmt`, `source.organizeImports.dotfmt` and `source.format.dotfmt`. Language settings are resource-scoped, so every folder in a multi-root workspace resolves its own configuration, compiler scope and fix mode:
+In VS Code, the extension uses LSP for document/range/ranges formatting, `;`/`}` on-type formatting, error diagnostics and `source.format.dotfmt`. Language settings are resource-scoped, so every folder in a multi-root workspace resolves its own configuration:
 
 | VS Code setting | Default | Scope | Effect |
 | --- | --- | --- | --- |
-| `dotfmt.typeAware` | `true` | resource | Publish project `tsc` errors |
 | `dotfmt.diagnostics.syntax` | `true` | resource | Publish syntax and configuration errors; `false` stops publication but formatting failures still log and set status |
-| `dotfmt.diagnostics.tscScope` | `"open"` | resource | `open` publishes errors for open documents only; `project` publishes every project error |
-| `dotfmt.diagnostics.debounceMs` | `250` | resource | Diagnostic debounce, 50–2000 ms |
-| `dotfmt.typescript.tsdk` | `""` | resource | TypeScript install used for `tsc`; empty discovers the project's compiler |
-| `dotfmt.fixes.onSave` | `"off"` | resource | Run the selected `off`/`safe`/`unsafe` fix mode through `textDocument/willSaveWaitUntil`, before writing |
 | `dotfmt.format.*` | unset | resource | Native overlay for every generated formatting option; unset inherits `dotfmt.dotfile` |
 | `dotfmt.formatExtra` | `{}` | resource | Free-form overlay using the dotfile shape; lower precedence than `dotfmt.format.*` |
-| `dotfmt.codeActions.unusedExports` | `true` | resource | Offer the unsafe unused-export quick fix from project analysis in trusted workspaces |
 | `dotfmt.server.path` | `""` | machine-overridable | Language server binary; empty uses the bundled one |
 | `dotfmt.path` | `""` | machine-overridable | CLI binary for manual checks and `dotfmt.doctor`; empty uses the bundled one |
 | `dotfmt.trace.server` | `"off"` | window | `off`/`messages`/`verbose` LSP trace in its own output channel |
 
-`dotfmt.doctor` prints the server and CLI paths and versions, the resolved configuration chain, the `tsc` compiler and version, workspace trust, and a copyable summary. Trust is explicit: the server starts untrusted, and project `tsc` and unsafe fixes run only when the client or `DOTFMT_TRUSTED` grants trust. Tailwind sorting stays native Rust and does not need trust.
+`dotfmt.doctor` prints the server and CLI paths and versions, the resolved configuration chain, workspace trust, and a copyable summary. Tailwind sorting stays native Rust and does not need trust.
 
 `--migrate prettier` reads `package.json#prettier` and JSON `.prettierrc` files and prints a starting configuration; JavaScript configs and unsupported plugins are reported, not guessed. Tailwind plugin options (`tailwindStylesheet`, `tailwindConfig`, attributes, functions and preserve/canonicalize flags) are mapped into the CSS/TS/HTML blocks; a Tailwind plugin, stylesheet or v3 config also writes `dialect = tailwindcss`. Regex function/attribute patterns are kept verbatim; a pattern that does not compile is reported with a warning. The nearest `.prettierignore` is honored during discovery.
 

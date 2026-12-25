@@ -47,10 +47,7 @@ export function activate(context: vscode.ExtensionContext): void {
       status.invalidate();
     }),
     vscode.workspace.onDidChangeConfiguration((event) => {
-      if (
-        event.affectsConfiguration(`${SECTION}.server.path`) ||
-        event.affectsConfiguration(`${SECTION}.typescript.tsdk`)
-      ) {
+      if (event.affectsConfiguration(`${SECTION}.server.path`)) {
         void client.restart().then(
           () => status.invalidate(),
           (error: unknown) => {
