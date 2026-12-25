@@ -15,7 +15,8 @@ reached through `socat`.
 | `attach_mux archie`, `attach_mux macie` | Fresh shell replaces the invoking split; sibling panes and existing sessions remain |
 | `attach_mux` | Fresh shell on the GUI computer's peer |
 | `Primary+.` | Toggle the invoking split: local → peer; remote → GUI computer |
-| Working directory | Archie/Macie attach and host toggle mirror `~/…`; outside home, try the same absolute path; unavailable directory falls back to `~/` with a notice |
+| `CMD+OPT+d` / `CTRL+ALT+d` | Toggle the invoking split: elsewhere → darkie; darkie → GUI computer |
+| Working directory | Archie/Macie/Darkie attach and host toggle mirror `~/…`; outside home, try the same absolute path; unavailable directory falls back to `~/` with a notice |
 | `attach_mux <ssh-host>` | SSH session replaces the invoking split; see [SSH domains](#ssh-domains) |
 | `attach_mux --adopt [host]` | Selector: `__detached` tabs and the host's unowned panes; picked one opens as a tab |
 | `CMD+SHIFT+a` / `CTRL+SHIFT+a` | `attach_mux --adopt` for the peer |
@@ -60,6 +61,7 @@ reached through `socat`.
 | Disconnect | ssh drop closes the local panes; shells keep running in the remote mux |
 | Plain SSH | every other literal `Host` in `~/.ssh/config`; `multiplexing = "None"` |
 | Excluded | `macie`, `archie`; they attach over TLS |
+| `dotfiles` | `ssh-mux.lua` host with this repository; proxy names `localmux`'s socket, attach mirrors `~/…` |
 | Resolution | WezTerm's SSH client at connect time; `Match exec` is unsupported there |
 | `Include` | relative to `~/.ssh`; WezTerm does not expand `~` |
 | ProxyCommand | runs with localmux's `PATH`; the launchd job prepends `/opt/homebrew/bin` |
@@ -67,8 +69,23 @@ reached through `socat`.
 
 ```console
 $ attach_mux ntnu
+$ attach_mux darkie
 $ attach_mux fredrir-04
 ```
+
+### darkie
+
+One-way: macie reaches darkie, darkie reaches nothing.
+
+| Name | Value |
+| --- | --- |
+| Transport | `ssh -T darkie env WEZTERM_UNIX_SOCKET=… wezterm cli --prefer-mux --no-auto-start proxy` over Tailscale; no port is opened for the mux |
+| Withheld | SSH private key, mTLS certificate, age identity; none is issued to darkie |
+| `hosts.lua` | `darkie` has no `target` and no routes: no `tls_servers`, `tls_clients` or SSH mux domains |
+| Mux | `wezterm-mux.service` on `localmux.sock`; `cli` connects before it reads the config, so the proxy names that socket |
+| Without a login session | `sudo loginctl enable-linger darkie` |
+| Restart | `systemctl --user restart wezterm-mux`; terminates the shells on darkie |
+| Clipboard | copy is OSC 52; `dclip -o` needs the certificate darkie does not have, so paste from the GUI |
 
 ## The LAN route
 
@@ -248,4 +265,7 @@ linux/arch/wezterm-mux/wezterm-mux.service
 linux/arch/wezterm-mux/wezterm-mux-route-lan.service
 linux/arch/wezterm-mux/wezterm-mux-dial-lan.service
 linux/arch/wezterm-mux-sysctl/etc/sysctl.d/30-wezterm-mux.conf
+
+# Darkie
+linux/arch/wezterm-mux/wezterm-mux.service
 ```

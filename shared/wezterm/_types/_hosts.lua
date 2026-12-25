@@ -11,12 +11,12 @@
 
 ---@class Host
 ---@field hostname Hostname
----@field target Hostname
+---@field target? Hostname
 ---@field home string
 ---@field pem Pem
 ---@field ip IpAddress[]
 
 ---@class Hosts
 ---@field origin Host
----@field target Host
+---@field target? Host
 ---@field port integer

@@ -21,7 +21,7 @@ return function(target)
       if user_vars.WEZTERM_PROG ~= "" then
         return
       end
-      if user_vars.WEZTERM_HOST == host.target.hostname then
+      if host.target and user_vars.WEZTERM_HOST == host.target.hostname then
         send(window, pane, target)
       else
         adopt_pane.go_to_peer(window, pane, target)

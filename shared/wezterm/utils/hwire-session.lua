@@ -8,9 +8,14 @@ local hwire_session = {}
 ---@param domain string
 ---@return string?
 function hwire_session.for_domain(domain)
-  for _, route in ipairs(host.target.ip) do
-    if domain == ("%s-%s"):format(host.target.hostname, route.name) then
-      return ("v1:%s:%s:%s:tls"):format(host.origin.hostname, host.target.hostname, route.name)
+  local target = host.target
+  if not target then
+    return nil
+  end
+
+  for _, route in ipairs(target.ip) do
+    if domain == ("%s-%s"):format(target.hostname, route.name) then
+      return ("v1:%s:%s:%s:tls"):format(host.origin.hostname, target.hostname, route.name)
     end
   end
 

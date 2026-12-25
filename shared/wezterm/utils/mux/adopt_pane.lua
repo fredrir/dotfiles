@@ -20,6 +20,17 @@ exec /usr/bin/env -i WEZTERM_PANE="$WEZTERM_PANE" WEZTERM_UNIX_SOCKET="$WEZTERM_
 ---@type table<integer, true>
 local pending = {}
 
+---@type string[] homes an attach mirrors `~/…` between
+local mirrored_homes = { host.origin.home }
+if host.target then
+  table.insert(mirrored_homes, host.target.home)
+end
+for _, remote in pairs(ssh_mux.hosts) do
+  if remote.dotfiles then
+    table.insert(mirrored_homes, remote.home)
+  end
+end
+
 ---@param ... string|number
 ---@return string?, string?
 local function mux(...)
@@ -51,16 +62,18 @@ end
 ---@field domain string
 ---@field home string? home for the isolated login zsh; the domain's default shell when nil
 ---@field session string?
+---@field mirror_cwd boolean? start in the directory matching the source pane's
 
 ---@return AttachTarget?, string?
----@param target string
+---@param target string a host, or `peer`
 local function resolve(target)
   if target == host.origin.hostname then
-    return { domain = "local", home = host.origin.home }
+    return { domain = "local", home = host.origin.home, mirror_cwd = true }
   end
 
-  if target == host.target.hostname then
-    local ok, stdout, stderr = wezterm.run_child_process { MUX_ROUTE, target }
+  local peer = host.target
+  if peer and (target == "peer" or target == peer.hostname) then
+    local ok, stdout, stderr = wezterm.run_child_process { MUX_ROUTE, peer.hostname }
     if not ok then
       return nil, "mux-route: " .. str.trim(stderr)
     end
@@ -69,7 +82,7 @@ local function resolve(target)
     if not session then
       return nil, "mux-route: invalid domain"
     end
-    return { domain = domain, home = host.target.home, session = session }
+    return { domain = domain, home = peer.home, session = session, mirror_cwd = true }
   end
 
   local remote = ssh_mux.hosts[target]
@@ -77,7 +90,7 @@ local function resolve(target)
     if not ssh_mux.supported then
       return nil, target .. " needs a WezTerm build with unix local_pane_layout"
     end
-    return { domain = target, home = remote.home }
+    return { domain = target, home = remote.home, mirror_cwd = remote.dotfiles }
   end
 
   for _, name in ipairs(ssh_hosts()) do
@@ -104,9 +117,9 @@ local function mirrored_cwd(pane, to, location)
       return nil
     end
     location = { cwd = cwd.file_path }
-    for _, machine in ipairs { host.origin, host.target } do
-      if location.cwd == machine.home or location.cwd:sub(1, #machine.home + 1) == machine.home .. "/" then
-        location.home = machine.home
+    for _, home in ipairs(mirrored_homes) do
+      if location.cwd == home or location.cwd:sub(1, #home + 1) == home .. "/" then
+        location.home = home
         break
       end
     end
@@ -173,7 +186,7 @@ end
 ---@param go_to string?
 local function replace(_, pane, source, target, done, location, go_to)
   if target == "toggle" then
-    target = is_remote(pane) and host.origin.hostname or host.target.hostname
+    target = is_remote(pane) and host.origin.hostname or "peer"
   end
   local to, err = resolve(target)
   if not to then
@@ -187,7 +200,7 @@ local function replace(_, pane, source, target, done, location, go_to)
   end
   ---@type string?
   local cwd
-  if target == host.origin.hostname or target == host.target.hostname then
+  if to.mirror_cwd then
     cwd = mirrored_cwd(pane, to, location)
   end
   for _, arg in ipairs(spawn_args(to, to.home ~= nil, cwd, go_to)) do
@@ -247,7 +260,6 @@ end
 ---@return AttachRequest
 local function once_per_pane(action)
   return function(window, pane, target, id, location, go_to)
-    target = target == "peer" and host.target.hostname or target
     local pane_id = pane:pane_id()
     if pending[pane_id] then
       return reply(pane, id, "attach_mux: request already pending")
@@ -309,6 +321,17 @@ return {
     end
     requests.ATTACH_MUX(window, pane, "toggle")
   end),
+  ---@param name string an `attach_mux` host
+  ---@return Action toggles the invoking split: elsewhere → that host; that host → GUI computer
+  toggle = function(name)
+    return wezterm.action_callback(function(window, pane)
+      if runtime.pane_has_running_process(pane) then
+        return
+      end
+      local there = pane:get_user_vars().WEZTERM_HOST == name
+      requests.ATTACH_MUX(window, pane, there and host.origin.hostname or name)
+    end)
+  end,
   new_peer_tab = wezterm.action_callback(function(window, pane)
     open_peer_tab(window, pane, "peer")
   end),
@@ -320,7 +343,10 @@ return {
   end,
   ---@return string? domain localmux reaches the peer through
   peer_domain = function()
-    local to, err = resolve(host.target.hostname)
+    if not host.target then
+      return nil
+    end
+    local to, err = resolve "peer"
     if not to then
       wezterm.log_error("peer_domain: " .. err)
     end

@@ -6,12 +6,13 @@ local host = require "domain.hosts" ---@type Hosts
 ---@param pane Pane
 ---@return boolean
 local function open_remote(path, pane)
-  if not platform.is_remote(pane) then
+  local target = host.target
+  if not target or not platform.is_remote(pane) then
     return false
   end
 
   ---@type string
-  local hostname = host.target.hostname
+  local hostname = target.hostname
   assert(type(hostname) == "string")
   local authority = "ssh-remote+" .. hostname
 

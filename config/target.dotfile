@@ -32,6 +32,7 @@ darkie {
 
   linux/arch/cargo/config.toml = ~/.cargo/config.toml
   linux/arch/fastfetch      = ~/.config/fastfetch
+  linux/arch/wezterm-mux/wezterm-mux.service = ~/.config/systemd/user/wezterm-mux.service
 }
 
 archie {

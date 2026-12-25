@@ -189,7 +189,7 @@ local function ssh_target(window, pane)
 
     for _, domain in ipairs(config.tls_clients or {}) do
       if domain.name == name then
-        return host.target.hostname
+        return host.target and host.target.hostname
       end
     end
   end

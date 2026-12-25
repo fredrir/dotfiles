@@ -4,10 +4,11 @@ local ssh_mux = require "domain.ssh-mux"
 
 local SSH_DIR = wezterm.home_dir .. "/.ssh"
 
-local mux_hosts = {
-  [host.origin.hostname] = true,
-  [host.target.hostname] = true,
-}
+---@type table<string, true>
+local mux_hosts = { [host.origin.hostname] = true }
+if host.target then
+  mux_hosts[host.target.hostname] = true
+end
 
 ---@param pattern string
 ---@return string[]
@@ -53,9 +54,13 @@ return function()
 
   ---@type table<string, true>
   local hosts = {}
-  local ok, err = pcall(collect, SSH_DIR .. "/config", hosts)
-  if not ok then
-    wezterm.log_warn("ssh hosts: " .. tostring(err))
+  local config = SSH_DIR .. "/config"
+  -- No config is no hosts, as on a machine that only receives connections
+  if #wezterm.glob(config) > 0 then
+    local ok, err = pcall(collect, config, hosts)
+    if not ok then
+      wezterm.log_warn("ssh hosts: " .. tostring(err))
+    end
   end
 
   names = {}

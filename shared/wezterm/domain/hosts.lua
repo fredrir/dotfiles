@@ -1,6 +1,6 @@
 local wezterm = require "wezterm"
 
----@alias Hostname "macie" | "archie"
+---@alias Hostname "macie" | "archie" | "darkie"
 ---@alias InterfaceName "cable" | "wifi" | "lan" | "tailscale"
 
 local pki_dir = wezterm.home_dir .. "/.local/share/wezterm/mtls/"
@@ -40,13 +40,20 @@ local hosts = {
       { name = "tailscale", address = "100.124.205.100", bind = "100.124.205.100:8443" },
     },
   },
+  -- Reached over SSH (ssh-mux.lua) and dials nobody: no routes, no target
+  darkie = {
+    hostname = "darkie",
+    home = "/home/darkie",
+    pem = pem,
+    ip = {},
+  },
 }
 
 local hostname = wezterm.hostname()
 
 local origin = assert(hosts[hostname], ("Unknown host: %s"):format(hostname))
 
-local target = assert(hosts[origin.target], ("Unknown target host: %s"):format(origin.target))
+local target = origin.target and assert(hosts[origin.target], ("Unknown target host: %s"):format(origin.target))
 
 ---@type Hosts
 local selected_hosts = {
