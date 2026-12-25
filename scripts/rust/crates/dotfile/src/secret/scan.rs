@@ -478,6 +478,16 @@ impl Scanner {
     }
 }
 
+fn allow_rule(line: &str) -> Option<(&str, &str)> {
+    let word = |part: &str| !part.is_empty() && !part.contains(char::is_whitespace);
+    match line.split_once('=') {
+        Some((glob, label)) => {
+            Some((glob.trim(), label.trim())).filter(|(glob, label)| word(glob) && word(label))
+        }
+        None => word(line).then_some((line, "")),
+    }
+}
+
 pub fn run(
     context: &Context,
     paths: &[PathBuf],
@@ -499,20 +509,16 @@ pub fn run(
     let matcher = canaries::matcher(&values)?;
     let mut allowed = Vec::new();
     for (number, line) in recipients::block(&context.root_config.join("scan.dotfile"), "allow")? {
-        let fields: Vec<_> = line.split_whitespace().collect();
-        if fields.is_empty() || fields.len() > 2 {
-            return Err(format!(
-                "config/scan.dotfile:{number}: expected <glob> [label]"
-            ));
-        }
+        let (glob, label) = allow_rule(&line)
+            .ok_or_else(|| format!("config/scan.dotfile:{number}: expected <glob> [= <label>]"))?;
         allowed.push((
-            globset::GlobBuilder::new(fields[0])
+            globset::GlobBuilder::new(glob)
                 .literal_separator(false)
                 .backslash_escape(false)
                 .build()
                 .map_err(|e| e.to_string())?
                 .compile_matcher(),
-            fields.get(1).unwrap_or(&"").to_string(),
+            label.to_string(),
         ));
     }
     let mut scanner = Scanner {

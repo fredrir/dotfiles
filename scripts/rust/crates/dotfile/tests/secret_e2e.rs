@@ -296,6 +296,45 @@ fn staged_scan_checks_index_and_never_prints_token() {
 }
 
 #[test]
+fn allow_rules_assign_a_label_to_a_glob_and_reject_any_other_form() {
+    let repo = Repository::new();
+    let token = format!("ghp_{}", "C".repeat(30));
+    fs::write(repo.root.join("file.txt"), &token).unwrap();
+    repo.git(&["add", "file.txt"]);
+    let scan = |rule: &str| {
+        fs::write(
+            repo.root.join("config/scan.dotfile"),
+            format!("allow {{\n  {rule}\n}}\n"),
+        )
+        .unwrap();
+        let output = repo.run(&["scan", "--no-canaries"]);
+        (
+            output.status.success(),
+            String::from_utf8(output.stderr).unwrap(),
+        )
+    };
+    for rule in ["file.txt = github-token", "*.txt=github-token", "file.txt"] {
+        let (clean, error) = scan(rule);
+        assert!(clean, "{rule}: {error}");
+    }
+    let (clean, error) = scan("file.txt = npm-token");
+    assert!(!clean && error.contains("github-token"), "{error}");
+    for rule in [
+        "file.txt github-token",
+        "file.txt =",
+        "= github-token",
+        "file.txt = github-token npm-token",
+    ] {
+        let (clean, error) = scan(rule);
+        assert!(!clean, "{rule}");
+        assert!(
+            error.contains("config/scan.dotfile:2: expected <glob> [= <label>]"),
+            "{rule}: {error}"
+        );
+    }
+}
+
+#[test]
 fn encrypted_marker_does_not_hide_plaintext_token_and_fake_envelope_fails() {
     let repo = Repository::new();
     let token = format!("ghp_{}", "B".repeat(30));

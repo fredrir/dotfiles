@@ -23,6 +23,21 @@ fn parses_live_block_and_expectations() {
 }
 
 #[test]
+fn booleans_take_the_wording_of_the_export() {
+    let spec =
+        parse("p {\n  A = true\n  B#1 = false\n  C = Enabled (Positive)\n  D = True\n}").unwrap();
+    let values = spec
+        .expectations
+        .iter()
+        .map(|expectation| expectation.value.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        values,
+        ["Enabled", "Disabled", "Enabled (Positive)", "True"]
+    );
+}
+
+#[test]
 fn rejects_duplicates_missing_values_and_unknown_live_keys() {
     assert!(
         parse("a {\n  X = 1\n  X = 2\n}")

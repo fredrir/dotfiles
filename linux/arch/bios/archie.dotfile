@@ -9,8 +9,8 @@ memory {
   Memory Frequency          = DDR5-6000MHz
   FCLK Frequency            = Auto
   UCLK DIV1 MODE#1          = Auto
-  Memory Context Restore#1  = Enabled
-  Power Down Enable#1       = Enabled
+  Memory Context Restore#1  = true
+  Power Down Enable#1       = true
   Tcl                       = 30
   Trcd Wr                   = 36
   Trcd Rd                   = 36
@@ -21,7 +21,7 @@ memory {
 }
 
 pbo {
-  Precision Boost Overdrive#1 = Enabled
+  Precision Boost Overdrive#1 = true
   Precision Boost Overdrive Scalar = Auto
   CPU Boost Clock Override#1 = Enabled (Positive)
   Max CPU Boost Clock Override(+)#1 = Auto
@@ -33,11 +33,11 @@ pbo {
 }
 
 platform {
-  SVM Mode            = Enabled
-  Above 4G Decoding   = Enabled
-  Resize BAR Support  = Enabled
-  Launch CSM          = Disabled
-  Fast Boot           = Enabled
+  SVM Mode            = true
+  Above 4G Decoding   = true
+  Resize BAR Support  = true
+  Launch CSM          = false
+  Fast Boot           = true
 }
 
 q-fan-cpu {

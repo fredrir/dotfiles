@@ -18,6 +18,15 @@ fn plain_keys_require_every_occurrence_to_match() {
 }
 
 #[test]
+fn booleans_match_enabled_and_disabled() {
+    let export = export::parse("A [Enabled]\nB [Disabled]\n");
+    let rows = compare(&spec("s {\n  A = true\n  B = false\n}"), &export);
+    assert!(rows.iter().all(|row| row.kind == Kind::Ok));
+    let rows = compare(&spec("s {\n  A = false\n  B = true\n}"), &export);
+    assert!(rows.iter().all(|row| row.kind == Kind::Bad));
+}
+
+#[test]
 fn missing_names_and_occurrences_are_bad() {
     let export = export::parse("A [1]\n");
     let rows = compare(&spec("s {\n  B = 1\n  A#2 = 1\n}"), &export);

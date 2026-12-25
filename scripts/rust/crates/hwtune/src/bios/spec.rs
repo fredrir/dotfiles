@@ -48,6 +48,14 @@ pub fn parse_key(key: &str) -> (String, Option<usize>) {
     (key.trim().to_string(), None)
 }
 
+fn exported(value: &str) -> &str {
+    match value {
+        "true" => "Enabled",
+        "false" => "Disabled",
+        _ => value,
+    }
+}
+
 pub fn parse(text: &str) -> Result<Spec, String> {
     let mut spec = Spec::default();
     for entry in blocks::parse_with_comments(text, Comments::Lines)? {
@@ -84,7 +92,7 @@ pub fn parse(text: &str) -> Result<Spec, String> {
             section: entry.block.clone(),
             name,
             occurrence,
-            value: value.to_string(),
+            value: exported(value).to_string(),
             line: entry.number,
         });
     }

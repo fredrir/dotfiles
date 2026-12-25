@@ -35,7 +35,7 @@ fn boost_offset_reads_auto_as_the_maximum() {
     let fixed = spec_of("p {\n  Max CPU Boost Clock Override(+) = 100\n}");
     assert_eq!(expected_boost_offset(&fixed), Some(100));
     let off = spec_of(
-        "p {\n  CPU Boost Clock Override = Disabled\n  Max CPU Boost Clock Override(+) = Auto\n}",
+        "p {\n  CPU Boost Clock Override = false\n  Max CPU Boost Clock Override(+) = Auto\n}",
     );
     assert_eq!(expected_boost_offset(&off), Some(0));
     assert_eq!(expected_boost_offset(&spec_of("p {\n  X = 1\n}")), None);
@@ -60,7 +60,7 @@ fn boost_row_tolerates_amd_pstate_rounding() {
 #[test]
 fn kvm_row_follows_the_device_node() {
     let (_root, sys) = fake();
-    let spec = spec_of("p {\n  SVM Mode = Enabled\n}");
+    let spec = spec_of("p {\n  SVM Mode = true\n}");
     assert_eq!(kvm(&spec, &sys).unwrap().kind, Kind::Bad);
     fs::write(sys.dev.join("kvm"), "").unwrap();
     assert_eq!(kvm(&spec, &sys).unwrap().kind, Kind::Ok);
@@ -157,7 +157,7 @@ fn rebar_needs_a_large_bar() {
         "0x0000006000000000 0x00000063ffffffff 0x000000000014220c\n",
     )
     .unwrap();
-    let spec = spec_of("live {\n  gpu = 0000:01:00.0\n}\np {\n  Resize BAR Support = Enabled\n}");
+    let spec = spec_of("live {\n  gpu = 0000:01:00.0\n}\np {\n  Resize BAR Support = true\n}");
     assert_eq!(rebar(&spec, &sys).unwrap().kind, Kind::Ok);
     fs::write(
         device.join("resource"),
