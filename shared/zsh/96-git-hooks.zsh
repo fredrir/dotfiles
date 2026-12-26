@@ -15,8 +15,8 @@ _dot_git_status.() {
 
 git() {
   case "$1:$#" in
-  diff:1) command dogit ;;
-  log:1) command dogit log ;;
+  diff:1) command dot-git ;;
+  log:1) command dot-git log ;;
   status:*) _dot_git_status. "${@:2}" ;;
   *) command git "$@" ;;
   esac

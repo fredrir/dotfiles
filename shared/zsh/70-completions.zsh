@@ -6,7 +6,7 @@ unset _bin
 cached_eval wezterm-completion wezterm shell-completion --shell zsh
 cached_eval llunde-completion llunde completion zsh
 cached_eval infra-completion infra completion zsh
-cached_eval dogit-cargo-completion dogit --completions zsh
+cached_eval dot-git-cargo-completion dot-git --completions zsh
 cached_eval dot-zsh-cargo-completion dot-zsh --completions zsh
 
 compdef _gdd git-discard

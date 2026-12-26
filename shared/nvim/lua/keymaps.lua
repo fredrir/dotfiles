@@ -73,10 +73,6 @@ map("n", "<leader>/", "<cmd>SearchBuffer<CR>", { desc = "[/] Fuzzily search in c
 map("n", "<leader>s/", "<cmd>SearchGrepOpen<CR>", { desc = "[S]earch [/] in Open Files" })
 map("n", "<leader>sn", "<cmd>SearchConfig<CR>", { desc = "[S]earch [N]eovim files" })
 
--- Git --
-
-map("n", "<leader>g", "<cmd>Dogit<CR>", { desc = "Dogit" })
-
 -- Harpoon --
 
 map("n", "<leader>a", "<cmd>HarpoonAdd<CR>", { desc = "Harpoon: [A]dd file" })

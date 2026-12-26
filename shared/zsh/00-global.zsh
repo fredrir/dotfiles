@@ -10,7 +10,7 @@ export PROJECTS="$HOME/projects"
 export ZCONF="$DOTFILES/shared/zsh"
 export ATUIN_CONFIG_DIR="$DOTFILES/shared/atuin"
 export DIRENV_CONFIG="$DOTFILES/shared/direnv"
-export DOGIT_CLIPBOARD="$DOTFILES_COMPILED_BIN_DIR/dclip"
+export DOT_GIT_CLIPBOARD="$DOTFILES_COMPILED_BIN_DIR/dclip"
 export STARSHIP_CONFIG="$DOTFILES/shared/starship/starship.toml"
 export YAZI_CONFIG_HOME="$DOTFILES/shared/yazi"
 

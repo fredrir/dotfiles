@@ -18,7 +18,7 @@ local open_jetbrains = require "utils.keymap.open-jetbrains"
 local open_github = require "utils.keymap.open-github"
 local open_yazi = require "utils.keymap.open-yazi"
 local quick_yazi = require "utils.keymap.quick-yazi"
-local quick_dogit = require "utils.keymap.quick-dogit"
+local quick_dot_git = require "utils.keymap.quick-dot_git"
 local go_to = require "utils.keymap.go-to"
 local cd_git_root = require "utils.keymap.cd-git-root"
 local close_window = require "utils.close_window"
@@ -153,15 +153,15 @@ local bindings = {
   keybind(go_to "HOME/ArchTeX", { MOD.UNIQUE }, "a"),
 
   keybind(go_to "HOME/projects", MOD.SHIFT_RIGHT, "p"),
-  keybind(go_to "HOME/projects/dogit", MOD.SHIFT_RIGHT, "x"),
+  keybind(go_to "HOME/projects/dot-git", MOD.SHIFT_RIGHT, "x"),
   keybind(go_to "HOME/projects/obsidian", MOD.SHIFT_RIGHT, "o"),
   keybind(go_to "HOME/projects/shucked", MOD.SHIFT_RIGHT, "s"),
   keybind(go_to "HOME/projects/wez-plugins/vertical-tabs", MOD.SHIFT_RIGHT, "v"),
 
   ------ Quick Actions ------
   ----
-  keybind(quick_dogit.open, MOD.PRIMARY, "g"),
-  keybind(quick_dogit.log, MOD.SUPER_REV, "g"),
+  keybind(quick_dot_git.open, MOD.PRIMARY, "g"),
+  keybind(quick_dot_git.log, MOD.SUPER_REV, "g"),
   keybind(quick_yazi, MOD.PRIMARY, "y"),
   keybind(quick_glyph, MOD.UNIQUE, "g"),
   ----

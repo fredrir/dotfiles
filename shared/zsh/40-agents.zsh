@@ -17,6 +17,17 @@ if has_cmd claude; then
   cc() {
     _run_agent claude --dangerously-skip-permissions "$@"
   }
+
+  cc-deep() {
+    local model="ntnu/deepseek-ai/DeepSeek-V4.1-Flash-1214"
+
+    ANTHROPIC_AUTH_TOKEN="$(op read op://Dev/LITELLM_API_KEY/credential)" \
+    ANTHROPIC_DEFAULT_OPUS_MODEL="$model" \
+    ANTHROPIC_DEFAULT_SONNET_MODEL="$model" \
+    ANTHROPIC_DEFAULT_HAIKU_MODEL="$model" \
+    ANTHROPIC_BASE_URL="https://llm.fredrir.com" \
+      _run_agent claude --model "$model" --dangerously-skip-permissions "$@"
+  }
 fi
 
 if has_cmd codex; then

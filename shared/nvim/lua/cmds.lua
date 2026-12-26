@@ -28,26 +28,6 @@ command("SearchBuffer", search.buffer, { desc = "Fuzzily search the current buff
 command("SearchConfig", search.neovim, { desc = "Search the Neovim configuration" })
 command("TerminalSearch", search.terminal, { desc = "Search files from the terminal" })
 
-local dogit
-command("Dogit", function()
-  dogit = dogit
-    or require("toggleterm.terminal").Terminal:new {
-      cmd = "dogit",
-      hidden = true,
-      direction = "float",
-      float_opts = {
-        border = "single",
-        width = function()
-          return math.floor(vim.o.columns * 0.95)
-        end,
-        height = function()
-          return math.floor(vim.o.lines * 0.9)
-        end,
-      },
-    }
-  dogit:toggle()
-end, { desc = "Toggle dogit in a floating terminal" })
-
 command("HarpoonAdd", function()
   require("harpoon"):list():add()
 end, { desc = "Harpoon: add file" })
