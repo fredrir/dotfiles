@@ -29,7 +29,7 @@ profile = "~/dotfiles/shared/zsh/00-profile.zsh"
 system  = true
 
 [system]
-ambient = ["HOME", "USER"]
+ambient = ["HOME", "USER", "XDG_CONFIG_HOME"]
 
 [defer]
 compinit = true
