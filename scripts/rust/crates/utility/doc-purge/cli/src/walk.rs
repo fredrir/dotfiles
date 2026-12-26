@@ -9,6 +9,7 @@ use ignore::{DirEntry, WalkBuilder};
 use doc_purge_core::lang::{self, Dialect, Language};
 
 use crate::config::{CONFIG_NAME, Config, Generated, Resolver};
+use crate::git::Listed;
 
 const AVOIDED: &[&str] = &[
     "node_modules",
@@ -64,32 +65,46 @@ pub struct Gathered {
     pub unreadable: usize,
 }
 
+impl Gathered {
+    fn new() -> Self {
+        Self {
+            files: Vec::new(),
+            notes: Vec::new(),
+            warnings: Vec::new(),
+            unreadable: 0,
+        }
+    }
+
+    fn warn(&mut self, config: &Config) {
+        for warning in &config.warnings {
+            if !self.warnings.contains(warning) {
+                self.warnings.push(warning.clone());
+            }
+        }
+    }
+}
+
+pub fn metadata(target: &Path) -> Result<fs::Metadata, String> {
+    fs::symlink_metadata(target).map_err(|error| match error.kind() {
+        io::ErrorKind::NotFound => {
+            format!("no such file or directory: {}", target.display())
+        }
+        _ => format!("{}: {error}", target.display()),
+    })
+}
+
 pub fn gather(
     targets: &[PathBuf],
     wanted: &Wanted,
     resolver: &Resolver,
 ) -> Result<Gathered, String> {
-    let mut gathered = Gathered {
-        files: Vec::new(),
-        notes: Vec::new(),
-        warnings: Vec::new(),
-        unreadable: 0,
-    };
+    let mut gathered = Gathered::new();
     for target in targets {
-        let metadata = fs::symlink_metadata(target).map_err(|error| match error.kind() {
-            io::ErrorKind::NotFound => {
-                format!("no such file or directory: {}", target.display())
-            }
-            _ => format!("{}: {error}", target.display()),
-        })?;
+        let metadata = metadata(target)?;
         let config = resolver
             .for_path(target)
             .map_err(|error| error.to_string())?;
-        for warning in &config.warnings {
-            if !gathered.warnings.contains(warning) {
-                gathered.warnings.push(warning.clone());
-            }
-        }
+        gathered.warn(&config);
         if metadata.is_symlink() {
             gathered.notes.push(Note {
                 path: target.clone(),
@@ -110,6 +125,46 @@ pub fn gather(
             continue;
         }
         gather_explicit(target, &config, wanted, resolver, &mut gathered);
+    }
+    Ok(gathered)
+}
+
+pub fn gather_listed(
+    listed: Vec<Listed>,
+    wanted: &Wanted,
+    resolver: &Resolver,
+) -> Result<Gathered, String> {
+    let mut gathered = Gathered::new();
+    for Listed {
+        path,
+        inside,
+        unmerged,
+    } in listed
+    {
+        if !fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.is_file()) {
+            continue;
+        }
+        let config = resolver
+            .for_path(&path)
+            .map_err(|error| error.to_string())?;
+        gathered.warn(&config);
+        let Some(language) = claim(&path, wanted, &config, resolver) else {
+            continue;
+        };
+        let skip = if unmerged {
+            Some("has merge conflicts")
+        } else if below_avoided(&inside) {
+            Some("in a vendored or build directory")
+        } else {
+            filename_skip(&path, &config)
+        };
+        gathered.files.push(Found {
+            path,
+            dialect: language.dialect,
+            explicit: true,
+            skip,
+            check_generated: config.generated == Generated::Skip,
+        });
     }
     Ok(gathered)
 }
@@ -230,10 +285,16 @@ fn avoided(entry: &DirEntry) -> bool {
     if entry.depth() == 0 || !entry.file_type().is_some_and(|kind| kind.is_dir()) {
         return false;
     }
-    entry
-        .file_name()
-        .to_str()
-        .is_some_and(|name| AVOIDED.contains(&name))
+    avoided_name(entry.file_name())
+}
+
+fn avoided_name(name: &OsStr) -> bool {
+    name.to_str().is_some_and(|name| AVOIDED.contains(&name))
+}
+
+fn below_avoided(path: &Path) -> bool {
+    path.parent()
+        .is_some_and(|parent| parent.iter().any(avoided_name))
 }
 
 pub fn generated_name(path: &Path) -> bool {
@@ -276,12 +337,7 @@ pub fn uncover(targets: &[PathBuf], resolver: &Resolver) -> Result<Uncovered, St
     let mut warnings = Vec::new();
     let mut unreadable = 0usize;
     for target in targets {
-        let metadata = fs::symlink_metadata(target).map_err(|error| match error.kind() {
-            io::ErrorKind::NotFound => {
-                format!("no such file or directory: {}", target.display())
-            }
-            _ => format!("{}: {error}", target.display()),
-        })?;
+        let metadata = metadata(target)?;
         let config = resolver
             .for_path(target)
             .map_err(|error| error.to_string())?;

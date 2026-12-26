@@ -30,6 +30,9 @@
 | `--owns`                | Reads NUL-separated filenames from standard input and prints the ones doc-purge claims.                                |
 | `--watch`               | Re-runs whenever a file below the targets changes.                                                                     |
 | `--uncovered`           | Lists extensions and extensionless filenames below the targets that no descriptor claims.                              |
+| `--staged`              | Limits purging to files with staged changes; writes the working tree and never the index.                              |
+| `--unstaged`            | Limits purging to files with unstaged changes, untracked files included.                                               |
+| `--git`                 | Limits purging to files with staged or unstaged changes, untracked files included.                                     |
 | `--dry`                 | Shows what would go and changes nothing.                                                                               |
 | `-y`, `--yes`           | Runs without asking for confirmation.                                                                                  |
 | `-v`, `--verbose`       | Lists every row instead of truncating sections after 12 rows.                                                          |

@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod config;
+mod git;
 mod walk;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -14,17 +15,20 @@ use std::time::{Duration, SystemTime};
 use clap::{Parser, ValueEnum, ValueHint};
 use rayon::prelude::*;
 use serde_json::json;
-use workstation::{path, text, Completable, Completions, Style};
+use workstation::{Completable, Completions, Style, path, text};
 
-use doc_purge_core::lang;
-use doc_purge_core::purge::{self, Options as PurgeOptions, Outcome, Saved, LIMIT, TOO_LARGE};
 use doc_purge_core::Change;
+use doc_purge_core::lang;
+use doc_purge_core::purge::{self, LIMIT, Options as PurgeOptions, Outcome, Saved, TOO_LARGE};
 use ui_batch::{Decision, Options as BatchOptions, Row, Run};
 
 use config::Resolver;
-use walk::{Found, Wanted};
+use git::Scope;
+use walk::{Found, Gathered, Wanted};
 
 const PROGRAM: &str = "doc-purge";
+
+const WITHOUT_GIT: [&str; 4] = ["stdin", "editor", "owns", "uncovered"];
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
 enum Only {
@@ -52,7 +56,10 @@ Exit codes:
   doc-purge . -t css         Look at css, module css and postcss files
   doc-purge . -t scss        Look at scss files only
   doc-purge . -y             Purge without being asked
-  doc-purge . --only comments  Purge comments, leaving doc strings and glyphs"
+  doc-purge . --only comments  Purge comments, leaving doc strings and glyphs
+  doc-purge --staged         Purge the files staged in this repository
+  doc-purge src --unstaged   Purge modified and untracked files below src
+  doc-purge --git --check    Check every staged, modified and untracked file"
 )]
 struct Cli {
     #[arg(value_name = "TARGET", value_hint = ValueHint::AnyPath)]
@@ -109,6 +116,15 @@ struct Cli {
     #[arg(long, conflicts_with_all = ["stdin", "editor", "owns", "watch", "list_types", "diff", "json", "stats", "explain", "check"])]
     uncovered: bool,
 
+    #[arg(long, conflicts_with_all = WITHOUT_GIT)]
+    staged: bool,
+
+    #[arg(long, conflicts_with_all = WITHOUT_GIT)]
+    unstaged: bool,
+
+    #[arg(long, conflicts_with_all = WITHOUT_GIT)]
+    git: bool,
+
     #[arg(long)]
     dry: bool,
 
@@ -158,6 +174,28 @@ fn purge_options(cli: &Cli) -> PurgeOptions {
     options.aggressive = cli.aggressive;
     options.explain = cli.explain;
     options
+}
+
+struct Selection {
+    targets: Vec<PathBuf>,
+    scope: Option<Scope>,
+}
+
+impl Selection {
+    fn gather(&self, wanted: &Wanted, resolver: &Resolver) -> Result<Gathered, String> {
+        match self.scope {
+            Some(scope) => walk::gather_listed(scope.list(&self.targets)?, wanted, resolver),
+            None => walk::gather(&self.targets, wanted, resolver),
+        }
+    }
+
+    fn labels(&self) -> Vec<String> {
+        self.scope
+            .map(|scope| scope.flag().to_string())
+            .into_iter()
+            .chain(self.targets.iter().map(|target| path::shorten(target)))
+            .collect()
+    }
 }
 
 #[derive(Default)]
@@ -236,7 +274,8 @@ fn run(cli: &Cli) -> Result<Code, String> {
     if let Some(name) = &cli.stdin {
         return stream(cli, name, options);
     }
-    let targets = if cli.targets.is_empty() {
+    let scope = Scope::new(cli.staged || cli.git, cli.unstaged || cli.git);
+    let targets = if cli.targets.is_empty() && scope.is_none() {
         if !scans_without_target(cli) {
             workstation::cli::command::<Cli>().print_help().ok();
             println!();
@@ -249,10 +288,11 @@ fn run(cli: &Cli) -> Result<Code, String> {
     if cli.uncovered {
         return uncovered(cli, &targets);
     }
+    let selection = Selection { targets, scope };
     if cli.watch {
-        return watch(cli, &targets, &wanted, options);
+        return watch(cli, &selection, &wanted, options);
     }
-    execute(cli, &targets, &wanted, options)
+    execute(cli, &selection, &wanted, options)
 }
 
 fn scans_without_target(cli: &Cli) -> bool {
@@ -261,12 +301,12 @@ fn scans_without_target(cli: &Cli) -> bool {
 
 fn execute(
     cli: &Cli,
-    targets: &[PathBuf],
+    selection: &Selection,
     wanted: &Wanted,
     options: PurgeOptions,
 ) -> Result<Code, String> {
     let resolver = Resolver::new();
-    let gathered = walk::gather(targets, wanted, &resolver)?;
+    let gathered = selection.gather(wanted, &resolver)?;
     if !cli.quiet {
         for warning in &gathered.warnings {
             eprintln!("{PROGRAM}: warning: {warning}");
@@ -280,7 +320,7 @@ fn execute(
         );
     }
     let style = Style::for_stdout();
-    let labels: Vec<String> = targets.iter().map(|target| path::shorten(target)).collect();
+    let labels = selection.labels();
     let run = Run::new(
         PROGRAM,
         &labels,
@@ -636,19 +676,22 @@ fn uncovered(cli: &Cli, targets: &[PathBuf]) -> Result<Code, String> {
 
 fn watch(
     cli: &Cli,
-    targets: &[PathBuf],
+    selection: &Selection,
     wanted: &Wanted,
     options: PurgeOptions,
 ) -> Result<Code, String> {
     if !cli.quiet {
-        eprintln!("{PROGRAM}: watching {} target(s)", targets.len());
+        eprintln!(
+            "{PROGRAM}: watching {} target(s)",
+            selection.targets.len().max(1)
+        );
     }
     loop {
-        execute(cli, targets, wanted, options)?;
-        let before = snapshot(targets, wanted)?;
+        execute(cli, selection, wanted, options)?;
+        let before = snapshot(selection, wanted)?;
         loop {
             thread::sleep(Duration::from_millis(300));
-            let after = snapshot(targets, wanted)?;
+            let after = snapshot(selection, wanted)?;
             if after != before {
                 break;
             }
@@ -656,9 +699,9 @@ fn watch(
     }
 }
 
-fn snapshot(targets: &[PathBuf], wanted: &Wanted) -> Result<Vec<(PathBuf, SystemTime)>, String> {
+fn snapshot(selection: &Selection, wanted: &Wanted) -> Result<Vec<(PathBuf, SystemTime)>, String> {
     let resolver = Resolver::new();
-    let gathered = walk::gather(targets, wanted, &resolver)?;
+    let gathered = selection.gather(wanted, &resolver)?;
     let mut found: Vec<(PathBuf, SystemTime)> = gathered
         .files
         .into_iter()
