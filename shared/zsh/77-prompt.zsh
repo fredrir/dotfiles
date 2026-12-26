@@ -7,14 +7,16 @@ RPROMPT='${_prompt_right}'
 PROMPT2=$'%{\e[90m%}\xe2\x88\x99%{\e[0m%} '
 PROMPT_EOL_MARK=''
 
-typeset -g _prompt_dir_color=$THEME_DIR _prompt_char_color=$THEME_CHAR
+typeset -g _prompt_git_color=$THEME_GIT _prompt_dir_color=$THEME_DIR _prompt_char_color=$THEME_CHAR
+
 if [[ ${HOST%%.*} == archie ]]; then
   _prompt_dir_color=$THEME_CYAN
   _prompt_char_color=$THEME_BRIGHT_RED
 fi
 
 if [[ ${HOST%%.*} == darkie ]]; then
-  _prompt_dir_color=$THEME_MAGENTA
+  _prompt_dir_color=$THEME_GIT
+  _prompt_git_color=$THEME_DIR
   _prompt_char_color=$THEME_DARKIE
 fi
 
@@ -83,7 +85,7 @@ _prompt_preexec() {
 _prompt_render_left() {
   local REPLY left=
   [[ -n $VIRTUAL_ENV ]] && left+="%{$THEME_PYTHON%}(.venv)"
-  _prompt_git_branch && left+="%{$THEME_GIT%}[${REPLY//\%/%%}]"
+  _prompt_git_branch && left+="%{$_prompt_git_color%}[${REPLY//\%/%%}]"
   _prompt_dir
   left+="%{$_prompt_dir_color%}[${REPLY//\%/%%}]%{$_prompt_char_color%}\$%{$THEME_RESET%} "
   _prompt_left=$left

@@ -111,8 +111,13 @@ local bindings = {
   -- Mux --
   keybind(mux.detach_pane, MOD.SUPER_REV, "s"),
   keybind(adopt_pane.toggle_host, { MOD.PRIMARY, "CTRL" }, "."),
-  keybind(adopt_pane.toggle_host, MOD.UNIQUE, "Enter"),
+
+  -- TODO: Uncomment when archie is back --
+  -- keybind(adopt_pane.toggle_host, MOD.UNIQUE, "Enter"),
+
+  keybind(adopt_pane.toggle "darkie", MOD.UNIQUE_REV, "d"),
   keybind(adopt_pane.toggle "darkie", MOD.SYSTEM_REV, "d"),
+  keybind(adopt_pane.toggle "darkie", MOD.UNIQUE, "Enter"),
 
   -- Open Editors --
   keybind(open_vscode.cwd, MOD.SUPER_REV, "o"),

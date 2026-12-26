@@ -11,7 +11,7 @@ foreground = "#ffffff" # Text colors / brightest foreground
 [host]
 archie = "#bf616a"
 macie  = "#a3be8c"
-darkie = "#4e84c9"
+darkie = "#aa7715"
 
 [ansi.normal] # Mandatory
 black   = "#3b4252"

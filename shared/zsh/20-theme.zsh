@@ -9,7 +9,7 @@ export THEME_DURATION=$'\e[38;2;235;203;139m'
 export THEME_CYAN=$'\e[38;2;136;192;208m'
 export THEME_MAGENTA=$'\e[38;2;180;142;173m'
 export THEME_BRIGHT_RED=$'\e[38;2;191;97;106m'
-export THEME_DARKIE=$'\e[38;2;78;132;201m'
+export THEME_DARKIE=$'\e[38;2;170;119;21m'
 export THEME_SELECTION_FG='#ffffff'
 export THEME_SELECTION_BG='#380d6a'
 unset LS_COLORS
