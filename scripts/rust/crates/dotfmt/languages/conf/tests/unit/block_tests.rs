@@ -25,15 +25,21 @@ fn entries(text: &str) -> Vec<(Class, String, String, String)> {
 }
 
 #[test]
-fn entries_carry_their_block_and_line_number() {
-    let parsed = block::parse("host {\n  a = 1\n\n  b = 2\n}\n").expect("the body parses");
-    let found: Vec<(&str, usize, &str, &str)> = parsed
-        .iter()
-        .filter(|line| line.class == Class::Entry)
-        .map(|line| (line.block, line.number, line.key, line.value))
+fn entries_carry_their_block() {
+    let found: Vec<_> = entries("host {\n  a = 1\n\n  b = 2\n}\n")
+        .into_iter()
+        .filter(|(class, ..)| *class == Class::Entry)
+        .map(|(_, block, key, value)| (block, key, value))
         .collect();
 
-    assert_eq!(found, [("host", 2, "a", "1"), ("host", 4, "b", "2")]);
+    assert_eq!(
+        found,
+        [("host", "a", "1"), ("host", "b", "2")].map(|(block, key, value)| (
+            block.into(),
+            key.into(),
+            value.into()
+        ))
+    );
 }
 
 #[test]
@@ -44,7 +50,7 @@ fn a_comment_is_kept_rather_than_stripped() {
 }
 
 #[test]
-fn a_trailing_comment_stays_part_of_the_value() {
+fn a_trailing_comment_stays_with_its_entry() {
     let found = entries("host {\n  a = 1 # trailing\n}\n");
 
     assert_eq!(found[1].3, "1 # trailing");
@@ -67,10 +73,11 @@ fn a_line_without_an_equals_keeps_the_whole_line() {
 }
 
 #[test]
-fn an_entry_at_top_level_is_legal() {
-    let out = laid_out("shared/starship = ~/.config\n");
-
-    assert_eq!(out, "shared/starship = ~/.config");
+fn an_entry_at_top_level_is_refused() {
+    assert_eq!(
+        refused("# note\nshared/starship = ~/.config\n"),
+        "2: entry outside a block"
+    );
 }
 
 #[test]
@@ -84,13 +91,13 @@ fn a_nested_block_left_open_is_named_in_the_diagnostic() {
 }
 
 #[test]
-fn a_block_left_open_is_reported_at_the_last_line() {
-    assert_eq!(refused("a {\n  entry\n"), "2: missing } for a");
+fn a_block_left_open_is_reported_where_it_opens() {
+    assert_eq!(refused("a {\n  entry\n"), "1: missing } for a");
 }
 
 #[test]
 fn a_block_left_open_is_named_in_the_diagnostic() {
-    assert_eq!(refused("archie {\n  a = 1\n"), "2: missing } for archie");
+    assert_eq!(refused("archie {\n  a = 1\n"), "1: missing } for archie");
 }
 
 #[test]
@@ -122,9 +129,9 @@ fn a_keyless_line_neither_pads_nor_widens_its_group() {
 
 #[test]
 fn a_group_of_keyless_lines_alone_is_left_as_it_stands() {
-    let out = laid_out("allow {\npath/to/file  label\nother/path\n}\n");
+    let out = laid_out("fonts {\nNoto  Sans\nother/path\n}\n");
 
-    assert_eq!(out, "allow {\n  path/to/file  label\n  other/path\n}");
+    assert_eq!(out, "fonts {\n  Noto  Sans\n  other/path\n}");
 }
 
 #[test]
@@ -139,13 +146,6 @@ fn a_key_exactly_at_the_cap_still_lands_on_the_column() {
             " ".repeat(21)
         )
     );
-}
-
-#[test]
-fn top_level_entries_are_normalised_but_never_aligned() {
-    let out = laid_out("a/very/long/source   =   ~/dest\nb = ~/other\n");
-
-    assert_eq!(out, "a/very/long/source = ~/dest\nb = ~/other");
 }
 
 #[test]
@@ -342,4 +342,41 @@ fn hyphenated_file_pattern_blocks_preserve_literal_equals() {
         assert_eq!(entries(&input), entries(&output));
         assert_eq!(laid_out(&output), output);
     }
+}
+
+#[test]
+fn block_comments_keep_their_text_and_follow_the_indentation() {
+    let input = "#- file\n   note } { = #\n-#\nhost {\na = 1 #- why -#\n#-\n  b = 2\n      -#\nccc = 3 #- spans\n    lines -#\nnested {\n#- one -# d = 4\n}\n}\n#- end -#";
+    let output = laid_out(input);
+    assert_eq!(
+        output,
+        "#- file\n   note } { = #\n-#\nhost {\n  a    = 1 #- why -#\n  #-\n  b = 2\n  -#\n  ccc  = 3 #- spans\n    lines -#\n  nested {\n    #- one -#\n    d  = 4\n  }\n}\n#- end -#"
+    );
+    assert_eq!(laid_out(&output), output);
+    assert_eq!(
+        refused("host {\n  a = 1 #- open\n}"),
+        "2: unterminated comment, expected -#"
+    );
+}
+
+#[test]
+fn quotes_survive_only_where_they_change_the_meaning() {
+    let output = laid_out(
+        "{\na = \"plain\"\nb = 'two words'\nc = `x # y`\nd = \"\"\ne = ' '\n\"f\" = it's\ng =#h\n\"i = j\"\n\"k\"\n}",
+    );
+    assert_eq!(
+        output,
+        "{\n  a  = plain\n  b  = two words\n  c  = `x # y`\n  d  = \"\"\n  e  = ' '\n  f  = it's\n  g  = \"#h\"\n  \"i = j\"\n  k\n}"
+    );
+    assert_eq!(laid_out(&output), output);
+}
+
+#[test]
+fn list_items_carry_aligned_comments() {
+    let output =
+        laid_out("tools {\ngit # vcs\nripgrep # search\nexclude {\n*.lock # generated\n}\n}");
+    assert_eq!(
+        output,
+        "tools {\n  git     # vcs\n  ripgrep # search\n  exclude {\n    *.lock # generated\n  }\n}"
+    );
 }

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use dotfmt_core::language::Language;
 use dotfmt_tailwind::engine::NativeEngine;
 use dotfmt_tailwind::matcher::{Matchers, Pattern};
-use dotfmt_tailwind::{Config, Mode, OrderSource, Sorter};
+use dotfmt_tailwind::{Config, OrderSource, Sorter};
 use serde_json::{Value, json};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -112,7 +112,7 @@ pub fn context(root: &Path, source: &Path, config: Config) -> Context {
             None
         }
     };
-    let sorter = if matches!(config.mode, Mode::Off) {
+    let sorter = if !config.enabled {
         None
     } else {
         match engine {

@@ -26,7 +26,7 @@ fn tailwind() -> Config {
     ]);
     Config {
         tailwind: dotfmt_tailwind::Config {
-            mode: dotfmt_tailwind::Mode::On,
+            enabled: true,
             ..dotfmt_tailwind::Config::default()
         },
         tailwind_sorter: Some(Sorter::new(

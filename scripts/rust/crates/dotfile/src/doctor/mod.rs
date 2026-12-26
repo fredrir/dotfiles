@@ -316,6 +316,9 @@ fn grouped(context: &Context, file: &str, groups: &[String]) -> Result<Vec<block
     let path = context.root_config.join(file);
     let entries = blocks::read(&path)?;
     for entry in &entries {
+        entry
+            .flat()
+            .map_err(|error| format!("{}: {error}", path.display()))?;
         if entry.opens && !context.root.join(&entry.block).is_dir() {
             return Err(format!(
                 "{}:{}: unknown group: {}",

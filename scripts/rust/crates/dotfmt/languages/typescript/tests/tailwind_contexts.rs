@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use dotfmt_tailwind::{Config as TailwindConfig, Mode, OrderTable, Sorter};
+use dotfmt_tailwind::{Config as TailwindConfig, OrderTable, Sorter};
 use dotfmt_typescript::{Config, Dialect, format};
 
 fn table() -> OrderTable {
@@ -19,7 +19,7 @@ fn table() -> OrderTable {
 
 fn tailwind() -> TailwindConfig {
     TailwindConfig {
-        mode: Mode::On,
+        enabled: true,
         ..TailwindConfig::default()
     }
 }
@@ -178,7 +178,7 @@ fn a_pattern_that_matches_nothing_changes_nothing() {
 #[test]
 fn tailwind_off_skips_pattern_expansion() {
     let mut tailwind = tailwind();
-    tailwind.mode = Mode::Off;
+    tailwind.enabled = false;
     tailwind.functions = vec!["/^tw.*$/".to_owned()];
     let config = Config {
         tailwind,
@@ -309,7 +309,7 @@ fn embedded_css_apply_respects_tailwind_apply_and_interpolations() {
 #[test]
 fn tailwind_off_keeps_class_lists_and_apply_untouched() {
     let mut tailwind = tailwind();
-    tailwind.mode = Mode::Off;
+    tailwind.enabled = false;
     let config = Config {
         tailwind,
         tailwind_sorter: None,

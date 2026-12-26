@@ -313,7 +313,13 @@ fn allow_rules_assign_a_label_to_a_glob_and_reject_any_other_form() {
             String::from_utf8(output.stderr).unwrap(),
         )
     };
-    for rule in ["file.txt = github-token", "*.txt=github-token", "file.txt"] {
+    for rule in [
+        "file.txt = github-token",
+        "file.txt = github-token # fixture",
+        "\"file.txt\" = `github-token`",
+        "*.txt=github-token",
+        "file.txt",
+    ] {
         let (clean, error) = scan(rule);
         assert!(clean, "{rule}: {error}");
     }
@@ -322,7 +328,7 @@ fn allow_rules_assign_a_label_to_a_glob_and_reject_any_other_form() {
     for rule in [
         "file.txt github-token",
         "file.txt =",
-        "= github-token",
+        "\"\"",
         "file.txt = github-token npm-token",
     ] {
         let (clean, error) = scan(rule);

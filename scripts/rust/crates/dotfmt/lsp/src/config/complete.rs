@@ -1,5 +1,7 @@
 use std::collections::BTreeSet;
 
+use dotfile_lang::QUOTES;
+use dotfmt_core::config::is_list;
 use dotfmt_core::language::Language;
 use lsp_types::{
     CompletionItem, CompletionItemKind, CompletionTextEdit, Documentation, InsertTextFormat,
@@ -10,7 +12,6 @@ use crate::documents::Document;
 
 use super::schema::{Spec, Type, schema};
 use super::syntax::{Block, Files, Kind, Span, Tree, normalize};
-use super::validate::list_items;
 
 const LANGUAGE_LISTS: [&str; 2] = ["included_languages", "excluded_languages"];
 
@@ -29,8 +30,14 @@ pub fn complete(request: &Request<'_>) -> Vec<CompletionItem> {
         return Vec::new();
     }
     let block = request.tree.innermost(offset);
-    if block.is_some_and(|block| matches!(block.kind, Kind::Files(_))) {
-        return Vec::new();
+    if let Some(block) = block
+        && matches!(block.kind, Kind::Files(_) | Kind::List)
+    {
+        return if LANGUAGE_LISTS.contains(&block.name.as_str()) && request.trigger.is_none() {
+            languages(request, block)
+        } else {
+            Vec::new()
+        };
     }
     let line_start = text[..offset].rfind('\n').map_or(0, |index| index + 1);
     let line_end = text[offset..]
@@ -129,6 +136,12 @@ fn names(request: &Request<'_>, block: Option<&Block>, line: &Line<'_>) -> Vec<C
                 .settings()
                 .filter(|setting| setting.key_span.start != begin)
                 .map(|setting| setting.key.as_str())
+                .chain(
+                    block
+                        .blocks()
+                        .filter(|nested| nested.name_span.start != begin)
+                        .map(|nested| nested.name.as_str()),
+                )
                 .collect();
             let specs: Vec<(&str, &Spec)> = match language {
                 None => schema()
@@ -172,7 +185,7 @@ fn values(
     };
     let key = normalize(&line.before[..equals]);
     let typed = &line.before[equals + 1..];
-    if typed.trim_start().starts_with(['"', '\'']) {
+    if typed.trim_start().starts_with(QUOTES) {
         return Vec::new();
     }
     let Some(spec) = schema().setting(language, &key) else {
@@ -181,11 +194,8 @@ fn values(
     let stop = line.after.find(['#', '}']).unwrap_or(line.after.len());
     let begin = request.offset - typed.trim_start().len();
     let end = request.offset + line.after[..stop].trim_end().len();
-    if language.is_none() && LANGUAGE_LISTS.contains(&key.as_str()) {
-        return languages(request, begin..end);
-    }
-    if matches!(request.trigger, Some('[' | ','))
-        || (request.trigger == Some(' ') && !typed.trim().is_empty())
+    if is_list(&key) && spec.kind == Type::Array
+        || request.trigger == Some(' ') && !typed.trim().is_empty()
     {
         return Vec::new();
     }
@@ -207,29 +217,30 @@ fn values(
             kind: Some(kind),
             detail: (default.as_ref() == Some(value)).then(|| "default".to_owned()),
             sort_text: Some(format!("{index:03}")),
-            text_edit: Some(edit(request, &(begin..end), literal(value))),
+            text_edit: Some(edit(request, &(begin..end), dotfile_lang::value(value))),
             ..CompletionItem::default()
         })
         .collect()
 }
 
-fn languages(request: &Request<'_>, value: Span) -> Vec<CompletionItem> {
+fn languages(request: &Request<'_>, block: &Block) -> Vec<CompletionItem> {
     let text = request.document.text();
     let offset = request.offset;
-    let separator = |ch: char| ch.is_whitespace() || matches!(ch, ',' | '[' | ']');
-    let begin = text[value.start..offset]
-        .char_indices()
-        .rfind(|(_, ch)| separator(*ch))
-        .map_or(value.start, |(index, ch)| {
-            value.start + index + ch.len_utf8()
-        });
-    let end = text[offset..value.end]
+    let separator = |ch: char| ch.is_whitespace() || matches!(ch, '{' | '}' | '#');
+    let begin = text[block.open + 1..offset]
+        .rfind(separator)
+        .map_or(block.open + 1, |index| block.open + 2 + index);
+    let end = text[offset..]
         .find(separator)
-        .map_or(value.end, |index| offset + index);
-    let listed: BTreeSet<Language> = list_items(&text[value.clone()], value.start)
-        .into_iter()
-        .filter(|(span, _)| span.start != begin)
-        .filter_map(|(_, item)| Language::parse(item).ok())
+        .map_or(text.len(), |index| offset + index);
+    let line = text[..begin].rfind('\n').map_or(0, |index| index + 1);
+    if !text[line.max(block.open + 1)..begin].trim().is_empty() {
+        return Vec::new();
+    }
+    let listed: BTreeSet<Language> = block
+        .items()
+        .filter(|item| item.span.start != begin)
+        .filter_map(|item| Language::parse(&item.text).ok())
         .collect();
     Language::ALL
         .into_iter()
@@ -254,6 +265,12 @@ fn setting_item(
     bare: bool,
 ) -> CompletionItem {
     let default = spec.default();
+    if spec.kind == Type::Array {
+        let mut item = block_item(request, span, key, key, &spec.summary(), bare);
+        item.kind = Some(CompletionItemKind::PROPERTY);
+        item.documentation = Some(markdown(&spec.description));
+        return item;
+    }
     let mut values = spec.values();
     if spec.kind == Type::Boolean && default.as_deref() == Some("true") {
         values.reverse();
@@ -268,11 +285,12 @@ fn setting_item(
             format!("{key} = ${{1|{}|}}", choices.join(",")),
             InsertTextFormat::SNIPPET,
         )
-    } else if spec.kind == Type::Array {
-        (format!("{key} = [$1]"), InsertTextFormat::SNIPPET)
     } else if let Some(default) = &default {
         (
-            format!("{key} = ${{1:{}}}", escape(&literal(default), "}")),
+            format!(
+                "{key} = ${{1:{}}}",
+                escape(&dotfile_lang::value(default), "}")
+            ),
             InsertTextFormat::SNIPPET,
         )
     } else {
@@ -366,18 +384,6 @@ pub fn extensions(language: Language) -> String {
         .map(|extension| format!(".{extension}"))
         .collect::<Vec<_>>()
         .join(" ")
-}
-
-fn literal(value: &str) -> String {
-    let plain = !value.is_empty()
-        && value.trim() == value
-        && !value.contains(['#', '}', '\n'])
-        && !value.starts_with(['"', '\'']);
-    if plain {
-        value.to_owned()
-    } else {
-        format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
-    }
 }
 
 fn escape(text: &str, special: &str) -> String {

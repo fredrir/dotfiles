@@ -1123,7 +1123,7 @@ mod tests {
 
     fn config() -> crate::Config {
         let tailwind = TailwindConfig {
-            mode: dotfmt_tailwind::Mode::On,
+            enabled: true,
             ..TailwindConfig::default()
         };
         crate::Config {

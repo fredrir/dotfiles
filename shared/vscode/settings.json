@@ -47,7 +47,7 @@
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
   "[tailwindcss]": {
-    "editor.defaultFormatter": "jkillian.custom-local-formatters",
+    "editor.defaultFormatter": "fredrir.dotfmt",
     "editor.formatOnSave": true,
     "files.autoSave": "off",
   },
@@ -55,17 +55,28 @@
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
   "[json]": {
-    "editor.defaultFormatter": "jkillian.custom-local-formatters"
+    "editor.defaultFormatter": "fredrir.dotfmt"
   },
   "[jsonc]": {
-    "editor.defaultFormatter": "jkillian.custom-local-formatters"
+    "editor.defaultFormatter": "fredrir.dotfmt"
   },
   "[jsonl]": {
-    "editor.defaultFormatter": "jkillian.custom-local-formatters"
+    "editor.defaultFormatter": "fredrir.dotfmt"
   },
   "[tex]": {
+    "editor.defaultFormatter": "fredrir.dotfmt"
+  },
+  "[sql]": {
     "editor.defaultFormatter": "jkillian.custom-local-formatters"
   },
+  "customLocalFormatters.formatters": [
+    {
+      "command": "sqlfluff format -",
+      "languages": [
+        "sql"
+      ]
+    }
+  ],
   "[lua]": {
     "editor.quickSuggestions": {
       "other": true,
@@ -76,124 +87,38 @@
     "editor.quickSuggestionsDelay": 1,
     "editor.suggest.snippetsPreventQuickSuggestions": false,
     "editor.formatOnSave": true,
-    "editor.defaultFormatter": "jkillian.custom-local-formatters"
+    "editor.defaultFormatter": "fredrir.dotfmt"
   },
   "[toml]": {
-    "editor.defaultFormatter": "jkillian.custom-local-formatters"
+    "editor.defaultFormatter": "fredrir.dotfmt"
   },
   "[rust]": {
     "editor.defaultFormatter": "rust-lang.rust-analyzer"
   },
   "[go]": {},
   "[markdown]": {
-    "editor.defaultFormatter": "jkillian.custom-local-formatters",
+    "editor.defaultFormatter": "fredrir.dotfmt",
     "editor.formatOnSave": false,
     "files.autoSave": "off",
   },
   "[skill][chatagent][instructions][prompt]": {
-    "editor.defaultFormatter": "jkillian.custom-local-formatters"
+    "editor.defaultFormatter": "fredrir.dotfmt"
   },
   "[nix]": {
     "editor.insertSpaces": true,
     "editor.tabSize": 2
   },
-  "customLocalFormatters.formatters": [
-    {
-      "command": "dotfmt -l tailwind -eq --stdin \"${file}\"",
-      "languages": [
-        "tailwindcss"
-      ]
-    },
-    {
-      "command": "sqlfluff format -",
-      "languages": [
-        "sql"
-      ]
-    },
-    {
-      "command": "dotfmt -l bib -eq --stdin \"${file}\"",
-      "languages": [
-        "bibtex",
-        "bib"
-      ]
-    },
-    {
-      "command": "dotfmt -l json -eq --stdin \"${file}\"",
-      "languages": [
-        "json"
-      ]
-    },
-    {
-      "command": "dotfmt -l json -eq --dialect jsonc --stdin \"${file}\"",
-      "languages": [
-        "jsonc"
-      ]
-    },
-    {
-      "command": "dotfmt -l json -eq --dialect jsonl --stdin \"${file}\"",
-      "languages": [
-        "jsonl",
-        "ndjson"
-      ]
-    },
-    {
-      "command": "dotfmt -l conf -eq --stdin \"${file}\"",
-      "languages": [
-        "properties"
-      ]
-    },
-    {
-      "command": "dotfmt -l latex -eq --stdin \"${file}\"",
-      "languages": [
-        "latex"
-      ]
-    },
-    {
-      "command": "dotfmt -l lua -eq --stdin \"${file}\"",
-      "languages": [
-        "lua"
-      ]
-    },
-    {
-      "command": "dotfmt -l markdown -eq --stdin \"${file}\"",
-      "languages": [
-        "markdown",
-        "skill",
-        "chatagent",
-        "instructions",
-        "prompt"
-      ]
-    },
-    {
-      "command": "dotfmt -l yaml -eq --stdin \"${file}\"",
-      "languages": [
-        "yaml"
-      ]
-    },
-    {
-      "command": "dotfmt -l toml -eq --stdin \"${file}\"",
-      "languages": [
-        "toml"
-      ]
-    }
-  ],
   "[yaml]": {
-    "editor.defaultFormatter": "jkillian.custom-local-formatters",
-  },
-  "[sql]": {
-    "editor.defaultFormatter": "jkillian.custom-local-formatters"
+    "editor.defaultFormatter": "fredrir.dotfmt",
   },
   "[properties]": {
-    "editor.defaultFormatter": "jkillian.custom-local-formatters"
+    "editor.defaultFormatter": "fredrir.dotfmt"
   },
   "files.associations": {
     "*.css": "tailwindcss",
     "*.hujson": "jsonc",
     "*.lua": "lua",
     "*.jsonlines": "jsonl",
-    "*.dotfile": "properties",
-    "dotfmt.dotfile": "dotfmt",
-    "dotfmt.*.dotfile": "dotfmt",
     "*.ctx": "latex",
     "*.mkii": "latex",
     "*.mkiv": "latex",

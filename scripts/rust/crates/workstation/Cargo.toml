@@ -12,6 +12,7 @@ workspace = true
 walk = ["dep:rayon"]
 
 [dependencies]
+dotfile-lang.workspace  = true
 ui-cli.workspace        = true
 ui-theme                = { workspace = true, features = ["clap"] }
 ui-terminal.workspace   = true

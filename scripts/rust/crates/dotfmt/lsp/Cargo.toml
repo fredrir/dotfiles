@@ -10,6 +10,7 @@ workspace = true
 
 [dependencies]
 crossbeam-channel.workspace = true
+dotfile-lang.workspace      = true
 dotfmt                      = { path = "../cli" }
 dotfmt-core.workspace       = true
 dotfmt-css.workspace        = true

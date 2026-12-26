@@ -113,7 +113,7 @@ markdown {} # enabled
 }
 
 #[test]
-fn top_level_compact_brace_tokens_remain_literal() {
+fn top_level_compact_braces_are_blocks() {
     let original = "json{foo,bar}\nlua{width=120}\ninclude{foo,bar}\n";
     let root = tree_pairs(&[
         ("dotfmt.dotfile", "conf {}\n"),
@@ -123,7 +123,7 @@ fn top_level_compact_brace_tokens_remain_literal() {
     assert!(output.success(), "{output:?}");
     assert_eq!(
         fs::read_to_string(root.path().join("ordinary.dotfile")).unwrap(),
-        original.trim_end()
+        "json {\n  foo,bar\n}\nlua {\n  width  = 120\n}\ninclude {\n  foo,bar\n}"
     );
 }
 

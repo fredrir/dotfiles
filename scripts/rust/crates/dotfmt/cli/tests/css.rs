@@ -8,7 +8,7 @@ use testkit::tree_pairs;
 
 #[test]
 fn extensionless_scss_alias_formats_variables_and_nesting() {
-    let root = tree_pairs(&[("dotfmt.dotfile", "css {\n tailwind = off\n}\n")]);
+    let root = tree_pairs(&[("dotfmt.dotfile", "css {\n tailwind = false\n}\n")]);
     let input = "$brand:red;\n.a{color:$brand;&:hover{color:darken($brand,10%)}}\n";
     let output = dotfmt(root.path()).args(["-l", "scss"]).stdin(input).run();
     assert!(output.success(), "{output:?}");
@@ -29,7 +29,7 @@ fn formats_css_scss_and_tailwind_apply() {
     let root = tree_pairs(&[
         (
             "dotfmt.dotfile",
-            "css {\n width = 80\n tailwind = on\n tailwind_order = rust\n}\n",
+            "css {\n width = 80\n tailwind = true\n tailwind_order = rust\n}\n",
         ),
         (
             "app.css",

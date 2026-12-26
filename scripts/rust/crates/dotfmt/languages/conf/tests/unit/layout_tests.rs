@@ -103,17 +103,17 @@ fn quoted_escaped_and_unseparated_hashes_remain_value_data() {
     }
     assert!(line_for(&output, "quoted_only").ends_with("\"  untouched # bytes  \""));
     assert!(line_for(&output, "literal_only").ends_with("part#number"));
-    assert!(line_for(&output, "hash").ends_with("=#literal"));
+    assert!(line_for(&output, "hash").ends_with("= \"#literal\""));
 }
 
 #[test]
-fn bare_pattern_data_keeps_literal_hashes_and_escaped_trailing_spaces() {
+fn bare_pattern_data_keeps_attached_hashes_and_escaped_trailing_spaces() {
     let input =
-        "excluded_files {\nfile#name\nfile=name # literal pattern text\n\\#leading\nspace\\ \n}\n";
+        "excluded_files {\nfile#name\nfile=name # why it is here\n\\#leading\nspace\\ \n}\n";
     let output = formatted(input, &Config::default());
     for pattern in [
         "file#name",
-        "file=name # literal pattern text",
+        "file=name # why it is here",
         "\\#leading",
         "space\\ ",
     ] {
@@ -243,8 +243,8 @@ fn unicode_keys_and_values_align_by_columns_instead_of_utf8_byte_offsets() {
 }
 
 #[test]
-fn whitespace_prefixed_part_numbers_and_tags_preserve_literal_value_bytes() {
-    let input = "group {\nGPU = board #42\ntag = firmware  #release\nlonger = an unrelated longer value # annotation\n}\n";
+fn part_numbers_and_tags_after_a_space_need_quotes_to_stay_data() {
+    let input = "group {\nGPU = \"board #42\"\ntag = 'firmware  #release'\nlonger = an unrelated longer value # annotation\n}\n";
     for align in [false, true] {
         let output = formatted(
             input,
@@ -253,7 +253,7 @@ fn whitespace_prefixed_part_numbers_and_tags_preserve_literal_value_bytes() {
                 ..Config::default()
             },
         );
-        for (key, expected) in [("GPU", "board #42"), ("tag", "firmware  #release")] {
+        for (key, expected) in [("GPU", "\"board #42\""), ("tag", "'firmware  #release'")] {
             let (_, value) = line_for(&output, key).split_once('=').unwrap();
             assert_eq!(value.trim_start(), expected, "{output}");
         }
@@ -261,14 +261,11 @@ fn whitespace_prefixed_part_numbers_and_tags_preserve_literal_value_bytes() {
 }
 
 #[test]
-fn part_numbers_before_real_comments_remain_data_and_empty_comments_align() {
-    let input = "group {\nGPU = board #42 # model\ntag = firmware #release # channel\nlonger = an unrelated longer value #\n}\n";
+fn a_hash_after_a_space_starts_the_comment_and_empty_comments_align() {
+    let input = "group {\nGPU = board#42 # model\ntag = firmware #release\nlonger = an unrelated longer value #\n}\n";
     let output = formatted(input, &Config::default());
-    assert!(line_for(&output, "GPU").contains("board #42"), "{output}");
-    assert!(
-        line_for(&output, "tag").contains("firmware #release"),
-        "{output}"
-    );
+    assert!(line_for(&output, "GPU").contains("= board#42 "), "{output}");
+    assert!(line_for(&output, "tag").ends_with(" #release"), "{output}");
     let column = marker_column(&output, "GPU");
     for key in ["tag", "longer"] {
         assert_eq!(marker_column(&output, key), column, "{output}");

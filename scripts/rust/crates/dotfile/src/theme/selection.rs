@@ -1,10 +1,11 @@
 use super::{Result, emitters::Target, model::Repository};
 use crate::hosts::FILE;
+use dotfile_lang::{Block, edit};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
 };
-use workstation::blocks::{self, Comments, Syntax};
+use workstation::blocks;
 
 const DEFAULT: &str = "theme";
 const FALLBACK_GROUP: &str = "shared";
@@ -49,12 +50,7 @@ impl Selection {
         Self::parse(repo, targets, &source)
     }
     pub fn parse(repo: &Repository, targets: &[Target], source: &str) -> Result<Self> {
-        let syntax = Syntax {
-            comments: Comments::Inline,
-            unnamed: true,
-            sections: true,
-        };
-        let entries = blocks::parse_with(source, syntax).map_err(|e| format!("{FILE} {e}"))?;
+        let entries = blocks::parse(source).map_err(|e| format!("{FILE} {e}"))?;
         let mut theme = None;
         let mut scopes = BTreeMap::new();
         let mut errors = Vec::new();
@@ -87,7 +83,6 @@ impl Selection {
                 opened = true;
                 continue;
             }
-            let value = value.trim_matches(['\'', '"']);
             if value.is_empty() {
                 errors.push(format!("line {number}: '{key}' has no profile"));
             } else if !repo.themes.contains_key(value) {
@@ -180,55 +175,43 @@ pub fn scope(scope: &str, targets: &[Target]) -> Result<Scope> {
         inventory.keys().cloned().collect::<Vec<_>>().join(", ")
     ))
 }
-fn code(line: &str) -> &str {
-    line.split('#').next().unwrap_or("").trim()
-}
-fn key(line: &str) -> &str {
-    code(line).split('=').next().unwrap_or("").trim()
-}
-fn unnamed(lines: &[String]) -> Option<std::ops::Range<usize>> {
-    let start = lines.iter().position(|line| code(line) == "{")? + 1;
-    let length = lines[start..].iter().position(|line| code(line) == "}")?;
-    Some(start..start + length)
-}
-fn assign(line: &str, value: &str) -> String {
-    let (body, comment) = line.split_at(line.find('#').unwrap_or(line.len()));
-    let (head, tail) = body.split_once('=').unwrap_or((body, ""));
-    let lead = &tail[..tail.len() - tail.trim_start().len()];
-    let lead = if lead.is_empty() { " " } else { lead };
-    let trail = &tail[tail.trim_end().len()..];
-    format!("{head}={lead}{value}{trail}{comment}")
+fn unnamed(source: &str) -> Option<Block> {
+    blocks::tree(source)
+        .ok()?
+        .iter()
+        .find(|node| node.name.text.is_empty())?
+        .block()
+        .cloned()
 }
 pub fn switched(source: &str, selection: &Selection, scope: &Scope, profile: &str) -> String {
-    let mut lines = source.lines().map(str::to_string).collect::<Vec<_>>();
-    let Some(block) = unnamed(&lines) else {
+    let Some(block) = unnamed(source) else {
         return source.to_string();
     };
-    let entry = block
-        .clone()
-        .find(|index| key(&lines[*index]) == scope.key());
-    match entry {
-        Some(index) => lines[index] = assign(&lines[index], profile),
-        None => {
-            let indent = block
-                .clone()
-                .find(|index| !code(&lines[*index]).is_empty())
-                .map(|index| &lines[index][..lines[index].len() - lines[index].trim_start().len()])
-                .filter(|indent| !indent.is_empty())
-                .unwrap_or("  ");
-            lines.insert(block.end, format!("{indent}{} = {profile}", scope.key()));
-        }
-    }
-    if *scope == Scope::Global {
-        for index in block.rev() {
-            if selection.scopes.contains_key(key(&lines[index])) {
-                lines.remove(index);
+    let entry = format!("{} = {}", blocks::key(scope.key()), blocks::value(profile));
+    let mut found = false;
+    let mut edits = Vec::new();
+    for node in &block.nodes {
+        let Some(value) = node.value() else {
+            continue;
+        };
+        if node.name.text == scope.key() {
+            found = true;
+            if value.text.is_empty() {
+                edits.push((node.span.clone(), entry.clone()));
+            } else if value.text != profile {
+                edits.push((value.span.clone(), blocks::value(profile)));
             }
+        } else if *scope == Scope::Global && selection.scopes.contains_key(&node.name.text) {
+            edits.push((edit::removal(source, &node.span), String::new()));
         }
     }
-    if lines.iter().map(String::as_str).eq(source.lines()) {
+    let mut text = if found {
         source.to_string()
     } else {
-        lines.join("\n") + "\n"
+        edit::append(source, &block, &entry)
+    };
+    for (span, replacement) in edits.into_iter().rev() {
+        text.replace_range(span, &replacement);
     }
+    text
 }

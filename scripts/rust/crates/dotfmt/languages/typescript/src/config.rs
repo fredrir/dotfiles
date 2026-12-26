@@ -495,7 +495,7 @@ impl Config {
     }
 
     pub fn tailwind_enabled(&self) -> bool {
-        !matches!(self.tailwind.mode, dotfmt_tailwind::Mode::Off)
+        self.tailwind.enabled
     }
 
     pub fn format_fix_selection(&self) -> Option<FixSelection> {

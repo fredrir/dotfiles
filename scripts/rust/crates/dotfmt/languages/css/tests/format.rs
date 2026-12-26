@@ -30,7 +30,7 @@ fn tailwind_config() -> Config {
         tailwind_sorter: Some(sorter()),
         ..Config::default()
     };
-    config.tailwind.mode = dotfmt_tailwind::Mode::On;
+    config.tailwind.enabled = true;
     config
 }
 
@@ -292,7 +292,7 @@ fn sorting_is_a_noop_without_a_sorter_or_when_disabled() {
     );
 
     let mut disabled = tailwind_config();
-    disabled.tailwind.mode = dotfmt_tailwind::Mode::Off;
+    disabled.tailwind.enabled = false;
     assert_eq!(
         run_with(&disabled, input, Dialect::Css),
         "a {\n  @apply p-4 m-2;\n}\n"

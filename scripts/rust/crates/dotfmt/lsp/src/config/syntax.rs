@@ -1,7 +1,8 @@
 use std::ops::Range;
 
+use dotfile_lang::{COMMENT_CLOSE, COMMENT_OPEN, Kind as Shape, Node, Text};
+use dotfmt_core::config::is_list;
 use dotfmt_core::language::Language;
-use dotfmt_core::syntax::{QuoteMode, scan};
 
 pub type Span = Range<usize>;
 
@@ -12,13 +13,19 @@ pub const EXCLUDED_FILES: &str = "excluded_files";
 pub struct Tree {
     pub blocks: Vec<Block>,
     pub errors: Vec<Error>,
-    pub comments: Vec<Span>,
+    pub comments: Vec<Comment>,
 }
 
 #[derive(Debug)]
 pub struct Error {
     pub span: Span,
-    pub message: &'static str,
+    pub message: String,
+}
+
+#[derive(Debug)]
+pub struct Comment {
+    pub span: Span,
+    closed: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,6 +48,7 @@ pub enum Kind {
     Global,
     Language(Language),
     Files(Files),
+    List,
     Unknown,
 }
 
@@ -59,22 +67,15 @@ pub struct Block {
 pub enum Entry {
     Setting(Setting),
     Block(Block),
-    Pattern(Span),
+    Item(Text),
 }
 
 #[derive(Clone, Debug)]
 pub struct Setting {
     pub key: String,
     pub key_span: Span,
-    pub value: Option<Value>,
+    pub value: Option<Text>,
     pub span: Span,
-}
-
-#[derive(Clone, Debug)]
-pub struct Value {
-    pub text: String,
-    pub span: Span,
-    pub quoted: bool,
 }
 
 impl Block {
@@ -90,6 +91,21 @@ impl Block {
             Entry::Block(block) => Some(block),
             _ => None,
         })
+    }
+
+    pub fn items(&self) -> impl Iterator<Item = &Text> {
+        self.entries.iter().filter_map(|entry| match entry {
+            Entry::Item(item) => Some(item),
+            _ => None,
+        })
+    }
+
+    pub fn label(&self) -> Span {
+        if self.name_span.is_empty() {
+            self.open..self.open + 1
+        } else {
+            self.name_span.clone()
+        }
     }
 
     pub fn contains(&self, offset: usize) -> bool {
@@ -112,9 +128,10 @@ impl Tree {
     }
 
     pub fn in_comment(&self, offset: usize) -> bool {
-        self.comments
-            .iter()
-            .any(|comment| comment.start < offset && offset <= comment.end)
+        self.comments.iter().any(|comment| {
+            comment.span.start < offset
+                && (offset < comment.span.end || (offset == comment.span.end && !comment.closed))
+        })
     }
 }
 
@@ -123,274 +140,102 @@ pub fn normalize(name: &str) -> String {
 }
 
 pub fn parse(source: &str) -> Tree {
-    let mut parser = Parser {
-        source,
-        offset: if source.starts_with('\u{feff}') {
-            '\u{feff}'.len_utf8()
-        } else {
-            0
-        },
-        tree: Tree::default(),
+    let document = dotfile_lang::parse(source);
+    let mut tree = Tree {
+        blocks: Vec::new(),
+        errors: document
+            .errors
+            .into_iter()
+            .map(|error| Error {
+                span: error.span,
+                message: error.kind.to_string(),
+            })
+            .collect(),
+        comments: document
+            .comments
+            .into_iter()
+            .map(|comment| {
+                let text = &source[comment.span.clone()];
+                Comment {
+                    closed: text
+                        .strip_prefix(COMMENT_OPEN)
+                        .is_some_and(|body| body.ends_with(COMMENT_CLOSE)),
+                    span: comment.span,
+                }
+            })
+            .collect(),
     };
-    while parser.skip() {
-        let start = parser.offset;
-        parser.take_while(|ch| !matches!(ch, '{' | '}' | '\n' | '=' | '#'));
-        if parser.peek() == Some('{') {
-            let block = parser.block(start, false);
-            parser.tree.blocks.push(block);
-            continue;
+    for node in document.nodes {
+        if let Entry::Block(block) = tree.entry(node, None) {
+            tree.blocks.push(block);
         }
-        if matches!(parser.peek(), Some('}')) && parser.offset == start {
-            parser.bump();
-        } else if parser.peek() == Some('=') {
-            parser.take_while(|ch| ch != '\n');
-        }
-        let end = start + parser.source[start..parser.offset].trim_end().len();
-        parser.error(start..end, "expected a block followed by '{'");
     }
-    parser.tree
+    tree
 }
 
-struct Parser<'a> {
-    source: &'a str,
-    offset: usize,
-    tree: Tree,
-}
-
-impl Parser<'_> {
-    fn peek(&self) -> Option<char> {
-        self.source[self.offset..].chars().next()
+impl Tree {
+    fn error(&mut self, span: Span, message: &str) {
+        self.errors.push(Error {
+            span,
+            message: message.to_owned(),
+        });
     }
 
-    fn bump(&mut self) -> Option<char> {
-        let ch = self.peek()?;
-        self.offset += ch.len_utf8();
-        Some(ch)
-    }
-
-    fn take_while(&mut self, keep: impl Fn(char) -> bool) {
-        while self.peek().is_some_and(&keep) {
-            self.bump();
-        }
-    }
-
-    fn error(&mut self, span: Span, message: &'static str) {
-        self.tree.errors.push(Error { span, message });
-    }
-
-    fn skip(&mut self) -> bool {
-        loop {
-            self.take_while(char::is_whitespace);
-            if self.peek() != Some('#') {
-                return self.peek().is_some();
-            }
-            let start = self.offset;
-            self.take_while(|ch| ch != '\n');
-            let end = start + self.source[start..self.offset].trim_end().len();
-            self.tree.comments.push(start..end);
-        }
-    }
-
-    fn block(&mut self, start: usize, nested: bool) -> Block {
-        let raw = &self.source[start..self.offset];
-        let trimmed = raw.trim();
-        let open = self.offset;
-        let name_start = start + (raw.len() - raw.trim_start().len());
-        let name_span = if trimmed.is_empty() {
-            open..open
-        } else {
-            name_start..name_start + trimmed.len()
-        };
-        let name = normalize(trimmed);
-        let kind = match name.as_str() {
-            "" if !nested => Kind::Global,
-            INCLUDED_FILES | "include" => Kind::Files(Files::Included),
-            EXCLUDED_FILES | "exclude" => Kind::Files(Files::Excluded),
-            name => Language::parse(name).map_or(Kind::Unknown, Kind::Language),
-        };
-        self.bump();
-        let (entries, close) = if matches!(kind, Kind::Files(_)) {
-            self.patterns()
-        } else {
-            self.settings()
-        };
-        if close.is_none() {
-            let span = if name_span.is_empty() {
-                open..open + 1
-            } else {
-                name_span.clone()
-            };
-            self.error(
-                span,
-                if matches!(kind, Kind::Files(_)) {
-                    "unterminated file-pattern block"
-                } else {
-                    "unterminated configuration block"
-                },
-            );
-        }
-        Block {
-            name,
-            span: name_span.start..self.offset,
-            name_span,
-            kind,
-            open,
-            close,
-            entries,
-        }
-    }
-
-    fn settings(&mut self) -> (Vec<Entry>, Option<usize>) {
-        let mut entries = Vec::new();
-        loop {
-            if !self.skip() {
-                return (entries, None);
-            }
-            if self.peek() == Some('}') {
-                let close = self.offset;
-                self.bump();
-                return (entries, Some(close));
-            }
-            let start = self.offset;
-            self.take_while(|ch| !matches!(ch, '=' | '{' | '}' | '\n' | '#'));
-            let trimmed = self.source[start..self.offset].trim();
-            let key_span = start..start + trimmed.len();
-            let valid = !trimmed.is_empty() && !trimmed.chars().any(char::is_whitespace);
-            match self.peek() {
-                Some('{') => entries.push(Entry::Block(self.block(start, true))),
-                Some('=') => {
-                    let equals = self.offset;
-                    let key = normalize(trimmed);
-                    self.bump();
-                    let value = match self.value() {
-                        Ok(value) => Some(value),
-                        Err((span, message)) => {
-                            if valid {
-                                let span = if span.is_empty() {
-                                    equals..equals + 1
-                                } else {
-                                    span
-                                };
-                                self.error(span, message);
-                            }
-                            None
-                        }
-                    };
-                    if !valid {
-                        let span = if key_span.is_empty() {
-                            equals..equals + 1
-                        } else {
-                            key_span
-                        };
-                        self.error(span, "expected a setting in the form key = value");
-                        continue;
-                    }
-                    let end = value.as_ref().map_or(equals + 1, |value| value.span.end);
-                    entries.push(Entry::Setting(Setting {
-                        key,
-                        key_span,
-                        value,
-                        span: start..end,
-                    }));
+    fn entry(&mut self, node: Node, parent: Option<Kind>) -> Entry {
+        let list = matches!(parent, Some(Kind::Files(_) | Kind::List));
+        match node.kind {
+            Shape::Item => {
+                if !list {
+                    self.error(
+                        node.name.span.clone(),
+                        "expected a setting in the form key = value",
+                    );
                 }
-                _ => self.error(key_span, "expected a setting in the form key = value"),
+                Entry::Item(node.name)
             }
-        }
-    }
-
-    fn value(&mut self) -> Result<Value, (Span, &'static str)> {
-        self.take_while(|ch| ch == ' ' || ch == '\t');
-        let start = self.offset;
-        if let Some(quote @ ('"' | '\'')) = self.peek() {
-            self.bump();
-            let mut text = String::new();
-            loop {
-                match self.bump() {
-                    Some(ch) if ch == quote => break,
-                    Some('\\') => match self.bump() {
-                        Some(ch) if ch == quote || ch == '\\' => text.push(ch),
-                        Some(ch) => {
-                            text.push('\\');
-                            text.push(ch);
-                        }
-                        None => return Err((start..self.offset, "unterminated quoted value")),
-                    },
-                    Some('\n') => {
-                        self.offset -= 1;
-                        return Err((start..self.offset, "unterminated quoted value"));
-                    }
-                    None => return Err((start..self.offset, "unterminated quoted value")),
-                    Some(ch) => text.push(ch),
+            Shape::Setting { equals, value } => {
+                if list {
+                    self.error(node.span.clone(), "expected one item per line");
+                } else if node.name.text.chars().any(char::is_whitespace) {
+                    self.error(
+                        node.name.span.clone(),
+                        "expected a setting in the form key = value",
+                    );
                 }
-            }
-            let end = self.offset;
-            self.take_while(|ch| ch == ' ' || ch == '\t' || ch == '\r');
-            if self
-                .peek()
-                .is_some_and(|ch| !matches!(ch, '\n' | '#' | '}'))
-            {
-                let trailing = self.offset;
-                self.take_while(|ch| !matches!(ch, '\n' | '#' | '}'));
-                let stop = trailing + self.source[trailing..self.offset].trim_end().len();
-                return Err((trailing..stop, "unexpected text after quoted value"));
-            }
-            return Ok(Value {
-                text,
-                span: start..end,
-                quoted: true,
-            });
-        }
-        self.take_while(|ch| !matches!(ch, '\n' | '}' | '#'));
-        let raw = &self.source[start..self.offset];
-        let trimmed = raw.trim();
-        if trimmed.is_empty() {
-            return Err((start..start, "missing setting value"));
-        }
-        let begin = start + (raw.len() - raw.trim_start().len());
-        Ok(Value {
-            text: trimmed.to_owned(),
-            span: begin..begin + trimmed.len(),
-            quoted: false,
-        })
-    }
-
-    fn patterns(&mut self) -> (Vec<Entry>, Option<usize>) {
-        let mut entries = Vec::new();
-        loop {
-            if !self.skip() {
-                return (entries, None);
-            }
-            if self.peek() == Some('}') {
-                let close = self.offset;
-                self.bump();
-                return (entries, Some(close));
-            }
-            let start = self.offset;
-            let mut end = start;
-            let mut separator = false;
-            let mut previous_space = true;
-            let mut braces = 0usize;
-            for token in scan(&self.source[start..], QuoteMode::Start) {
-                let ch = token.character;
-                if ch == '\n' {
-                    break;
+                let missing = value.text.is_empty() && !value.quoted;
+                if missing {
+                    self.error(equals..equals + 1, "missing setting value");
                 }
-                if ch == '}' && token.is_structural() {
-                    if braces > 0 {
-                        braces -= 1;
-                    } else if separator || !previous_space {
-                        break;
-                    }
-                } else if ch == '{' && token.is_structural() {
-                    braces += 1;
-                }
-                separator = ch.is_whitespace() && token.is_structural();
-                previous_space = ch.is_whitespace();
-                end = start + token.span.end;
+                Entry::Setting(Setting {
+                    key: normalize(&node.name.text),
+                    key_span: node.name.span,
+                    value: (!missing).then_some(value),
+                    span: node.span,
+                })
             }
-            self.offset = end;
-            let length = self.source[start..end].trim_end().len();
-            entries.push(Entry::Pattern(start..start + length));
+            Shape::Block(inner) => {
+                let name = normalize(&node.name.text);
+                let kind = match name.as_str() {
+                    "" if parent.is_none() => Kind::Global,
+                    INCLUDED_FILES | "include" => Kind::Files(Files::Included),
+                    EXCLUDED_FILES | "exclude" => Kind::Files(Files::Excluded),
+                    name if parent.is_some() && is_list(name) => Kind::List,
+                    name => Language::parse(name).map_or(Kind::Unknown, Kind::Language),
+                };
+                Entry::Block(Block {
+                    name,
+                    name_span: node.name.span,
+                    kind,
+                    open: inner.open,
+                    close: inner.close,
+                    span: node.span,
+                    entries: inner
+                        .nodes
+                        .into_iter()
+                        .map(|child| self.entry(child, Some(kind)))
+                        .collect(),
+                })
+            }
         }
     }
 }

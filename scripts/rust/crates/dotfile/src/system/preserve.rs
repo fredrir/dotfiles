@@ -13,6 +13,9 @@ pub fn load(marker: &Path, entries: &[SecretEntry]) -> Result<Preserved, String>
         if entry.block != "preserve" {
             return Err(format!("{}: unknown block {}", at(), entry.block));
         }
+        entry
+            .flat()
+            .map_err(|error| format!("{}: {error}", marker.display()))?;
         if entry.opens {
             continue;
         }

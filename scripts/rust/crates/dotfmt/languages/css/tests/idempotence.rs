@@ -38,7 +38,7 @@ fn tailwind_config() -> Config {
         tailwind_sorter: Some(sorter()),
         ..Config::default()
     };
-    config.tailwind.mode = dotfmt_tailwind::Mode::On;
+    config.tailwind.enabled = true;
     config
 }
 

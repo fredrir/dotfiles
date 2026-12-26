@@ -1133,7 +1133,7 @@ mod tests {
     #[test]
     fn apply_normalization_survives_tailwind_being_off() {
         let mut off = config();
-        off.tailwind.mode = dotfmt_tailwind::Mode::Off;
+        off.tailwind.enabled = false;
         let output = crate::format::format(
             Path::new("style.css"),
             "a{@apply p-4 /* keep */ m-2;}\n",

@@ -11,7 +11,7 @@ fn formats_typescript_tsx_and_reports_diagnostics() {
     let root = tree_pairs(&[
         (
             "dotfmt.dotfile",
-            "typescript {\n width = 80\n tailwind = off\n type_aware = false\n}\n",
+            "typescript {\n width = 80\n tailwind = false\n type_aware = false\n}\n",
         ),
         (
             "a.tsx",
@@ -37,7 +37,7 @@ fn formats_typescript_tsx_and_reports_diagnostics() {
 fn extensionless_tsx_alias_formats_jsx_from_editor_stdin() {
     let root = tree_pairs(&[(
         "dotfmt.dotfile",
-        "typescript {\n tailwind = off\n type_aware = false\n}\n",
+        "typescript {\n tailwind = false\n type_aware = false\n}\n",
     )]);
     let output = dotfmt(root.path())
         .args(["-e", "-l", "tsx"])
@@ -55,7 +55,7 @@ fn extensionless_tsx_alias_formats_jsx_from_editor_stdin() {
 fn extension_bearing_stdin_keeps_filename_dialect_over_alias() {
     let root = tree_pairs(&[(
         "dotfmt.dotfile",
-        "typescript {\n tailwind = off\n type_aware = false\n}\n",
+        "typescript {\n tailwind = false\n type_aware = false\n}\n",
     )]);
     let input = "const App=()=> <div>{value}</div>\n";
     let output = dotfmt(root.path())
@@ -84,7 +84,7 @@ fn fix_unsafe_does_not_delete_a_module_with_a_malformed_tsconfig() {
     let root = tree_pairs(&[
         (
             "dotfmt.dotfile",
-            "typescript {\n tailwind = off\n type_aware = false\n}\n",
+            "typescript {\n tailwind = false\n type_aware = false\n}\n",
         ),
         (
             "package.json",

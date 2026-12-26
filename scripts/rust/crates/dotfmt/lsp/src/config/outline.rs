@@ -12,12 +12,7 @@ pub fn symbols(document: &Document, tree: &Tree) -> Vec<DocumentSymbol> {
 }
 
 fn block_symbol(document: &Document, block: &Block) -> DocumentSymbol {
-    let text = document.text();
-    let selection = if block.name_span.is_empty() {
-        block.open..block.open + 1
-    } else {
-        block.name_span.clone()
-    };
+    let selection = block.label();
     let children = block
         .entries
         .iter()
@@ -32,13 +27,13 @@ fn block_symbol(document: &Document, block: &Block) -> DocumentSymbol {
                 &setting.key_span,
                 Vec::new(),
             ),
-            Entry::Pattern(span) => symbol(
+            Entry::Item(item) => symbol(
                 document,
-                text[span.clone()].to_owned(),
+                item.text.clone(),
                 None,
                 SymbolKind::STRING,
-                span,
-                span,
+                &item.span,
+                &item.span,
                 Vec::new(),
             ),
         })
@@ -46,6 +41,7 @@ fn block_symbol(document: &Document, block: &Block) -> DocumentSymbol {
     let (name, kind) = match block.kind {
         Kind::Global => ("global".to_owned(), SymbolKind::NAMESPACE),
         Kind::Files(files) => (files.name().to_owned(), SymbolKind::ARRAY),
+        Kind::List => (block.name.clone(), SymbolKind::ARRAY),
         Kind::Language(_) => (block.name.clone(), SymbolKind::MODULE),
         Kind::Unknown if block.name.is_empty() => ("{}".to_owned(), SymbolKind::OBJECT),
         Kind::Unknown => (block.name.clone(), SymbolKind::OBJECT),
@@ -90,16 +86,17 @@ pub fn folding(document: &Document, tree: &Tree) -> Vec<FoldingRange> {
     }
     let mut run: Option<(u32, u32)> = None;
     for comment in &tree.comments {
-        let line = document.position(comment.start).line;
+        let line = document.position(comment.span.start).line;
+        let end = document.position(comment.span.end).line;
         let alone = document
             .line_text(line as usize)
             .trim_start()
             .starts_with('#');
         run = match run {
-            Some((first, last)) if alone && line == last + 1 => Some((first, line)),
+            Some((first, last)) if alone && line == last + 1 => Some((first, end)),
             previous => {
                 ranges.extend(previous.and_then(comment_fold));
-                alone.then_some((line, line))
+                (alone || end > line).then_some((line, end))
             }
         };
     }

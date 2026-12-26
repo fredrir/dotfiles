@@ -171,14 +171,14 @@ fn fixes_off_is_byte_identical_to_plain_formatting() {
     let off = tree_pairs(&[
         (
             "dotfmt.dotfile",
-            "typescript { fixes = off\n tailwind = off\n type_aware = false }\n",
+            "typescript { fixes = off\n tailwind = false\n type_aware = false }\n",
         ),
         ("a.ts", input),
     ]);
     let plain = tree_pairs(&[
         (
             "dotfmt.dotfile",
-            "typescript { tailwind = off\n type_aware = false }\n",
+            "typescript { tailwind = false\n type_aware = false }\n",
         ),
         ("a.ts", input),
     ]);
@@ -200,7 +200,7 @@ fn fixes_safe_removes_unused_imports_and_is_idempotent() {
     let root = tree_pairs(&[
         (
             "dotfmt.dotfile",
-            "typescript { fixes = safe\n tailwind = off\n type_aware = false }\n",
+            "typescript { fixes = safe\n tailwind = false\n type_aware = false }\n",
         ),
         (
             "a.ts",
@@ -231,7 +231,7 @@ fn fixes_off_and_safe_leave_an_unselected_category_alone() {
     let root = tree_pairs(&[
         (
             "dotfmt.dotfile",
-            "typescript { fixes = off\n tailwind = off\n type_aware = false }\n",
+            "typescript { fixes = off\n tailwind = false\n type_aware = false }\n",
         ),
         ("a.ts", input),
     ]);
@@ -241,7 +241,7 @@ fn fixes_off_and_safe_leave_an_unselected_category_alone() {
 
     fs::write(
         root.path().join("dotfmt.dotfile"),
-        "typescript { fixes = safe\n tailwind = off\n type_aware = false }\n",
+        "typescript { fixes = safe\n tailwind = false\n type_aware = false }\n",
     )
     .unwrap();
     let output = dotfmt(root.path()).arg("a.ts").run();
@@ -250,7 +250,7 @@ fn fixes_off_and_safe_leave_an_unselected_category_alone() {
 
     fs::write(
         root.path().join("dotfmt.dotfile"),
-        "typescript { fixes = off\n remove_unused_locals = true\n tailwind = off\n type_aware = false }\n",
+        "typescript { fixes = off\n remove_unused_locals = true\n tailwind = false\n type_aware = false }\n",
     )
     .unwrap();
     let output = dotfmt(root.path()).arg("a.ts").run();
@@ -266,7 +266,7 @@ fn individual_import_flag_removes_imports_with_fixes_off() {
     let root = tree_pairs(&[
         (
             "dotfmt.dotfile",
-            "typescript { fixes = off\n remove_unused_imports = true\n tailwind = off\n type_aware = false }\n",
+            "typescript { fixes = off\n remove_unused_imports = true\n tailwind = false\n type_aware = false }\n",
         ),
         (
             "a.ts",
@@ -286,7 +286,7 @@ fn type_only_import_conversion_is_selectable_on_its_own() {
     let root = tree_pairs(&[
         (
             "dotfmt.dotfile",
-            "typescript { fixes = off\n convert_type_only_imports = true\n tailwind = off\n type_aware = false }\n",
+            "typescript { fixes = off\n convert_type_only_imports = true\n tailwind = false\n type_aware = false }\n",
         ),
         (
             "a.ts",
@@ -327,7 +327,7 @@ fn format_fixes_preserve_bom_and_windows_line_endings() {
     let root = tree_pairs(&[
         (
             "dotfmt.dotfile",
-            "typescript { fixes = safe\n line_endings = windows\n tailwind = off\n type_aware = false }\n",
+            "typescript { fixes = safe\n line_endings = windows\n tailwind = false\n type_aware = false }\n",
         ),
         (
             "a.ts",
@@ -354,7 +354,7 @@ fn private_export_tree(config: &str) -> tempfile::TempDir {
 #[test]
 fn format_with_remove_unused_exports_removes_the_export() {
     let root = private_export_tree(
-        "typescript { remove_unused_exports = true\n tailwind = off\n type_aware = false }\n",
+        "typescript { remove_unused_exports = true\n tailwind = false\n type_aware = false }\n",
     );
     let output = dotfmt(root.path()).arg("a.ts").run();
     assert!(output.success(), "{output:?}");
@@ -375,9 +375,9 @@ fn format_with_remove_unused_exports_removes_the_export() {
 #[test]
 fn format_without_an_explicit_export_flag_leaves_exports_alone() {
     for config in [
-        "typescript { fixes = off\n tailwind = off\n type_aware = false }\n",
-        "typescript { fixes = safe\n tailwind = off\n type_aware = false }\n",
-        "typescript { fixes = unsafe\n tailwind = off\n type_aware = false }\n",
+        "typescript { fixes = off\n tailwind = false\n type_aware = false }\n",
+        "typescript { fixes = safe\n tailwind = false\n type_aware = false }\n",
+        "typescript { fixes = unsafe\n tailwind = false\n type_aware = false }\n",
     ] {
         let root = private_export_tree(config);
         let output = dotfmt(root.path()).arg("a.ts").run();
@@ -393,7 +393,7 @@ fn format_without_an_explicit_export_flag_leaves_exports_alone() {
 #[test]
 fn format_with_remove_unused_exports_requires_trust() {
     let root = private_export_tree(
-        "typescript { remove_unused_exports = true\n tailwind = off\n type_aware = false }\n",
+        "typescript { remove_unused_exports = true\n tailwind = false\n type_aware = false }\n",
     );
     let untrusted = dotfmt(root.path())
         .arg("a.ts")
@@ -418,7 +418,7 @@ fn export_removal_preserves_bom_and_crlf_and_is_idempotent() {
     let root = tree_pairs(&[
         (
             "dotfmt.dotfile",
-            "typescript { remove_unused_exports = true\n line_endings = windows\n tailwind = off\n type_aware = false }\n",
+            "typescript { remove_unused_exports = true\n line_endings = windows\n tailwind = false\n type_aware = false }\n",
         ),
         ("package.json", r#"{"private":true}"#),
         ("a.ts", "\u{feff}export const unused = 1;\r\n"),
@@ -440,7 +440,7 @@ fn individual_import_flag_removes_imports_without_organizing() {
     let root = tree_pairs(&[
         (
             "dotfmt.dotfile",
-            "typescript { fixes = off\n remove_unused_imports = true\n tailwind = off\n type_aware = false }\n",
+            "typescript { fixes = off\n remove_unused_imports = true\n tailwind = false\n type_aware = false }\n",
         ),
         (
             "a.ts",
@@ -460,7 +460,7 @@ fn remove_unused_parameters_is_diagnose_only() {
     let root = tree_pairs(&[
         (
             "dotfmt.dotfile",
-            "typescript { fixes = off\n remove_unused_parameters = true\n tailwind = off\n type_aware = false }\n",
+            "typescript { fixes = off\n remove_unused_parameters = true\n tailwind = false\n type_aware = false }\n",
         ),
         ("a.ts", "export function f(unused: number) { return 1; }\n"),
     ]);
@@ -477,7 +477,7 @@ fn fixes_off_with_explicit_impure_locals_removes_the_initializer_call() {
     let root = tree_pairs(&[
         (
             "dotfmt.dotfile",
-            "typescript { fixes = off\n remove_impure_locals = true\n tailwind = off\n type_aware = false }\n",
+            "typescript { fixes = off\n remove_impure_locals = true\n tailwind = false\n type_aware = false }\n",
         ),
         ("a.ts", "const unused = bump();\nexport const live = 1;\n"),
     ]);

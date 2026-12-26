@@ -15,6 +15,7 @@ mod patterns;
 mod resolve;
 
 pub use overlay::ConfigOverlay;
+pub use parse::{is_list, list_hint, list_value, takes_scalar};
 pub use resolve::Resolver;
 
 pub const CONFIG_NAME: &str = "dotfmt.dotfile";

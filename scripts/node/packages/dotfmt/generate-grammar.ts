@@ -9,8 +9,11 @@ const LANGUAGE_PATH = path.resolve(
   "../../../rust/crates/dotfmt/core/src/language.rs",
 );
 
+// a preset name after `=`, or a block of groups
+const PRESET_LISTS = ["import_groups"];
 const FILE_BLOCKS = ["included_files", "excluded_files", "include", "exclude"];
-const VALUE_END = "(?=\\s*(?:[#}]|$))";
+const COMMENT_START = "(?<![^\\s{}])#";
+const VALUE_END = "(?=\\s+#|\\s*(?:\\}|$))";
 const NAME_START = "(?<![\\w-])";
 
 // themes color JSON keys to contrast with values; the .json segment reuses that
@@ -121,12 +124,22 @@ function setting(
       ...(key ? { "1": key } : {}),
       "2": { name: "keyword.operator.assignment.dotfmt" },
     },
-    end: "(?=[#}])|$",
+    end: "(?=(?<=\\s)#|\\})|$",
     patterns,
   };
 }
 
-function settings(options: Options, lists: readonly string[]): Rule[] {
+function list(keys: string, items: Rule[]): Rule {
+  return {
+    begin: `${NAME_START}(${keys})\\s*(\\{)`,
+    beginCaptures: { "1": { name: KEY_SCOPE }, "2": braces.begin },
+    end: "\\}",
+    endCaptures: { "0": braces.end },
+    patterns: [{ include: "#comment" }, ...items],
+  };
+}
+
+function settings(options: Options, items: Rule[]): Rule[] {
   const known = { name: KEY_SCOPE };
   const groups = new Map<string, string[]>();
   for (const [key, option] of Object.entries(options)) {
@@ -147,15 +160,17 @@ function settings(options: Options, lists: readonly string[]): Rule[] {
       ]),
     );
   }
+  const isList = (key: string): boolean =>
+    options[key]?.type === "array" || PRESET_LISTS.includes(key);
+  const lists = Object.keys(options).filter(isList);
   if (lists.length > 0) {
-    rules.push(
-      setting(alternation(lists, true), known, [{ include: "#languages" }]),
-    );
+    rules.push(list(alternation(lists, true), items));
   }
+  const scalars = Object.keys(options).filter(
+    (key) => options[key]?.type !== "array",
+  );
   rules.push(
-    setting(alternation(Object.keys(options), true), known, [
-      { include: "#value" },
-    ]),
+    setting(alternation(scalars, true), known, [{ include: "#value" }]),
     { include: "#unknown-setting" },
   );
   return rules;
@@ -186,9 +201,24 @@ function grammar(schema: Schema, aliases: Map<string, string[]>): object {
   const language = { name: LANGUAGE_SCOPE };
   const repository: Record<string, Rule> = {
     comment: {
-      match: "(#).*$",
-      name: "comment.line.number-sign.dotfmt",
-      captures: { "1": { name: "punctuation.definition.comment.dotfmt" } },
+      patterns: [
+        {
+          name: "comment.block.number-sign.dotfmt",
+          begin: `${COMMENT_START}-`,
+          beginCaptures: {
+            "0": { name: "punctuation.definition.comment.begin.dotfmt" },
+          },
+          end: "-#",
+          endCaptures: {
+            "0": { name: "punctuation.definition.comment.end.dotfmt" },
+          },
+        },
+        {
+          match: `(${COMMENT_START}).*$`,
+          name: "comment.line.number-sign.dotfmt",
+          captures: { "1": { name: "punctuation.definition.comment.dotfmt" } },
+        },
+      ],
     },
     files: {
       name: "meta.block.files.dotfmt",
@@ -203,7 +233,7 @@ function grammar(schema: Schema, aliases: Map<string, string[]>): object {
         { include: "#comment" },
         {
           match:
-            "(!)?((?:[^\\s#{}!]|\\{[^{}\\n]*\\})(?:[^{}\\n]|\\{[^{}\\n]*\\})*?)(?=\\s*(?:\\}|$))",
+            "(!)?((?:[^\\s#{}!]|\\{[^{}\\n]*\\})(?:[^{}\\n]|\\{[^{}\\n]*\\})*?)(?=\\s+#|\\s*(?:\\}|$))",
           captures: {
             "1": { name: "keyword.control.negation.dotfmt" },
             "2": {
@@ -238,6 +268,14 @@ function grammar(schema: Schema, aliases: Map<string, string[]>): object {
           ],
         },
         {
+          name: "string.quoted.other.dotfmt",
+          begin: "\\G`",
+          end: "`|$",
+          patterns: [
+            { match: "\\\\.", name: "constant.character.escape.dotfmt" },
+          ],
+        },
+        {
           match: `\\G(?:true|false)${VALUE_END}`,
           name: "constant.language.boolean.dotfmt",
         },
@@ -246,21 +284,22 @@ function grammar(schema: Schema, aliases: Map<string, string[]>): object {
           name: "constant.numeric.integer.dotfmt",
         },
         {
-          match: `\\G[^\\s#}][^#}\\n]*?${VALUE_END}`,
+          match: `\\G[^\\s#}](?:[^#}\\n]|(?<=\\S)#)*?${VALUE_END}`,
           name: "string.unquoted.value.dotfmt",
         },
       ],
     },
     languages: {
       patterns: [
-        { match: "\\[", name: "punctuation.definition.array.begin.dotfmt" },
-        { match: "\\]", name: "punctuation.definition.array.end.dotfmt" },
-        { match: ",", name: "punctuation.separator.array.dotfmt" },
         {
           match: `${NAME_START}(?:${alternation([...aliases.values()].flat(), false)})(?![\\w-])`,
           ...language,
         },
       ],
+    },
+    item: {
+      match: `[^\\s#{}](?:[^#{}\\n]|(?<=\\S)#|\\{[^{}\\n]*\\})*?${VALUE_END}`,
+      name: "string.unquoted.item.dotfmt",
     },
     "unknown-setting": setting("[^\\s={}#]+", undefined, [
       { include: "#value" },
@@ -281,12 +320,7 @@ function grammar(schema: Schema, aliases: Map<string, string[]>): object {
       "()(\\{)",
       undefined,
       "meta.block.global.dotfmt",
-      settings(
-        schema.global,
-        Object.entries(schema.global)
-          .filter(([, option]) => option.type === "array")
-          .map(([key]) => key),
-      ),
+      settings(schema.global, [{ include: "#languages" }]),
     ),
   };
   const common = Object.fromEntries(
@@ -304,7 +338,9 @@ function grammar(schema: Schema, aliases: Map<string, string[]>): object {
       `${NAME_START}(${alternation(blocks, false)})\\s*(\\{)`,
       language,
       `meta.block.language.${name}.dotfmt`,
-      settings({ ...common, ...schema.languages[name] }, []),
+      settings({ ...common, ...schema.languages[name] }, [
+        { include: "#item" },
+      ]),
     );
   }
   for (const name of aliases.keys()) {

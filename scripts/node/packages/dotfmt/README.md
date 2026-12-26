@@ -26,13 +26,13 @@ TypeScript, TSX, JavaScript and JSX files are not supported here; use another fo
 
 | Feature | Behavior |
 | --- | --- |
-| Highlighting | Grammar generated from `schema.json`: language blocks, the keys each block accepts, enum values, numbers, booleans, language lists and file patterns. Unknown blocks, keys and values stay uncolored |
+| Highlighting | Grammar generated from `schema.json`: language blocks, the keys each block accepts, enum values, numbers, booleans, lists, file patterns and `#- -#` comments. Unknown blocks, keys and values stay uncolored |
 | File icon | Gear in the explorer and tabs when the icon theme has none for the language |
 | Completion | Undeclared blocks at the top level, unset keys inside a block, and values after `=`; `included_languages` and `excluded_languages` complete language names |
 | Hover | Description, type, default, the value inherited from a parent or global `dotfmt.dotfile` with a link to its line, and any `dotfmt.format.*` editor setting that overrides the file |
 | Validation | Every error at once at its exact range, checked by the formatter's own parser and per-language settings; `dotfmt.diagnostics.syntax = false` turns it off |
-| Quick fixes | Rename a misspelled block, key or value to the closest valid one; remove a duplicate setting or block |
-| Outline and folding | Blocks, settings and file patterns in Outline, breadcrumbs and Go to Symbol; blocks and comment runs fold |
+| Quick fixes | Rename a misspelled block, key or value to the closest valid one; remove a duplicate setting or block; write a list assigned with `=` as a block |
+| Outline and folding | Blocks, settings and file patterns in Outline, breadcrumbs and Go to Symbol; blocks, comment runs and block comments fold |
 
 A `files.associations` entry beats the extension's filename match. With `"*.dotfile"` mapped to another language, add the longer patterns so the grammar applies:
 

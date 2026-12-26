@@ -10,7 +10,7 @@ use crate::uri;
 use super::complete::extensions;
 use super::inherit::Inherited;
 use super::schema::{Spec, schema};
-use super::syntax::{Block, Entry, Kind, Setting, Span, Tree};
+use super::syntax::{Block, Entry, Kind, Span, Tree};
 
 pub fn hover(
     document: &Document,
@@ -37,11 +37,7 @@ fn locate(
     offset: usize,
     inherited: &Inherited,
 ) -> Option<(Span, String)> {
-    let name = if block.name_span.is_empty() {
-        block.open..block.open + 1
-    } else {
-        block.name_span.clone()
-    };
+    let name = block.label();
     if touches(&name, offset) {
         return describe_block(block, parent, inherited).map(|text| (name, text));
     }
@@ -51,7 +47,8 @@ fn locate(
     block.entries.iter().find_map(|entry| match entry {
         Entry::Block(nested) => locate(nested, Some(block), offset, inherited),
         Entry::Setting(setting) if touches(&setting.span, offset) => {
-            describe_setting(block, setting, inherited).map(|text| (setting.span.clone(), text))
+            describe_setting(Some(block), &setting.key, inherited)
+                .map(|text| (setting.span.clone(), text))
         }
         _ => None,
     })
@@ -93,17 +90,17 @@ fn describe_block(block: &Block, parent: Option<&Block>, inherited: &Inherited) 
             lines.extend(default(spec));
             Some(lines.join("\n"))
         }
+        Kind::List => describe_setting(parent, &block.name, inherited),
         Kind::Unknown => None,
     }
 }
 
-fn describe_setting(block: &Block, setting: &Setting, inherited: &Inherited) -> Option<String> {
-    let language = match block.kind {
+fn describe_setting(block: Option<&Block>, key: &str, inherited: &Inherited) -> Option<String> {
+    let language = match block?.kind {
         Kind::Global => None,
         Kind::Language(language) => Some(language),
         _ => return None,
     };
-    let key = setting.key.as_str();
     let spec = schema().setting(language, key)?;
     let scope = language.map_or("global", Language::name);
     let mut lines = vec![

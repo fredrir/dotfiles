@@ -24,7 +24,7 @@ use inherit::Inherited;
 pub use validate::Problem;
 
 pub const LANGUAGE_ID: &str = "dotfmt";
-pub const TRIGGERS: [&str; 4] = ["=", " ", "[", ","];
+pub const TRIGGERS: [&str; 2] = ["=", " "];
 
 const PREFIX: &str = "dotfmt.";
 const SUFFIX: &str = ".dotfile";

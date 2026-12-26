@@ -36,7 +36,7 @@ fn ordered_sorter() -> Sorter {
 fn tailwind(attributes: &[&str]) -> Config {
     Config {
         tailwind: dotfmt_tailwind::Config {
-            mode: dotfmt_tailwind::Mode::On,
+            enabled: true,
             attributes: attributes.iter().map(|value| (*value).to_owned()).collect(),
             ..dotfmt_tailwind::Config::default()
         },
@@ -264,7 +264,7 @@ fn sorts_static_class_attributes_and_multiple_attributes() {
 fn tailwind_sorting_requires_both_enabled_mode_and_a_sorter() {
     let disabled = Config {
         tailwind: dotfmt_tailwind::Config {
-            mode: dotfmt_tailwind::Mode::Off,
+            enabled: false,
             ..dotfmt_tailwind::Config::default()
         },
         tailwind_sorter: Some(ordered_sorter()),

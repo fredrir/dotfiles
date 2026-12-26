@@ -394,14 +394,9 @@
         "description": "Sort declarations inside each block; `none` keeps the source order."
       },
       "tailwind": {
-        "type": "string",
-        "enum": [
-          "off",
-          "on",
-          "auto"
-        ],
-        "default": "auto",
-        "description": "Tailwind class sorting with the native Rust engine: `auto` engages when the file or project uses Tailwind. No Node, network or project JavaScript runs. `true` and `false` are accepted aliases for `on` and `off`."
+        "type": "boolean",
+        "default": true,
+        "description": "Tailwind class sorting with the native Rust engine, where the file or project uses Tailwind or a stylesheet or config is set. No Node, network or project JavaScript runs."
       },
       "tailwind_order": {
         "type": "string",
@@ -659,14 +654,9 @@
         "description": "Indent `<style>` contents with the surrounding markup."
       },
       "tailwind": {
-        "type": "string",
-        "enum": [
-          "off",
-          "on",
-          "auto"
-        ],
-        "default": "auto",
-        "description": "Tailwind class sorting with the native Rust engine: `auto` engages when the file or project uses Tailwind. No Node, network or project JavaScript runs. `true` and `false` are accepted aliases for `on` and `off`."
+        "type": "boolean",
+        "default": true,
+        "description": "Tailwind class sorting with the native Rust engine, where the file or project uses Tailwind or a stylesheet or config is set. No Node, network or project JavaScript runs."
       },
       "tailwind_order": {
         "type": "string",
@@ -694,7 +684,7 @@
           "type": "string"
         },
         "defaultDescription": "`class` and `className`",
-        "description": "Attributes whose values hold class lists; built-in `class`, `className`, Vue `:class`/`v-bind:class`, Angular `[ngClass]`/`ngClass` and Svelte/Astro `class:list` are always handled. Array entries are joined with commas. A name delimited by `/` is a regex pattern, for example `/^.*Props$/`, and literal names are tried first."
+        "description": "Attributes whose values hold class lists; built-in `class`, `className`, Vue `:class`/`v-bind:class`, Angular `[ngClass]`/`ngClass` and Svelte/Astro `class:list` are always handled. A name delimited by `/` is a regex pattern, for example `/^.*Props$/`, and literal names are tried first."
       },
       "tailwind_dedupe": {
         "type": "boolean",
@@ -1099,7 +1089,7 @@
           "type": "string"
         },
         "defaultDescription": "`~/` and `@/`",
-        "description": "Module prefixes treated as internal imports when grouping. Arrays are joined with commas."
+        "description": "Module prefixes treated as internal imports when grouping."
       },
       "import_side_effects": {
         "type": "boolean",
@@ -1127,14 +1117,9 @@
         "description": "Custom import groups: `|` separates groups and `+` joins entries in one group, for example `type+builtin | external | parent+sibling`. `default`, `perfectionist`, `biome` and `none` keep the built-in order."
       },
       "tailwind": {
-        "type": "string",
-        "enum": [
-          "off",
-          "on",
-          "auto"
-        ],
-        "default": "auto",
-        "description": "Tailwind class sorting with the native Rust engine: `auto` engages when the file or project uses Tailwind. No Node, network or project JavaScript runs. `true` and `false` are accepted aliases for `on` and `off`."
+        "type": "boolean",
+        "default": true,
+        "description": "Tailwind class sorting with the native Rust engine, where the file or project uses Tailwind or a stylesheet or config is set. No Node, network or project JavaScript runs."
       },
       "tailwind_order": {
         "type": "string",
@@ -1162,7 +1147,7 @@
           "type": "string"
         },
         "defaultDescription": "`clsx`, `cn`, `cva` and `tv`",
-        "description": "Functions whose string arguments hold class lists. Defaults to `clsx`, `cn`, `cva` and `tv`; array entries are joined with commas. `twMerge` is absent because it is last-wins conflict resolution: sorting inside `twMerge(\"p-4 p-2\")` would make `p-4` win where `p-2` did. `twJoin` is absent only because it is the sibling of `twMerge`; it is a plain concatenator and carries no such hazard, so it can be re-enabled. `cn` is kept deliberately: it is usually `twMerge(clsx(...))`, so it has the same property, and it is the dominant ecosystem helper. Set `tailwind_functions` explicitly when `cn` output must stay byte-stable. A name delimited by `/` is a regex pattern, for example `/^tw[A-Z]\\w*$/`, and literal names are tried first."
+        "description": "Functions whose string arguments hold class lists. Defaults to `clsx`, `cn`, `cva` and `tv`. `twMerge` is absent because it is last-wins conflict resolution: sorting inside `twMerge(\"p-4 p-2\")` would make `p-4` win where `p-2` did. `twJoin` is absent only because it is the sibling of `twMerge`; it is a plain concatenator and carries no such hazard, so it can be re-enabled. `cn` is kept deliberately: it is usually `twMerge(clsx(...))`, so it has the same property, and it is the dominant ecosystem helper. Set `tailwind_functions` explicitly when `cn` output must stay byte-stable. A name delimited by `/` is a regex pattern, for example `/^tw[A-Z]\\w*$/`, and literal names are tried first."
       },
       "tailwind_attributes": {
         "type": "array",
@@ -1170,7 +1155,7 @@
           "type": "string"
         },
         "defaultDescription": "the formatter's built-in attribute names",
-        "description": "Attributes whose values hold class lists. Array entries are joined with commas. A name delimited by `/` is a regex pattern, for example `/^.*Props$/`, and literal names are tried first."
+        "description": "Attributes whose values hold class lists. A name delimited by `/` is a regex pattern, for example `/^.*Props$/`, and literal names are tried first."
       },
       "tailwind_dedupe": {
         "type": "boolean",
@@ -1369,7 +1354,7 @@
           "type": "string"
         },
         "defaultDescription": "the dialect's built-in list environments",
-        "description": "Environment names formatted as lists, in addition to the dialect's built-in list. Arrays are joined with commas."
+        "description": "Environment names formatted as lists, in addition to the dialect's built-in list."
       },
       "verbatims": {
         "type": "array",
@@ -1377,7 +1362,7 @@
           "type": "string"
         },
         "defaultDescription": "the dialect's built-in verbatim environments",
-        "description": "Environment names protected byte-for-byte, in addition to the dialect's built-in set. Arrays are joined with commas."
+        "description": "Environment names protected byte-for-byte, in addition to the dialect's built-in set."
       },
       "no_indent_envs": {
         "type": "array",
@@ -1385,7 +1370,7 @@
           "type": "string"
         },
         "defaultDescription": "the dialect's built-in no-indent environments",
-        "description": "Environment names whose contents are never indented. Arrays are joined with commas."
+        "description": "Environment names whose contents are never indented."
       }
     },
     "lua": {
@@ -1955,7 +1940,7 @@
           "type": "string"
         },
         "defaultDescription": "`~/` and `@/`",
-        "description": "Module prefixes treated as internal imports when grouping. Arrays are joined with commas."
+        "description": "Module prefixes treated as internal imports when grouping."
       },
       "import_side_effects": {
         "type": "boolean",
@@ -1983,14 +1968,9 @@
         "description": "Custom import groups: `|` separates groups and `+` joins entries in one group, for example `type+builtin | external | parent+sibling`. `default`, `perfectionist`, `biome` and `none` keep the built-in order."
       },
       "tailwind": {
-        "type": "string",
-        "enum": [
-          "off",
-          "on",
-          "auto"
-        ],
-        "default": "auto",
-        "description": "Tailwind class sorting with the native Rust engine: `auto` engages when the file or project uses Tailwind. No Node, network or project JavaScript runs. `true` and `false` are accepted aliases for `on` and `off`."
+        "type": "boolean",
+        "default": true,
+        "description": "Tailwind class sorting with the native Rust engine, where the file or project uses Tailwind or a stylesheet or config is set. No Node, network or project JavaScript runs."
       },
       "tailwind_order": {
         "type": "string",
@@ -2018,7 +1998,7 @@
           "type": "string"
         },
         "defaultDescription": "`clsx`, `cn`, `cva` and `tv`",
-        "description": "Functions whose string arguments hold class lists. Defaults to `clsx`, `cn`, `cva` and `tv`; array entries are joined with commas. `twMerge` is absent because it is last-wins conflict resolution: sorting inside `twMerge(\"p-4 p-2\")` would make `p-4` win where `p-2` did. `twJoin` is absent only because it is the sibling of `twMerge`; it is a plain concatenator and carries no such hazard, so it can be re-enabled. `cn` is kept deliberately: it is usually `twMerge(clsx(...))`, so it has the same property, and it is the dominant ecosystem helper. Set `tailwind_functions` explicitly when `cn` output must stay byte-stable. A name delimited by `/` is a regex pattern, for example `/^tw[A-Z]\\w*$/`, and literal names are tried first."
+        "description": "Functions whose string arguments hold class lists. Defaults to `clsx`, `cn`, `cva` and `tv`. `twMerge` is absent because it is last-wins conflict resolution: sorting inside `twMerge(\"p-4 p-2\")` would make `p-4` win where `p-2` did. `twJoin` is absent only because it is the sibling of `twMerge`; it is a plain concatenator and carries no such hazard, so it can be re-enabled. `cn` is kept deliberately: it is usually `twMerge(clsx(...))`, so it has the same property, and it is the dominant ecosystem helper. Set `tailwind_functions` explicitly when `cn` output must stay byte-stable. A name delimited by `/` is a regex pattern, for example `/^tw[A-Z]\\w*$/`, and literal names are tried first."
       },
       "tailwind_attributes": {
         "type": "array",
@@ -2026,7 +2006,7 @@
           "type": "string"
         },
         "defaultDescription": "the formatter's built-in attribute names",
-        "description": "Attributes whose values hold class lists. Array entries are joined with commas. A name delimited by `/` is a regex pattern, for example `/^.*Props$/`, and literal names are tried first."
+        "description": "Attributes whose values hold class lists. A name delimited by `/` is a regex pattern, for example `/^.*Props$/`, and literal names are tried first."
       },
       "tailwind_dedupe": {
         "type": "boolean",

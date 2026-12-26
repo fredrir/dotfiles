@@ -223,7 +223,7 @@ fn tailwind_consumers_cover_functions_and_attributes() {
         ]
     );
     for (key, value) in [
-        ("tailwind", "auto"),
+        ("tailwind", "true"),
         ("tailwind_order", "auto"),
         ("tailwind_version", "auto"),
         ("tailwind_dedupe", "true"),

@@ -234,7 +234,7 @@ fn language_lists_skip_unlisted_files_unless_forced() {
     let root = tree_pairs(&[
         (
             "dotfmt.dotfile",
-            "{\n included_languages = [json, lua]\n excluded_languages = [lua]\n}\n",
+            "{\n included_languages {\n  json\n  lua\n }\n excluded_languages {lua}\n}\n",
         ),
         ("a.json", "{\"a\":1}"),
         ("b.lua", "local x=1"),

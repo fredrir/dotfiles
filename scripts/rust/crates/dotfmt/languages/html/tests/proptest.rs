@@ -18,7 +18,7 @@ fn configs() -> Vec<(Config, Dialect)> {
     let sorter = Sorter::new(Arc::new(table), dotfmt_tailwind::Config::default());
     let tailwind = Config {
         tailwind: dotfmt_tailwind::Config {
-            mode: dotfmt_tailwind::Mode::On,
+            enabled: true,
             ..dotfmt_tailwind::Config::default()
         },
         tailwind_sorter: Some(sorter),

@@ -495,7 +495,7 @@ mod tests {
     use std::path::Path;
     use std::sync::Arc;
 
-    use dotfmt_tailwind::{Config as TailwindConfig, Mode, OrderTable, Sorter};
+    use dotfmt_tailwind::{Config as TailwindConfig, OrderTable, Sorter};
 
     use super::format;
     use crate::config::Config;
@@ -514,7 +514,7 @@ mod tests {
 
     fn tailwind(preserve_whitespace: bool) -> TailwindConfig {
         TailwindConfig {
-            mode: Mode::On,
+            enabled: true,
             preserve_whitespace,
             ..TailwindConfig::default()
         }

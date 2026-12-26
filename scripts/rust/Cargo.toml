@@ -11,6 +11,7 @@ members = [
   "crates/dot-code/typescript",
   "crates/dot-code/workspace",
   "crates/dotfile",
+  "crates/dotfile-lang",
   "crates/dotfmt/cli",
   "crates/dotfmt/core",
   "crates/dotfmt/languages/bib",
@@ -99,6 +100,7 @@ serde_json           = "1"
 sha2                 = "0.10"
 tachyonfx            = { version = "0.25.1", default-features = false, features = ["std"] }
 tempfile             = "3"
+dotfile-lang         = { path = "crates/dotfile-lang" }
 workstation          = { path = "crates/workstation" }
 dotfmt-core          = { path = "crates/dotfmt/core" }
 dotfmt-typescript    = { path = "crates/dotfmt/languages/typescript" }

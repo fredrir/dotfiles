@@ -476,17 +476,19 @@ fn inventory_context(root: &std::path::Path) -> inventory::InventoryContext {
     }
 }
 #[test]
-fn inventory_keeps_whole_line_comments_and_hardware_part_hashes() {
+fn inventory_reads_comments_anywhere_and_keeps_hardware_part_hashes() {
     let hosts = inventory::parse_hosts(
-        "# machines\n{\n theme = mocha\n}\narchie {\n hostname = ARCHIE.local\n cpu = outside\n\n hardware {\n  cpu_cooler = Model # 2\n }\n}\nmacie {\n hardware {\n  cpu = Test\n }\n}\n",
+        "# machines\n{\n theme = mocha\n}\narchie {\n hostname = ARCHIE.local # lan\n cpu = outside\n\n hardware {\n  cpu_cooler = Model#2 # spare\n  case = \"Tower # 3\"\n  #-\n  gpu = none\n  -#\n }\n}\nmacie {\n hardware {\n  cpu = Test\n }\n}\n",
     )
     .unwrap();
     assert_eq!(hosts.len(), 2);
     assert_eq!(hosts[0].hostname, "ARCHIE.local");
-    assert_eq!(hosts[0].hardware["cpu_cooler"], "Model # 2");
+    assert_eq!(hosts[0].hardware["cpu_cooler"], "Model#2");
+    assert_eq!(hosts[0].hardware["case"], "Tower # 3");
+    assert!(!hosts[0].hardware.contains_key("gpu"));
     assert!(!hosts[0].hardware.contains_key("cpu"));
     assert_eq!(hosts[1].hardware["cpu"], "Test");
-    assert_eq!(hosts[0].resolved_hardware()["case"], "not set");
+    assert_eq!(hosts[0].resolved_hardware()["power_supply"], "not set");
     assert_eq!(
         inventory::match_hostname(&hosts, &["archie.LOCAL".into()]),
         "archie"

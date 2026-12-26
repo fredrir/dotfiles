@@ -9,5 +9,6 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+dotfile-lang.workspace  = true
 dotfmt-core.workspace   = true
 unicode-width.workspace = true

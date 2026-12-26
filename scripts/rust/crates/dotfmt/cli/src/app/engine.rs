@@ -545,7 +545,7 @@ impl Engine {
         config: &mut dotfmt_tailwind::Config,
         sorter: &mut Option<dotfmt_tailwind::Sorter>,
     ) -> Result<(), Diagnostic> {
-        if sorter.is_some() || matches!(config.mode, dotfmt_tailwind::Mode::Off) {
+        if sorter.is_some() || !config.enabled {
             return Ok(());
         }
         let root = path.parent().unwrap_or(Path::new("."));
@@ -559,8 +559,7 @@ impl Engine {
             || input.contains("@plugin")
             || input.contains("@config");
         let explicit_path = config.stylesheet.is_some() || config.config_file.is_some();
-        if matches!(config.mode, dotfmt_tailwind::Mode::Auto)
-            && !source_uses_tailwind
+        if !source_uses_tailwind
             && !explicit_path
             && !dotfmt_tailwind::project::is_tailwind_project(root)
         {
@@ -903,7 +902,7 @@ mod tests {
     fn settings(root: &Path, order: &str, stylesheet: &str, source: &Path) -> Settings {
         let mut settings = Settings::new();
         for (key, value) in [
-            ("tailwind", "on"),
+            ("tailwind", "true"),
             ("tailwind_order", order),
             ("tailwind_stylesheet", stylesheet),
         ] {

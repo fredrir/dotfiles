@@ -149,6 +149,7 @@ async function newestSourceMtime(): Promise<number> {
     path.join(root, "syntaxes"),
     path.join(root, "icons"),
     path.resolve(root, "../../../rust/crates/dotfmt"),
+    path.resolve(root, "../../../rust/crates/dotfile-lang"),
   ];
   let newest = 0;
   const visit = async (file: string): Promise<void> => {

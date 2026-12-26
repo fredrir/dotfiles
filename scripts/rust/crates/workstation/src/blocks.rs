@@ -1,183 +1,80 @@
 use std::path::Path;
 
+pub use dotfile_lang::{Kind, Node, item, key, value};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
     pub block: String,
     pub section: String,
     pub number: usize,
-    pub text: String,
+    pub key: String,
+    pub value: Option<String>,
     pub opens: bool,
 }
 
 impl Entry {
     pub fn split(&self) -> (&str, &str) {
-        split(&self.text)
+        (&self.key, self.value.as_deref().unwrap_or_default())
+    }
+
+    pub fn flat(&self) -> Result<(), String> {
+        if self.section.is_empty() {
+            Ok(())
+        } else {
+            Err(format!(
+                "line {}: {} takes no nested block: {}",
+                self.number,
+                if self.block.is_empty() {
+                    "the unnamed block"
+                } else {
+                    &self.block
+                },
+                self.section
+            ))
+        }
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Node {
-    pub number: usize,
-    pub text: String,
-    pub children: Option<Vec<Node>>,
-}
-
-impl Node {
-    pub fn split(&self) -> (&str, &str) {
-        split(&self.text)
-    }
-}
-
-fn split(text: &str) -> (&str, &str) {
-    text.split_once('=')
-        .map_or((text.trim(), ""), |(key, value)| (key.trim(), value.trim()))
-}
-
-#[derive(Clone, Copy)]
-pub enum Comments {
-    Inline,
-    Lines,
-    None,
-}
-
-#[derive(Clone, Copy)]
-pub struct Syntax {
-    pub comments: Comments,
-    pub unnamed: bool,
-    pub sections: bool,
+pub fn tree(text: &str) -> Result<Vec<Node>, String> {
+    dotfile_lang::parse(text)
+        .strict()
+        .map_err(|error| error.to_string())
 }
 
 pub fn parse(text: &str) -> Result<Vec<Entry>, String> {
-    parse_with_comments(text, Comments::Inline)
-}
-
-pub fn parse_with_comments(text: &str, comments: Comments) -> Result<Vec<Entry>, String> {
-    parse_with(
-        text,
-        Syntax {
-            comments,
-            unnamed: false,
-            sections: false,
-        },
-    )
-}
-
-pub fn parse_with(text: &str, syntax: Syntax) -> Result<Vec<Entry>, String> {
     let mut entries = Vec::new();
-    let mut block: Option<&str> = None;
-    let mut section: Option<&str> = None;
-    for (offset, raw) in text.lines().enumerate() {
-        let number = offset + 1;
-        let line = code(raw, syntax.comments);
-        if line.is_empty() {
-            continue;
-        }
-        let nestable = syntax.sections && section.is_none();
-        let compact = line.strip_suffix("{}").filter(|name| {
-            (block.is_none() || nestable)
-                && (name.is_empty() || name.ends_with(char::is_whitespace))
-        });
-        if line == "}" {
-            if section.take().is_none() && block.take().is_none() {
-                return Err(format!("line {number}: unexpected }}"));
-            }
-        } else if let Some(name) = line.strip_suffix('{').or(compact) {
-            if block.is_some() && !nestable {
-                return Err(format!("line {number}: nested block"));
-            }
-            let name = name.trim();
-            if name.is_empty() && (block.is_some() || !syntax.unnamed) {
-                return Err(format!("line {number}: block name missing"));
-            }
-            entries.push(Entry {
-                block: block.unwrap_or(name).to_string(),
-                section: block.map_or("", |_| name).to_string(),
-                number,
-                text: String::new(),
-                opens: true,
-            });
-            if compact.is_none() {
-                if block.is_some() {
-                    section = Some(name);
-                } else {
-                    block = Some(name);
-                }
-            }
-        } else {
-            let name = block.ok_or_else(|| format!("line {number}: entry outside a block"))?;
-            entries.push(Entry {
-                block: name.to_string(),
-                section: section.unwrap_or_default().to_string(),
-                number,
-                text: line.to_string(),
-                opens: false,
-            });
-        }
+    for node in tree(text)? {
+        let name = node.name.text.clone();
+        flatten(node, &name, "", &mut entries);
     }
-    match (block, section) {
-        (Some(""), None) => Err("missing } for the unnamed block".to_string()),
-        (Some(block), None) => Err(format!("missing }} for {block}")),
-        (_, Some(section)) => Err(format!("missing }} for {section}")),
-        (None, None) => Ok(entries),
-    }
+    Ok(entries)
 }
 
-pub fn parse_tree(text: &str, comments: Comments) -> Result<Vec<Node>, String> {
-    let mut roots = Vec::new();
-    let mut open: Vec<Node> = Vec::new();
-    for (offset, raw) in text.lines().enumerate() {
-        let number = offset + 1;
-        let line = code(raw, comments);
-        if line.is_empty() {
-            continue;
+fn flatten(node: Node, block: &str, section: &str, entries: &mut Vec<Entry>) {
+    let entry = |key: String, value: Option<String>, opens: bool| Entry {
+        block: block.to_string(),
+        section: section.to_string(),
+        number: node.line,
+        key,
+        value,
+        opens,
+    };
+    match node.kind {
+        Kind::Item => entries.push(entry(node.name.text, None, false)),
+        Kind::Setting { value, .. } => {
+            entries.push(entry(node.name.text, Some(value.text), false));
         }
-        let compact = line
-            .strip_suffix("{}")
-            .filter(|name| name.is_empty() || name.ends_with(char::is_whitespace));
-        let node = if line == "}" {
-            open.pop()
-                .ok_or_else(|| format!("line {number}: unexpected }}"))?
-        } else if let Some(name) = line.strip_suffix('{').or(compact) {
-            let name = name.trim();
-            if name.is_empty() && !open.is_empty() {
-                return Err(format!("line {number}: block name missing"));
+        Kind::Block(inner) => {
+            entries.push(entry(String::new(), None, true));
+            for child in inner.nodes {
+                let nested = match &child.kind {
+                    Kind::Block(_) if section.is_empty() => child.name.text.clone(),
+                    Kind::Block(_) => format!("{section}/{}", child.name.text),
+                    _ => section.to_string(),
+                };
+                flatten(child, block, &nested, entries);
             }
-            let node = Node {
-                number,
-                text: name.to_string(),
-                children: Some(Vec::new()),
-            };
-            if compact.is_none() {
-                open.push(node);
-                continue;
-            }
-            node
-        } else if open.is_empty() {
-            return Err(format!("line {number}: entry outside a block"));
-        } else {
-            Node {
-                number,
-                text: line.to_string(),
-                children: None,
-            }
-        };
-        match open.last_mut() {
-            Some(parent) => parent.children.get_or_insert_default().push(node),
-            None => roots.push(node),
         }
-    }
-    match open.last() {
-        Some(node) if node.text.is_empty() => Err("missing } for the unnamed block".to_string()),
-        Some(node) => Err(format!("missing }} for {}", node.text)),
-        None => Ok(roots),
-    }
-}
-
-fn code(raw: &str, comments: Comments) -> &str {
-    match comments {
-        Comments::Inline => raw.split('#').next().unwrap_or_default().trim(),
-        Comments::Lines if raw.trim_start().starts_with('#') => "",
-        _ => raw.trim(),
     }
 }
 

@@ -9,6 +9,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+dotfile-lang.workspace = true
 ec4rs.workspace    = true
 ignore             = "0.4"
 serde.workspace    = true

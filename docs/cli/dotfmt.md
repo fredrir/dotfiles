@@ -179,8 +179,14 @@ excluded_files {
 
 ```text
 {
-  included_languages = [latex, markdown, javascript]
-  excluded_languages = [markdown]
+  included_languages {
+    latex
+    markdown
+    javascript
+  }
+  excluded_languages {
+    markdown
+  }
 }
 ```
 
@@ -189,7 +195,7 @@ excluded_files {
 | `included_languages` | Formats only the listed languages; enables opt-in languages such as JavaScript; `enabled = false` still wins |
 | `excluded_languages` | Skips the listed languages; wins over `included_languages` |
 | Names | Language names or aliases; an alias selects the whole language, so `ts` and `tsx` both mean TypeScript |
-| Inheritance | A nearer layer replaces each list; `[]` resets it |
+| Inheritance | A nearer layer replaces each list; `{}` resets it |
 | Skipped files | Named files are skipped like `excluded_files`; `--lang` with a skipped language fails |
 | `-f`, `--force` | Ignores both lists |
 
@@ -278,7 +284,7 @@ Tailwind is the `tailwindcss` dialect of CSS (alias `tailwind`), not a separate 
 | Tailwind setting | Default | Applies to | Effect |
 | --- | --- | --- | --- |
 | `dialect` | `auto` | CSS | `auto` detects Tailwind v4 from the file; `tailwindcss`/`tailwind` force it. |
-| `tailwind` | `auto` | CSS, HTML, TS, JS | `auto` sorts when the file or project uses Tailwind; `off` disables sorting. |
+| `tailwind` | `true` | CSS, HTML, TS, JS | `true` sorts when the file or project uses Tailwind, or a stylesheet or config is set; `false` disables sorting. |
 | `tailwind_order` | `auto` | CSS, HTML, TS, JS | `auto`, `project` or `rust`; see the order table. |
 | `tailwind_version` | `auto` | CSS, HTML, TS, JS | `auto`, `3` or `4`; selects the built-in order table. |
 | `tailwind_stylesheet` | unset | CSS, HTML, TS, JS | Explicit v4 entry stylesheet; unset discovers it from imports, package metadata and conventional paths. |
@@ -306,8 +312,16 @@ css {
 }
 
 typescript {
-  tailwind_functions = "clsx, cn, cva, tv"
-  tailwind_attributes = "class, className"
+  tailwind_functions {
+    clsx
+    cn
+    cva
+    tv
+  }
+  tailwind_attributes {
+    class
+    className
+  }
 }
 ```
 

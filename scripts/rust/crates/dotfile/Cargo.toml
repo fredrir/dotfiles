@@ -14,6 +14,7 @@ path = "src/main.rs"
 
 [dependencies]
 age                         = { workspace = true, features = ["armor"] }
+dotfile-lang.workspace      = true
 ui-cli.workspace            = true
 ui-theme                    = { workspace = true, features = ["ratatui"] }
 ui-widgets.workspace        = true

@@ -352,7 +352,7 @@ fn pathological_nesting_is_a_diagnostic_not_a_stack_overflow() {
 
 fn tailwind_merge_config() -> Config {
     let tailwind = dotfmt_tailwind::Config {
-        mode: dotfmt_tailwind::Mode::On,
+        enabled: true,
         functions: vec!["cn".to_owned(), "clsx".to_owned()],
         merge: true,
         dedupe: true,

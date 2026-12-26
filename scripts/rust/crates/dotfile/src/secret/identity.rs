@@ -69,17 +69,16 @@ impl std::fmt::Display for Reference {
 
 pub fn load(context: &Context) -> Result<Identities, String> {
     let mut identities = Identities::new();
-    for (number, line) in recipients::section(
+    for entry in recipients::section(
         &context.root_config.join("key.dotfile"),
         BLOCK,
         &recipients::BLOCKS,
     )? {
-        let parsed = line.split_once('=').and_then(|(label, reference)| {
-            let label = label.trim();
-            recipients::valid_label(label)
-                .then_some(label)
-                .zip(Reference::parse(reference.trim()))
-        });
+        let number = entry.number;
+        let (label, reference) = entry.split();
+        let parsed = recipients::valid_label(label)
+            .then_some(label)
+            .zip(Reference::parse(reference));
         let (label, reference) = parsed.ok_or_else(|| {
             format!("config/key.dotfile:{number}: expected <label> = op://<vault>/<item>")
         })?;

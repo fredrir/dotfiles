@@ -350,7 +350,7 @@ fn features_are_static_without_dynamic_registration() {
     let mut lsp = Lsp::start(&path);
     assert_eq!(
         lsp.capabilities["completionProvider"]["triggerCharacters"],
-        json!(["=", " ", "[", ","])
+        json!(["=", " "])
     );
     assert_eq!(lsp.capabilities["hoverProvider"], true);
     let text = "width = 1\n";
@@ -422,13 +422,17 @@ fn block_completes_its_own_unset_keys() {
         "quote_style = ${1|double,single,auto,auto-prefer-double,auto-prefer-single|}"
     );
     assert_eq!(item(&global, "width")["textEdit"]["newText"], "width = $1");
+    assert_eq!(
+        item(&global, "included_languages")["textEdit"]["newText"],
+        "included_languages {\n\t$0\n}"
+    );
 }
 
 #[test]
 fn values_complete_from_the_option() {
     let (_root, path) = project();
     let mut lsp = Lsp::start_with(&path, editor(), json!({}));
-    let text = "{\n  included_languages = [latex, ma]\n}\nlua {\n  quote_style = au\n  enabled =\n  indent = \n}\n";
+    let text = "{\n  included_languages {\n    latex\n    ma\n  }\n}\nlua {\n  quote_style = au\n  enabled =\n  indent = \n}\n";
     let uri = lsp.open(&path.join("dotfmt.dotfile"), "dotfmt", text);
     let items = lsp.completion(&uri, text, "quote_style = au");
     assert_eq!(
@@ -451,13 +455,13 @@ fn values_complete_from_the_option() {
     assert_eq!(labels(&items), ["true", "false"]);
     let items = lsp.completion(&uri, text, "indent = ");
     assert_eq!(labels(&items), ["2"]);
-    let items = lsp.completion(&uri, text, "[latex, ma");
+    let items = lsp.completion(&uri, text, "latex\n    ma");
     let found = labels(&items);
     assert!(found.contains(&"markdown"), "{found:?}");
     assert!(!found.contains(&"latex"), "{found:?}");
     assert_eq!(
         item(&items, "markdown")["textEdit"]["range"],
-        head(text, "ma]", 2)
+        head(text, "ma\n", 2)
     );
 }
 
@@ -484,7 +488,7 @@ fn nothing_completes_in_comments_patterns_or_on_stray_triggers() {
 fn every_problem_is_reported_with_its_range() {
     let (_root, path) = project();
     let mut lsp = Lsp::start(&path);
-    let text = "{\n  widht = 100\n  quote_style = dubble\n  included_languages = [latex, markdwn]\n}\n\ntoml {\n  indent = 99\n  line_endings = unixx\n  unknown_key = 1\n  width = 80\n  width = 90\n  enabled = yes\n}\n\ntomll {\n}\n\ntoml {\n}\n";
+    let text = "{\n  widht = 100\n  quote_style = dubble\n  included_languages {\n    latex\n    markdwn\n  }\n}\n\ntoml {\n  indent = 99\n  line_endings = unixx\n  unknown_key = 1\n  width = 80\n  width = 90\n  enabled = yes\n}\n\ntomll {\n}\n\ntoml {\n}\n";
     let uri = lsp.open(&path.join("dotfmt.dotfile"), "dotfmt", text);
     let diagnostics = lsp.diagnostics(&uri, 1);
     let expected = [
@@ -534,12 +538,12 @@ fn syntax_errors_are_reported_where_they_are() {
     let uri = lsp.open(&path.join("dotfmt.dotfile"), "dotfmt", text);
     let diagnostics = lsp.diagnostics(&uri, 1);
     for (message, needle) in [
-        ("expected a block followed by '{'", "stray"),
+        ("entry outside a block", "stray"),
         ("expected a setting in the form key = value", "width\n"),
         ("unterminated quoted value", "\"yes"),
         ("missing setting value", "= \n"),
         ("unknown nested block 'nested'", "nested"),
-        ("unterminated configuration block", "yaml"),
+        ("missing } for yaml", "yaml"),
     ] {
         let found = diagnostic(&diagnostics, message);
         assert_eq!(
@@ -740,4 +744,48 @@ fn an_invalid_saved_config_keeps_its_precise_diagnostics() {
         .filter(|message| message["method"] == "textDocument/publishDiagnostics")
         .collect();
     assert!(republished.is_empty(), "{republished:?}");
+}
+
+#[test]
+fn lists_and_block_comments_read_as_the_grammar_says() {
+    let (_root, path) = project();
+    let mut lsp = Lsp::start_with(&path, editor(), json!({}));
+    let text = "#-\n  about { = this\n-#\nlatex {\n  verbatims {\n    code # keep\n  }\n  lists = \"steps, tasks\"\n}\n";
+    let uri = lsp.open(&path.join("dotfmt.dotfile"), "dotfmt", text);
+    let diagnostics = lsp.diagnostics(&uri, 1);
+    assert_eq!(
+        messages(&diagnostics),
+        ["lists is a list: write lists { } with one item per line"]
+    );
+    assert_eq!(diagnostics[0]["range"], range(text, "\"steps, tasks\""));
+    let actions = lsp.request(
+        "textDocument/codeAction",
+        json!({
+            "textDocument": { "uri": uri },
+            "range": range(text, "steps"),
+            "context": { "diagnostics": [], "only": ["quickfix"] },
+        }),
+    );
+    assert_eq!(actions[0]["title"], "Write as a list block");
+    let edit = &actions[0]["edit"]["changes"][&uri][0];
+    assert_eq!(edit["range"], range(text, "lists = \"steps, tasks\""));
+    assert_eq!(edit["newText"], "lists {\n    steps\n    tasks\n  }");
+    let hover = lsp.hover(&uri, text, "  verb");
+    let value = hover["contents"]["value"].as_str().expect("hover text");
+    assert!(value.starts_with("**verbatims** (latex)"), "{value}");
+    assert_eq!(lsp.completion(&uri, text, "  about"), json!([]));
+    let document = json!({ "textDocument": { "uri": uri } });
+    let symbols = lsp.request("textDocument/documentSymbol", document.clone());
+    assert_eq!(symbols[0]["children"][0]["children"][0]["name"], "code");
+    let folds = lsp.request("textDocument/foldingRange", document);
+    assert!(
+        folds
+            .as_array()
+            .expect("folding ranges")
+            .iter()
+            .any(|fold| {
+                fold["kind"] == "comment" && fold["startLine"] == 0 && fold["endLine"] == 2
+            }),
+        "{folds}"
+    );
 }

@@ -4,6 +4,8 @@
 
 ### Breaking
 
+- `tailwind` is `true` (default, the old `auto`) or `false`. `on`, `off` and `auto` are configuration errors, and sorting can no longer be forced in a project without Tailwind; set `tailwind_stylesheet` or `tailwind_config` instead.
+- In `dotfmt.dotfile`, `tailwind_functions` and `tailwind_attributes` are blocks with one entry per line.
 - `tailwind_functions` no longer defaults to `twMerge`/`twJoin`. `twMerge` resolves conflicts last-wins, so sorting inside its arguments changes which utility wins; `twJoin` is a plain concatenator, but its output is order-sensitive when the classes conflict, so sorting inside it changes the winner too. List either name explicitly in `tailwind_functions` to restore it. `clsx`, `cn`, `cva` and `tv` remain the defaults.
 
 ### Added

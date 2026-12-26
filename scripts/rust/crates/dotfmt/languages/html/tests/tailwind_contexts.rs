@@ -4,7 +4,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use dotfmt_html::{Config, Dialect, format};
-use dotfmt_tailwind::{Config as TailwindConfig, Mode, OrderTable, Sorter};
+use dotfmt_tailwind::{Config as TailwindConfig, OrderTable, Sorter};
 
 fn table() -> OrderTable {
     OrderTable::from_pairs([
@@ -18,7 +18,7 @@ fn table() -> OrderTable {
 
 fn tailwind_config() -> TailwindConfig {
     TailwindConfig {
-        mode: Mode::On,
+        enabled: true,
         attributes: ["class", "className", "tw"]
             .into_iter()
             .map(str::to_owned)
@@ -73,7 +73,7 @@ fn run_preserved(path: &str, dialect: Dialect, input: &str) -> String {
 fn baseline(path: &str, dialect: Dialect, input: &str) -> String {
     let config = Config {
         tailwind: TailwindConfig {
-            mode: Mode::Off,
+            enabled: false,
             ..tailwind_config()
         },
         tailwind_sorter: None,

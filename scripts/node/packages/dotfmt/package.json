@@ -90,7 +90,11 @@
         "extensions": [
           ".dotfile"
         ],
-        "configuration": "./language-configuration.json"
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/dotfmt-light.svg",
+          "dark": "./icons/dotfmt-dark.svg"
+        }
       },
       {
         "id": "dotfmt",
@@ -697,15 +701,10 @@
           "markdownDescription": "Sort declarations inside each block; `none` keeps the source order."
         },
         "dotfmt.format.css.tailwind": {
-          "type": "string",
+          "type": "boolean",
           "default": null,
-          "enum": [
-            "off",
-            "on",
-            "auto"
-          ],
           "scope": "resource",
-          "markdownDescription": "Tailwind class sorting with the native Rust engine: `auto` engages when the file or project uses Tailwind. No Node, network or project JavaScript runs. `true` and `false` are accepted aliases for `on` and `off`."
+          "markdownDescription": "Tailwind class sorting with the native Rust engine, where the file or project uses Tailwind or a stylesheet or config is set. No Node, network or project JavaScript runs."
         },
         "dotfmt.format.css.tailwind_order": {
           "type": "string",
@@ -1056,15 +1055,10 @@
           "markdownDescription": "Indent `<style>` contents with the surrounding markup."
         },
         "dotfmt.format.html.tailwind": {
-          "type": "string",
+          "type": "boolean",
           "default": null,
-          "enum": [
-            "off",
-            "on",
-            "auto"
-          ],
           "scope": "resource",
-          "markdownDescription": "Tailwind class sorting with the native Rust engine: `auto` engages when the file or project uses Tailwind. No Node, network or project JavaScript runs. `true` and `false` are accepted aliases for `on` and `off`."
+          "markdownDescription": "Tailwind class sorting with the native Rust engine, where the file or project uses Tailwind or a stylesheet or config is set. No Node, network or project JavaScript runs."
         },
         "dotfmt.format.html.tailwind_order": {
           "type": "string",
@@ -1095,7 +1089,7 @@
             "type": "string"
           },
           "scope": "resource",
-          "markdownDescription": "Attributes whose values hold class lists; built-in `class`, `className`, Vue `:class`/`v-bind:class`, Angular `[ngClass]`/`ngClass` and Svelte/Astro `class:list` are always handled. Array entries are joined with commas. A name delimited by `/` is a regex pattern, for example `/^.*Props$/`, and literal names are tried first."
+          "markdownDescription": "Attributes whose values hold class lists; built-in `class`, `className`, Vue `:class`/`v-bind:class`, Angular `[ngClass]`/`ngClass` and Svelte/Astro `class:list` are always handled. A name delimited by `/` is a regex pattern, for example `/^.*Props$/`, and literal names are tried first."
         },
         "dotfmt.format.html.tailwind_dedupe": {
           "type": "boolean",
@@ -1559,7 +1553,7 @@
             "type": "string"
           },
           "scope": "resource",
-          "markdownDescription": "Environment names formatted as lists, in addition to the dialect's built-in list. Arrays are joined with commas."
+          "markdownDescription": "Environment names formatted as lists, in addition to the dialect's built-in list."
         },
         "dotfmt.format.latex.verbatims": {
           "type": "array",
@@ -1568,7 +1562,7 @@
             "type": "string"
           },
           "scope": "resource",
-          "markdownDescription": "Environment names protected byte-for-byte, in addition to the dialect's built-in set. Arrays are joined with commas."
+          "markdownDescription": "Environment names protected byte-for-byte, in addition to the dialect's built-in set."
         },
         "dotfmt.format.latex.no_indent_envs": {
           "type": "array",
@@ -1577,7 +1571,7 @@
             "type": "string"
           },
           "scope": "resource",
-          "markdownDescription": "Environment names whose contents are never indented. Arrays are joined with commas."
+          "markdownDescription": "Environment names whose contents are never indented."
         },
         "dotfmt.format.lua.enabled": {
           "type": "boolean",

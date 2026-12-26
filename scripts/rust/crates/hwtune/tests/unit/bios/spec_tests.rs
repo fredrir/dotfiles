@@ -38,6 +38,27 @@ fn booleans_take_the_wording_of_the_export() {
 }
 
 #[test]
+fn sections_nest_and_comments_leave_occurrences_alone() {
+    let spec = parse(
+        "#- export\n   1681 -#\nfans {\n  cpu {\n    Step Up#2 = Level 5 # quiet\n  }\n}\n{\n  Fast Boot = true\n}",
+    )
+    .unwrap();
+    let found = spec
+        .expectations
+        .iter()
+        .map(|e| (e.section.as_str(), e.name.as_str(), e.occurrence, e.line))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        found,
+        [
+            ("fans/cpu", "Step Up", Some(2), 5),
+            ("", "Fast Boot", None, 9)
+        ]
+    );
+    assert_eq!(spec.value("Step Up"), Some("Level 5"));
+}
+
+#[test]
 fn rejects_duplicates_missing_values_and_unknown_live_keys() {
     assert!(
         parse("a {\n  X = 1\n  X = 2\n}")

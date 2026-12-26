@@ -35,8 +35,8 @@ fn migrates_json_prettier_options_and_plugins() {
         "trailing_commas       = es5",
         "semicolons            = as-needed",
         "sort_imports          = true",
-        "tailwind              = auto",
-        "tailwind_functions    = \"cn, tw\"",
+        "tailwind              = true",
+        "tailwind_functions {\n    cn\n    tw\n  }",
     ] {
         assert!(
             output.stdout.contains(expected),
@@ -60,8 +60,8 @@ fn regex_tailwind_patterns_are_migrated_verbatim() {
     let output = dotfmt(root.path()).args(["--migrate", "prettier"]).run();
     assert!(output.success(), "{output:?}");
     for expected in [
-        r#"tailwind_functions    = "cn, tw$, /^tw[A-Z]\\w*$/"#,
-        r#"tailwind_attributes   = "class, /^data-tw-/""#,
+        "tailwind_functions {\n    cn\n    tw$\n    /^tw[A-Z]\\w*$/\n  }",
+        "tailwind_attributes {\n    class\n    /^data-tw-/\n  }",
     ] {
         assert!(
             output.stdout.contains(expected),
@@ -98,7 +98,9 @@ fn an_invalid_pattern_is_dropped_so_the_migrated_config_stays_readable() {
     let output = dotfmt(root.path()).args(["--migrate", "prettier"]).run();
     assert!(output.success(), "{output:?}");
     assert!(
-        output.stdout.contains(r#"  tailwind_functions    = "cn""#),
+        output
+            .stdout
+            .contains("  tailwind_functions {\n    cn\n  }"),
         "{output:?}"
     );
     assert!(!output.stdout.contains("/(/"), "{output:?}");

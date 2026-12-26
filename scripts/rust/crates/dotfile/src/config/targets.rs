@@ -2,7 +2,8 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use workstation::blocks::{self, Comments, Entry, Syntax};
+use dotfile_lang::{Block, Node, edit};
+use workstation::blocks;
 
 use super::validate_relative;
 use crate::context::Context;
@@ -31,7 +32,8 @@ impl Targets {
 
     pub fn parse(text: &str, known: &[String]) -> Result<Self, String> {
         let mut targets = Self::default();
-        for entry in entries(text)? {
+        for entry in blocks::parse(text)? {
+            entry.flat()?;
             let rules = if entry.block.is_empty() {
                 &mut targets.shared
             } else if known.contains(&entry.block) {
@@ -160,46 +162,51 @@ impl Addition {
 
 pub fn insert(text: &str, host: Option<&str>, rule: &Rule) -> Result<String, String> {
     let host = host.unwrap_or_default();
-    let line = format!("  {} = {}", rule.path, rule.destination);
-    let mut lines = text.lines().map(str::to_string).collect::<Vec<_>>();
-    let open = entries(text)?
-        .into_iter()
-        .rfind(|entry| entry.opens && entry.block == host)
-        .map(|entry| entry.number);
-    if let Some(open) = open {
-        let header = lines[open - 1].trim_end();
-        if let Some(header) = header.strip_suffix('}') {
-            lines[open - 1] = header.to_string();
-            lines.splice(open..open, [line, "}".to_string()]);
-        } else if let Some(length) = lines[open..].iter().position(|line| line.trim() == "}") {
-            lines.insert(open + length, line);
-        }
-    } else {
-        if lines.last().is_some_and(|line| !line.trim().is_empty()) {
-            lines.push(String::new());
-        }
-        lines.extend([
-            format!("{host} {{").trim_start().to_string(),
-            line,
-            "}".to_string(),
-        ]);
+    let entry = format!(
+        "{} = {}",
+        blocks::key(&rule.path),
+        blocks::value(&rule.destination)
+    );
+    let nodes = blocks::tree(text)?;
+    if let Some(block) = nodes
+        .iter()
+        .rfind(|node| node.name.text == host)
+        .and_then(Node::block)
+    {
+        return Ok(edit::append(text, block, &entry));
     }
-    Ok(joined(&lines, text))
+    let gap = match text {
+        "" => "",
+        text if text.ends_with("\n\n") => "",
+        text if text.ends_with('\n') => "\n",
+        _ => "\n\n",
+    };
+    let header = format!("{host} {{");
+    let end = if text.is_empty() || text.ends_with('\n') {
+        "\n"
+    } else {
+        ""
+    };
+    Ok(format!(
+        "{text}{gap}{}\n  {entry}\n}}{end}",
+        header.trim_start()
+    ))
 }
 
 pub fn remove(text: &str, path: &str) -> Result<String, String> {
-    let dropped = entries(text)?
-        .into_iter()
-        .filter(|entry| !entry.opens && covers(path, entry.split().0))
-        .map(|entry| entry.number)
+    let nodes = blocks::tree(text)?;
+    let dropped = nodes
+        .iter()
+        .filter_map(Node::block)
+        .flat_map(|Block { nodes, .. }| nodes)
+        .filter(|node| node.value().is_some() && covers(path, &node.name.text))
+        .map(|node| edit::removal(text, &node.span))
         .collect::<Vec<_>>();
-    let lines = text
-        .lines()
-        .enumerate()
-        .filter(|(offset, _)| !dropped.contains(&(offset + 1)))
-        .map(|(_, line)| line.to_string())
-        .collect::<Vec<_>>();
-    Ok(joined(&lines, text))
+    let mut text = text.to_string();
+    for span in dropped.into_iter().rev() {
+        text.replace_range(span, "");
+    }
+    Ok(text)
 }
 
 pub fn destination(targets: &BTreeMap<String, PathBuf>, path: &str) -> Option<PathBuf> {
@@ -242,25 +249,6 @@ fn groups<'a>(rules: impl Iterator<Item = &'a (String, String)>) -> Vec<String> 
         }
     }
     groups
-}
-
-fn entries(text: &str) -> Result<Vec<Entry>, String> {
-    blocks::parse_with(
-        text,
-        Syntax {
-            comments: Comments::Lines,
-            unnamed: true,
-            sections: false,
-        },
-    )
-}
-
-fn joined(lines: &[String], original: &str) -> String {
-    let mut text = lines.join("\n");
-    if original.is_empty() || original.ends_with('\n') {
-        text.push('\n');
-    }
-    text
 }
 
 fn expand_home(context: &Context, value: &str) -> PathBuf {

@@ -139,9 +139,9 @@ fn render(config: &Map<String, Value>, warnings: &mut Vec<String>) -> String {
         _ => "all",
     };
     let tailwind_functions = pattern_list(config, "tailwindFunctions", warnings)
-        .unwrap_or_else(|| DEFAULT_TAILWIND_FUNCTIONS.to_owned());
+        .unwrap_or_else(|| DEFAULT_TAILWIND_FUNCTIONS.to_vec());
     let tailwind_attributes = pattern_list(config, "tailwindAttributes", warnings)
-        .unwrap_or_else(|| DEFAULT_TAILWIND_ATTRIBUTES.to_owned());
+        .unwrap_or_else(|| DEFAULT_TAILWIND_ATTRIBUTES.to_vec());
     let tailwind_stylesheet = string(config, "tailwindStylesheet");
     let tailwind_config = string(config, "tailwindConfig");
     let tailwind_detected = tailwind || tailwind_stylesheet.is_some() || tailwind_config.is_some();
@@ -288,15 +288,15 @@ fn string<'a>(config: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
     config.get(key).and_then(Value::as_str)
 }
 
-const DEFAULT_TAILWIND_FUNCTIONS: &str = "clsx, cn, cva, tv";
-const DEFAULT_TAILWIND_ATTRIBUTES: &str = "class, className";
+const DEFAULT_TAILWIND_FUNCTIONS: [&str; 4] = ["clsx", "cn", "cva", "tv"];
+const DEFAULT_TAILWIND_ATTRIBUTES: [&str; 2] = ["class", "className"];
 
 #[allow(clippy::too_many_arguments)]
 fn push_tailwind_settings(
     output: &mut String,
     detected: bool,
-    functions: Option<&str>,
-    attributes: Option<&str>,
+    functions: Option<&[&str]>,
+    attributes: Option<&[&str]>,
     stylesheet: Option<&str>,
     config: Option<&str>,
     canonicalize: Option<bool>,
@@ -304,33 +304,33 @@ fn push_tailwind_settings(
     preserve_whitespace: Option<bool>,
     preserve_duplicates: Option<bool>,
 ) {
-    output.push_str(&format!(
-        "  tailwind              = {}\n",
-        if detected { "auto" } else { "off" }
-    ));
+    output.push_str(&format!("  tailwind              = {detected}\n"));
     output.push_str("  tailwind_order        = auto\n");
     output.push_str("  tailwind_dedupe       = true\n");
     output.push_str("  tailwind_merge        = false\n");
-    if let Some(functions) = functions {
-        output.push_str(&format!(
-            "  tailwind_functions    = {}\n",
-            quoted(functions)
-        ));
-    }
-    if let Some(attributes) = attributes {
-        output.push_str(&format!(
-            "  tailwind_attributes   = {}\n",
-            quoted(attributes)
-        ));
+    for (key, items) in [
+        ("tailwind_functions", functions),
+        ("tailwind_attributes", attributes),
+    ] {
+        if let Some(items) = items {
+            let items: String = items
+                .iter()
+                .map(|item| format!("    {}\n", dotfile_lang::item(item)))
+                .collect();
+            output.push_str(&format!("  {key} {{\n{items}  }}\n"));
+        }
     }
     if let Some(stylesheet) = stylesheet {
         output.push_str(&format!(
             "  tailwind_stylesheet   = {}\n",
-            quoted(stylesheet)
+            dotfile_lang::value(stylesheet)
         ));
     }
     if let Some(config) = config {
-        output.push_str(&format!("  tailwind_config       = {}\n", quoted(config)));
+        output.push_str(&format!(
+            "  tailwind_config       = {}\n",
+            dotfile_lang::value(config)
+        ));
     }
     if let Some(value) = canonicalize {
         output.push_str(&format!("  tailwind_canonicalize = {value}\n"));
@@ -347,11 +347,11 @@ fn push_tailwind_settings(
 }
 
 /// warning: `dotfmt --migrate prettier > dotfmt.dotfile` is the documented
-fn pattern_list(
-    config: &Map<String, Value>,
+fn pattern_list<'a>(
+    config: &'a Map<String, Value>,
     key: &str,
     warnings: &mut Vec<String>,
-) -> Option<String> {
+) -> Option<Vec<&'a str>> {
     let values = config.get(key).and_then(Value::as_array)?;
     let mut entries: Vec<&str> = Vec::new();
     for value in values {
@@ -372,11 +372,7 @@ fn pattern_list(
         }
         entries.push(entry);
     }
-    if entries.is_empty() {
-        None
-    } else {
-        Some(entries.join(", "))
-    }
+    (!entries.is_empty()).then_some(entries)
 }
 
 fn joined_with(entries: &[&str], entry: &str) -> String {
@@ -386,10 +382,6 @@ fn joined_with(entries: &[&str], entry: &str) -> String {
     }
     joined.push_str(entry);
     joined
-}
-
-fn quoted(value: &str) -> String {
-    format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
 #[cfg(test)]
@@ -414,11 +406,11 @@ mod tests {
         let output = render(config, &mut warnings);
         for expected in [
             "  dialect = tailwindcss",
-            "  tailwind              = auto",
-            r#"  tailwind_functions    = "cn, /^tw-[a-z]*$/""#,
-            r#"  tailwind_attributes   = "class, ^data-""#,
-            "  tailwind_stylesheet   = \"./src/app.css\"",
-            "  tailwind_config       = \"./tailwind.config.js\"",
+            "  tailwind              = true",
+            "  tailwind_functions {\n    cn\n    /^tw-[a-z]*$/\n  }\n",
+            "  tailwind_attributes {\n    class\n    ^data-\n  }\n",
+            "  tailwind_stylesheet   = ./src/app.css",
+            "  tailwind_config       = ./tailwind.config.js",
             "  tailwind_canonicalize = true",
             "  tailwind_preserve_whitespace = true",
             "  tailwind_preserve_duplicates = true",
@@ -434,7 +426,7 @@ mod tests {
         let mut warnings = Vec::new();
         let output = render(value.as_object().unwrap(), &mut warnings);
         assert!(
-            output.contains(r#"  tailwind_functions    = "cn, tw""#),
+            output.contains("  tailwind_functions {\n    cn\n    tw\n  }\n"),
             "{output}"
         );
         assert!(!output.contains("/(/"), "{output}");
@@ -449,7 +441,7 @@ mod tests {
         let mut warnings = Vec::new();
         let output = render(value.as_object().unwrap(), &mut warnings);
         assert!(
-            output.contains(r#"  tailwind_functions    = "cn, /x{1,3}/""#),
+            output.contains("  tailwind_functions {\n    cn\n    /x{1,3}/\n  }\n"),
             "{output}"
         );
         assert!(!output.contains("/(/"), "{output}");
@@ -528,11 +520,11 @@ mod tests {
         let output = render(value.as_object().unwrap(), &mut warnings);
         assert!(warnings.is_empty(), "{warnings:?}");
         assert!(
-            output.contains(r#"  tailwind_functions    = "cn, /^tw[A-Z]\\w*$/""#),
+            output.contains("  tailwind_functions {\n    cn\n    /^tw[A-Z]\\w*$/\n  }\n"),
             "{output}"
         );
         assert!(
-            output.contains(r#"  tailwind_attributes   = "class, /^data-tw-/""#),
+            output.contains("  tailwind_attributes {\n    class\n    /^data-tw-/\n  }\n"),
             "{output}"
         );
 
@@ -569,7 +561,7 @@ mod tests {
         let output = render(value.as_object().unwrap(), &mut warnings);
         assert!(warnings.is_empty(), "{warnings:?}");
         assert!(
-            output.contains(r#"  tailwind_functions    = "cn, tw$""#),
+            output.contains("  tailwind_functions {\n    cn\n    tw$\n  }\n"),
             "{output}"
         );
     }

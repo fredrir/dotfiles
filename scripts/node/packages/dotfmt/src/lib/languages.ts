@@ -80,10 +80,12 @@ const PATTERNS = [
   "**/{.ssh,ssh}/config.d/**",
 ];
 
+// VS Code opens its own settings.json, keybindings.json and prompts as vscode-userdata:, not file:.
+const LANGUAGE_SCHEMES = ["file", "untitled", "vscode-userdata"] as const;
+
 export const SELECTOR: vscode.DocumentFilter[] = [
-  ...LANGUAGES.flatMap((language) => [
-    { scheme: "file", language },
-    { scheme: "untitled", language },
-  ]),
+  ...LANGUAGES.flatMap((language) =>
+    LANGUAGE_SCHEMES.map((scheme) => ({ scheme, language })),
+  ),
   ...PATTERNS.map((pattern) => ({ scheme: "file", pattern })),
 ];

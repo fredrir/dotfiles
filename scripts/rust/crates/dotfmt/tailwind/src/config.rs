@@ -1,14 +1,6 @@
 use std::path::PathBuf;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Mode {
-    Off,
-    On,
-    #[default]
-    Auto,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum OrderSource {
     #[default]
     Auto,
@@ -26,7 +18,7 @@ pub enum Version {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Config {
-    pub mode: Mode,
+    pub enabled: bool,
     pub order: OrderSource,
     pub version: Version,
     pub functions: Vec<String>,
@@ -48,7 +40,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            mode: Mode::Auto,
+            enabled: true,
             order: OrderSource::Auto,
             version: Version::Auto,
             functions: default_functions(),
@@ -150,14 +142,7 @@ impl Config {
         }
         let name = setting_name(suffix);
         match suffix {
-            "" => {
-                self.mode = match value {
-                    "off" | "false" => Mode::Off,
-                    "on" | "true" => Mode::On,
-                    "auto" => Mode::Auto,
-                    other => return Err(format!("{name} must be off, on or auto, not {other}")),
-                }
-            }
+            "" => self.enabled = flag(&name, value)?,
             "order" => {
                 self.order = match value {
                     "auto" => OrderSource::Auto,
@@ -238,7 +223,7 @@ mod tests {
     #[test]
     fn defaults_match_the_documented_tailwind_contract() {
         let config = Config::default();
-        assert_eq!(config.mode, Mode::Auto);
+        assert!(config.enabled);
         assert_eq!(config.order, OrderSource::Auto);
         assert_eq!(config.version, Version::Auto);
         assert_eq!(config.functions, ["clsx", "cn", "cva", "tv"]);
@@ -307,7 +292,7 @@ mod tests {
     #[test]
     fn setting_keys_and_apply_setting_agree() {
         let values = [
-            ("", Consumers::ALL, "on"),
+            ("", Consumers::ALL, "false"),
             ("order", Consumers::ALL, "project"),
             ("version", Consumers::ALL, "3"),
             ("dedupe", Consumers::ALL, "false"),
@@ -337,7 +322,7 @@ mod tests {
             );
         }
         let config = Config {
-            mode: Mode::Off,
+            enabled: false,
             order: OrderSource::Rust,
             version: Version::V4,
             functions: vec!["className".to_owned()],
@@ -357,7 +342,7 @@ mod tests {
         };
         let mut parsed = Config::default();
         for (key, value) in [
-            ("tailwind", "off"),
+            ("tailwind", "false"),
             ("tailwind_order", "rust"),
             ("tailwind_version", "4"),
             ("tailwind_functions", "className"),
@@ -421,17 +406,8 @@ mod tests {
                 continue;
             }
             let value = match *suffix {
-                "order" => "auto",
-                "version" => "auto",
-                "dedupe"
-                | "merge"
-                | "canonicalize"
-                | "collapse"
-                | "collapse_logical"
-                | "apply"
-                | "preserve_whitespace"
-                | "preserve_duplicates" => "true",
-                _ => "auto",
+                "order" | "version" => "auto",
+                _ => "true",
             };
             for consumer in [Consumers::CSS, Consumers::HTML, Consumers::TYPESCRIPT] {
                 assert!(
@@ -472,13 +448,13 @@ mod tests {
         );
         assert_eq!(
             Config::default().apply_setting("", "maybe").unwrap_err(),
-            "tailwind must be off, on or auto, not maybe"
+            "tailwind must be true or false, not maybe"
         );
         assert_eq!(
             Config::default()
                 .apply_setting("tailwind", "maybe")
                 .unwrap_err(),
-            "tailwind must be off, on or auto, not maybe"
+            "tailwind must be true or false, not maybe"
         );
         assert_eq!(
             Config::default().apply_setting("version", "5").unwrap_err(),

@@ -346,7 +346,7 @@ fn final_newline_line_endings_and_dialect_are_parsed() {
 #[test]
 fn tailwind_settings_map_modes_order_and_paths() {
     let tailwind = config(&[
-        ("tailwind", "off"),
+        ("tailwind", "false"),
         ("tailwind_order", "project"),
         ("tailwind_dedupe", "true"),
         ("tailwind_merge", "true"),
@@ -354,7 +354,7 @@ fn tailwind_settings_map_modes_order_and_paths() {
         ("tailwind_config", "tailwind.config.js"),
     ]);
     assert!(!tailwind.tailwind_enabled());
-    assert_eq!(tailwind.tailwind.mode, dotfmt_tailwind::Mode::Off);
+    assert!(!tailwind.tailwind.enabled);
     assert_eq!(
         tailwind.tailwind.order,
         dotfmt_tailwind::OrderSource::Project
@@ -378,14 +378,17 @@ fn tailwind_settings_map_modes_order_and_paths() {
         Some(Path::new("project"))
     );
 
-    assert_eq!(
-        config(&[("tailwind", "on")]).tailwind.mode,
-        dotfmt_tailwind::Mode::On
-    );
-    assert_eq!(
-        config(&[("tailwind", "false")]).tailwind.mode,
-        dotfmt_tailwind::Mode::Off
-    );
+    assert!(config(&[]).tailwind.enabled);
+    assert!(config(&[("tailwind", "true")]).tailwind.enabled);
+    for value in ["on", "off", "auto"] {
+        let error = Config::from_settings(&settings(&[("tailwind", value)])).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains(&format!("tailwind must be true or false, not {value}")),
+            "{error}"
+        );
+    }
     assert_eq!(
         config(&[("tailwind_order", "rust")]).tailwind.order,
         dotfmt_tailwind::OrderSource::Rust
@@ -442,7 +445,7 @@ fn tailwind_consumers_match_what_css_reads() {
         ]
     );
     for (key, value) in [
-        ("tailwind", "auto"),
+        ("tailwind", "true"),
         ("tailwind_order", "auto"),
         ("tailwind_version", "auto"),
         ("tailwind_dedupe", "true"),
@@ -526,7 +529,7 @@ fn invalid_values_are_rejected_with_the_key_name() {
             "none, keyword or percentage",
         ),
         ("declaration_order", "smacss", "none or alphabetical"),
-        ("tailwind", "maybe", "off, on or auto"),
+        ("tailwind", "maybe", "true or false"),
         ("tailwind_version", "5", "auto, 3 or 4"),
         ("tailwind_collapse", "sometimes", "true or false"),
         ("dialect", "stylus", "unknown css dialect"),

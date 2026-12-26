@@ -201,7 +201,7 @@ impl Config {
     }
 
     pub fn tailwind_enabled(&self) -> bool {
-        !matches!(self.tailwind.mode, dotfmt_tailwind::Mode::Off)
+        self.tailwind.enabled
     }
 }
 

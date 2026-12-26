@@ -225,7 +225,7 @@ fn settings_cover_layout_options_and_tailwind_attributes() {
         ("single_attr_same_line", "false"),
         ("script_indent", "false"),
         ("style_indent", "false"),
-        ("tailwind", "on"),
+        ("tailwind", "true"),
         ("tailwind_order", "rust"),
         ("tailwind_attributes", "class, className, tw"),
         ("tailwind_dedupe", "true"),
@@ -336,7 +336,7 @@ fn tailwind_consumers_match_what_html_reads() {
         ]
     );
     for (key, value) in [
-        ("tailwind", "auto"),
+        ("tailwind", "true"),
         ("tailwind_order", "auto"),
         ("tailwind_version", "auto"),
         ("tailwind_dedupe", "true"),
@@ -386,7 +386,7 @@ fn invalid_option_values_name_the_setting() {
             "sometimes",
             "script_indent must be true or false",
         ),
-        ("tailwind", "maybe", "tailwind must be off, on or auto"),
+        ("tailwind", "auto", "tailwind must be true or false"),
         (
             "tailwind_order",
             "alphabetical",
@@ -442,7 +442,7 @@ fn tailwind_paths_keep_the_declaring_config_layer() {
 #[test]
 fn tailwind_can_be_disabled_and_none_clears_the_attribute_limit() {
     let config = Config::from_settings(&settings(&[
-        ("tailwind", "off"),
+        ("tailwind", "false"),
         ("tailwind_attributes", ""),
         ("max_attrs_per_line", "none"),
     ]))

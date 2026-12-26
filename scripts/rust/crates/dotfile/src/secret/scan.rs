@@ -3,6 +3,7 @@ mod inspect;
 mod review;
 
 use super::{canaries, patterns, recipients, sops, vault};
+use crate::config::blocks::Entry;
 use crate::context::Context;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -478,14 +479,10 @@ impl Scanner {
     }
 }
 
-fn allow_rule(line: &str) -> Option<(&str, &str)> {
+fn allow_rule(rule: &Entry) -> Option<(&str, &str)> {
     let word = |part: &str| !part.is_empty() && !part.contains(char::is_whitespace);
-    match line.split_once('=') {
-        Some((glob, label)) => {
-            Some((glob.trim(), label.trim())).filter(|(glob, label)| word(glob) && word(label))
-        }
-        None => word(line).then_some((line, "")),
-    }
+    let (glob, label) = rule.split();
+    (word(glob) && (rule.value.is_none() || word(label))).then_some((glob, label))
 }
 
 pub fn run(
@@ -508,9 +505,17 @@ pub fn run(
     };
     let matcher = canaries::matcher(&values)?;
     let mut allowed = Vec::new();
-    for (number, line) in recipients::block(&context.root_config.join("scan.dotfile"), "allow")? {
-        let (glob, label) = allow_rule(&line)
-            .ok_or_else(|| format!("config/scan.dotfile:{number}: expected <glob> [= <label>]"))?;
+    for rule in recipients::section(
+        &context.root_config.join("scan.dotfile"),
+        "allow",
+        &["allow"],
+    )? {
+        let (glob, label) = allow_rule(&rule).ok_or_else(|| {
+            format!(
+                "config/scan.dotfile:{}: expected <glob> [= <label>]",
+                rule.number
+            )
+        })?;
         allowed.push((
             globset::GlobBuilder::new(glob)
                 .literal_separator(false)

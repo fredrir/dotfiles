@@ -11,7 +11,7 @@ fn safe_fixes_keep_unused_locals_and_unsafe_fixes_remove_them() {
     let root = tree_pairs(&[
         (
             "dotfmt.dotfile",
-            "typescript {\n width = 80\n type_aware = false\n tailwind = off\n}\n",
+            "typescript {\n width = 80\n type_aware = false\n tailwind = false\n}\n",
         ),
         (
             "a.ts",
@@ -38,7 +38,7 @@ fn fix_diff_does_not_write_and_diagnose_exits_one() {
     let root = tree_pairs(&[
         (
             "dotfmt.dotfile",
-            "typescript {\n width = 80\n type_aware = false\n tailwind = off\n}\n",
+            "typescript {\n width = 80\n type_aware = false\n tailwind = false\n}\n",
         ),
         (
             "a.ts",
@@ -69,7 +69,7 @@ fn private_package(config: &str, source: &str) -> tempfile::TempDir {
 #[test]
 fn default_fix_unsafe_keeps_a_lone_export() {
     let root = private_package(
-        "typescript {\n width = 80\n type_aware = false\n tailwind = off\n}\n",
+        "typescript {\n width = 80\n type_aware = false\n tailwind = false\n}\n",
         "export const publicApi = 1;\n",
     );
     let output = dotfmt(root.path()).args(["--fix-unsafe", "a.ts"]).run();
@@ -83,7 +83,7 @@ fn default_fix_unsafe_keeps_a_lone_export() {
 #[test]
 fn explicit_export_selection_is_still_safe_mode_gated() {
     let root = private_package(
-        "typescript {\n remove_unused_exports = true\n type_aware = false\n tailwind = off\n}\n",
+        "typescript {\n remove_unused_exports = true\n type_aware = false\n tailwind = false\n}\n",
         "export const publicApi = 1;\n",
     );
     let output = dotfmt(root.path()).args(["--fix", "a.ts"]).run();
@@ -103,7 +103,7 @@ fn explicit_export_selection_is_still_safe_mode_gated() {
 
 #[test]
 fn fix_unsafe_keeps_impure_locals_until_explicitly_enabled() {
-    let config = "typescript {\n width = 80\n type_aware = false\n tailwind = off\n}\n";
+    let config = "typescript {\n width = 80\n type_aware = false\n tailwind = false\n}\n";
     let root = tree_pairs(&[
         ("dotfmt.dotfile", config),
         ("a.ts", "const unused = bump();\nexport const live = 1;\n"),
@@ -117,7 +117,7 @@ fn fix_unsafe_keeps_impure_locals_until_explicitly_enabled() {
 
     fs::write(
         root.path().join("dotfmt.dotfile"),
-        "typescript {\n remove_impure_locals = true\n type_aware = false\n tailwind = off\n}\n",
+        "typescript {\n remove_impure_locals = true\n type_aware = false\n tailwind = false\n}\n",
     )
     .unwrap();
     let output = dotfmt(root.path()).args(["--fix", "a.ts"]).run();

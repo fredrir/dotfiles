@@ -57,7 +57,11 @@ fn malformed_rules_name_their_line() {
             "line 2: invalid repository path: \"../escape\"",
         ),
         ("shared/vim = ~/.vim\n", "line 1: entry outside a block"),
-        ("{\n", "missing } for the unnamed block"),
+        ("{\n", "line 1: missing } for the unnamed block"),
+        (
+            "archie {\n  shared {\n    shared/vim = ~/.vim\n  }\n}\n",
+            "line 2: archie takes no nested block: shared",
+        ),
     ] {
         assert_eq!(parse(text).unwrap_err(), expected);
     }

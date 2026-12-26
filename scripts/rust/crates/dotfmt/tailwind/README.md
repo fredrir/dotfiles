@@ -133,7 +133,7 @@ plus `-` and `_`.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| `tailwind` | `auto` | `off`, `on` or `auto` sorting |
+| `tailwind` | `true` | `true` sorts where the file or project uses Tailwind, or a stylesheet or config is set; `false` never sorts |
 | `tailwind_order` | `auto` | Project order, fixed built-in order, or auto |
 | `tailwind_version` | `auto` | `auto`, `3` or `4`; selects the built-in order table |
 | `tailwind_functions` | `clsx`, `cn`, `cva`, `tv` | Functions whose string arguments hold class lists; literals or `/body/flags` regexes |

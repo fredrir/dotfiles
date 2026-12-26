@@ -1894,6 +1894,7 @@ version = "0.1.0"
 dependencies = [
  "clap 4.6.7",
  "doc-purge-core",
+ "dotfile-lang",
  "ignore",
  "rayon",
  "serde_json",
@@ -2017,6 +2018,7 @@ dependencies = [
  "clap_complete",
  "crossbeam-channel",
  "crossterm",
+ "dotfile-lang",
  "globset",
  "hostkit",
  "hwtune",
@@ -2052,10 +2054,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfile-lang"
+version = "0.1.0"
+
+[[package]]
 name = "dotfmt"
 version = "0.4.0"
 dependencies = [
  "clap 4.6.7",
+ "dotfile-lang",
  "dotfmt-bib",
  "dotfmt-conf",
  "dotfmt-core",
@@ -2094,6 +2101,7 @@ dependencies = [
 name = "dotfmt-conf"
 version = "0.1.0"
 dependencies = [
+ "dotfile-lang",
  "dotfmt-core",
  "unicode-width 0.2.2",
 ]
@@ -2102,6 +2110,7 @@ dependencies = [
 name = "dotfmt-core"
 version = "0.1.0"
 dependencies = [
+ "dotfile-lang",
  "ec4rs",
  "ignore",
  "serde",
@@ -2175,6 +2184,7 @@ name = "dotfmt-lsp"
 version = "0.4.0"
 dependencies = [
  "crossbeam-channel",
+ "dotfile-lang",
  "dotfmt",
  "dotfmt-core",
  "dotfmt-css",
@@ -9436,6 +9446,7 @@ version = "0.1.0"
 dependencies = [
  "clap 4.6.7",
  "clap_complete",
+ "dotfile-lang",
  "rayon",
  "serde",
  "serde_json",

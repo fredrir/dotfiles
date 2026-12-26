@@ -1,12 +1,14 @@
-#   { … }                      every machine
-#   <profile> { … }            machines that list <profile> under profiles { } in profile.dotfile
-#   name                       a package: listed by the package manager, or a command of that name on PATH
-#   name { brew = package }    ... under a different name per manager; the first manager the machine has wins
-#   pacman { … }               packages from that manager, skipped on machines without it:
-#                              brew, pacman, yay, apt, cargo or uv
-#   font { family = package }  font families the configs ask for by name
-#   optional { … }             wanted but not required: reported, never a failure
-#   A later block refines an earlier entry with the same name.
+#-
+   { … }                      every machine
+   <profile> { … }            machines that list <profile> under profiles { } in profile.dotfile
+   name                       a package: listed by the package manager, or a command of that name on PATH
+   name { brew = package }    ... under a different name per manager; the first manager the machine has wins
+   pacman { … }               packages from that manager, skipped on machines without it:
+                              brew, pacman, yay, apt, cargo or uv
+   font { family = package }  font families the configs ask for by name
+   optional { … }             wanted but not required: reported, never a failure
+   A later block refines an earlier entry with the same name.
+-#
 
 {
   git

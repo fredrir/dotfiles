@@ -1,5 +1,6 @@
 use super::identity::{self, Identity};
 use super::{sops, vault};
+use crate::config::blocks::Entry;
 use crate::context::Context;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -32,15 +33,7 @@ pub fn valid_key(key: &str) -> bool {
             .all(|b| b"023456789acdefghjklmnpqrstuvwxyz".contains(&b))
 }
 
-pub fn block(path: &Path, expected: &str) -> Result<Vec<(usize, String)>, String> {
-    section(path, expected, &[expected])
-}
-
-pub fn section(
-    path: &Path,
-    expected: &str,
-    allowed: &[&str],
-) -> Result<Vec<(usize, String)>, String> {
+pub fn section(path: &Path, expected: &str, allowed: &[&str]) -> Result<Vec<Entry>, String> {
     let entries = match crate::config::blocks::read(path) {
         Ok(entries) => entries,
         Err(_) if !path.exists() => return Ok(Vec::new()),
@@ -60,8 +53,11 @@ pub fn section(
                     .join(" or ")
             ));
         }
+        entry
+            .flat()
+            .map_err(|error| format!("{}: {error}", path.display()))?;
         if entry.block == expected && !entry.opens {
-            found.push((entry.number, entry.text));
+            found.push(entry);
         }
     }
     Ok(found)
@@ -69,15 +65,18 @@ pub fn section(
 
 pub fn load(context: &Context) -> Result<Recipients, String> {
     let mut recipients = Recipients::new();
-    for (number, line) in section(
+    for entry in section(
         &context.root_config.join("key.dotfile"),
         "recipients",
         &BLOCKS,
     )? {
-        let (label, key) = line.split_once('=').ok_or_else(|| {
-            format!("config/key.dotfile:{number}: expected <label> = <age public key>")
-        })?;
-        let (label, key) = (label.trim(), key.trim());
+        let number = entry.number;
+        if entry.value.is_none() {
+            return Err(format!(
+                "config/key.dotfile:{number}: expected <label> = <age public key>"
+            ));
+        }
+        let (label, key) = entry.split();
         if !valid_label(label) || !valid_key(key) {
             return Err(format!(
                 "config/key.dotfile:{number}: invalid recipient label or age public key"

@@ -4,8 +4,14 @@
   # final_newline = false        # true | false
   # quote_style = double         # double | single | auto | auto-prefer-double | auto-prefer-single; TOML preserves quoting
   # repair = true                # true | false; repair near-miss syntax before formatting
-  # included_languages = []      # language names or aliases, e.g. [latex, markdown, javascript]; empty = all configured
-  # excluded_languages = []      # language names or aliases, e.g. [markdown]; wins over included_languages
+
+  included_languages { # names or aliases, one per line; empty = all configured
+    # latex
+    # javascript
+  }
+  excluded_languages { # names or aliases, one per line; wins over included_languages
+    # markdown
+  }
 }
 
 conf {
@@ -207,23 +213,24 @@ bib {
 }
 
 latex {
-  enabled         = true   # true | false
-  dialect         = auto   # auto | latex (pdftex, xelatex, lualatex, expl3, beamer, tikz) | plain (tex, optex) | context (ctx, mkiv, lmtx)
-  width           = 80     # 1..10000; preferred line width
-  indent          = 2      # 1..16 columns per level
-  indent_type     = spaces # spaces | tabs
-  line_endings    = unix   # unix | windows
-  wrap            = true   # true | false; wrap code and comments at existing break characters
+  enabled        = true   # true | false
+  dialect        = auto   # auto | latex (pdftex, xelatex, lualatex, expl3, beamer, tikz) | plain (tex, optex) | context (ctx, mkiv, lmtx)
+  width          = 80     # 1..10000; preferred line width
+  indent         = 2      # 1..16 columns per level
+  indent_type    = spaces # spaces | tabs
+  line_endings   = unix   # unix | windows
+  wrap           = true   # true | false; wrap code and comments at existing break characters
   # wrap_min       = 70     # 1..10000; default width - 10
-  wrap_chars      = " "    # characters after which to break; a space is always added
-  format_tables   = false  # true | false; align tabular rows
-  blank_lines     = 1      # 0..10; outside protected content
-  final_newline   = false  # true | false
-  verify          = false  # true | false; format twice and require an identical result
-  lists           = ""     # comma-separated extra list environments
-  verbatims       = ""     # comma-separated extra verbatim environments
-  no_indent_envs  = ""     # comma-separated environments that do not add indentation
-  repair          = true   # true | false
+  # wrap_chars     = ,;     # extra characters after which to break; a space is always one
+  format_tables  = false  # true | false; align tabular rows
+  blank_lines    = 1      # 0..10; outside protected content
+  final_newline  = false  # true | false
+  verify         = false  # true | false; format twice and require an identical result
+  repair         = true   # true | false
+
+  lists {}          # extra list environments, one per line
+  verbatims {}      # extra verbatim environments, one per line
+  no_indent_envs {} # environments that do not add indentation, one per line
 
   included_files {}
   excluded_files {}
@@ -251,14 +258,17 @@ typescript {
   jsdoc               = false     # true | false
   embedded_css        = true      # true | false
 
-  sort_imports              = false    # true | false
-  import_order              = asc      # asc (ascending) | desc (descending)
-  import_internal           = "~/, @/" # comma-separated internal path prefixes
-  import_side_effects       = false    # true | false
-  import_newlines           = true     # true | false
-  import_partition_by_newline = false  # true | false
-  import_partition_by_comment = false  # true | false
-  import_groups             = default  # default (none) | perfectionist | biome | builtin|external|internal|parent|sibling|index (combine with +)
+  sort_imports              = false   # true | false
+  import_order              = asc     # asc (ascending) | desc (descending)
+  import_side_effects       = false   # true | false
+  import_newlines           = true    # true | false
+  import_partition_by_newline = false # true | false
+  import_partition_by_comment = false # true | false
+  import_groups             = default # default (none) | perfectionist | biome, or a block with one group per line, e.g. builtin, parent+sibling (combine with +)
+  import_internal { # internal path prefixes
+    ~/
+    @/
+  }
 
   type_aware                = true  # true | false; run project tsc for type errors
   verify                    = true  # true | false; reparse formatted output
@@ -271,31 +281,40 @@ typescript {
   convert_type_only_imports = false # true | false
   organize_imports          = false # true | false
 
-  tailwind                  = auto                # off (false) | on (true) | auto
-  tailwind_order            = auto                # auto | project | rust
-  tailwind_version          = auto                # auto | 3 | 4
-  tailwind_dedupe           = true                # true | false
-  tailwind_merge            = false               # true | false; opt-in property-set merge
-  tailwind_functions        = "clsx, cn, cva, tv" # comma-separated names or /regex/
-  tailwind_attributes       = "class, className"  # comma-separated names or /regex/
-  tailwind_canonicalize     = false               # true | false
-  tailwind_collapse         = false               # true | false
-  tailwind_collapse_logical = false               # true | false
-  tailwind_apply            = true                # true | false
-  tailwind_preserve_whitespace = false            # true | false
-  tailwind_preserve_duplicates = false            # true | false
+  tailwind                  = true     # true | false; sorts where the file or project uses Tailwind
+  tailwind_order            = auto     # auto | project | rust
+  tailwind_version          = auto     # auto | 3 | 4
+  tailwind_dedupe           = true     # true | false
+  tailwind_merge            = false    # true | false; opt-in property-set merge
+  tailwind_canonicalize     = false    # true | false
+  tailwind_collapse         = false    # true | false
+  tailwind_collapse_logical = false    # true | false
+  tailwind_apply            = true     # true | false
+  tailwind_preserve_whitespace = false # true | false
+  tailwind_preserve_duplicates = false # true | false
   # tailwind_stylesheet     = src/app.css         # path; v4 entry stylesheet
   # tailwind_config         = tailwind.config.js  # path; v3 config, never executed
+  tailwind_functions { # names or /regex/
+    clsx
+    cn
+    cva
+    tv
+  }
+  tailwind_attributes { # names or /regex/
+    class
+    className
+  }
 
   included_files {}
   excluded_files {}
 }
 
-# JavaScript is opt-in: add this block to format .js/.jsx/.mjs/.cjs.
-# It accepts every typescript setting above.
-# javascript {
-#   enabled = true
-# }
+#- JavaScript is opt-in: add this block to format .js/.jsx/.mjs/.cjs.
+   It accepts every typescript setting above.
+javascript {
+  enabled = true
+}
+-#
 
 css {
   enabled        = true   # true | false
@@ -318,7 +337,7 @@ css {
   prefer_single_line        = false      # true | false
   declaration_order         = none       # none | alphabetical
 
-  tailwind                  = auto     # off (false) | on (true) | auto
+  tailwind                  = true     # true | false; sorts where the file or project uses Tailwind
   tailwind_order            = auto     # auto | project | rust
   tailwind_version          = auto     # auto | 3 | 4
   tailwind_dedupe           = true     # true | false
@@ -355,28 +374,31 @@ html {
   script_indent             = true       # true | false
   style_indent              = true       # true | false
 
-  tailwind                  = auto               # off (false) | on (true) | auto
-  tailwind_order            = auto               # auto | project | rust
-  tailwind_version          = auto               # auto | 3 | 4
-  tailwind_dedupe           = true               # true | false
-  tailwind_merge            = false              # true | false; opt-in property-set merge
-  tailwind_attributes       = "class, className" # comma-separated names or /regex/
-  tailwind_canonicalize     = false              # true | false
-  tailwind_collapse         = false              # true | false
-  tailwind_collapse_logical = false              # true | false
-  tailwind_apply            = true               # true | false
-  tailwind_preserve_whitespace = false           # true | false
-  tailwind_preserve_duplicates = false           # true | false
+  tailwind                  = true     # true | false; sorts where the file or project uses Tailwind
+  tailwind_order            = auto     # auto | project | rust
+  tailwind_version          = auto     # auto | 3 | 4
+  tailwind_dedupe           = true     # true | false
+  tailwind_merge            = false    # true | false; opt-in property-set merge
+  tailwind_canonicalize     = false    # true | false
+  tailwind_collapse         = false    # true | false
+  tailwind_collapse_logical = false    # true | false
+  tailwind_apply            = true     # true | false
+  tailwind_preserve_whitespace = false # true | false
+  tailwind_preserve_duplicates = false # true | false
   # tailwind_stylesheet       = src/app.css         # path; v4 entry stylesheet
   # tailwind_config           = tailwind.config.js  # path; v3 config, never executed
-  repair                    = true               # true | false
+  repair                    = true     # true | false
+  tailwind_attributes { # names or /regex/
+    class
+    className
+  }
 
   included_files {}
   excluded_files {}
 }
 
-# Gitignore syntax. Also accepted nested inside a language block, or inside the global block.
-# An empty block resets inherited rules.
+#- Gitignore syntax. Also accepted nested inside a language block, or inside the global block.
+   An empty block resets inherited rules. -#
 included_files { # empty = all configured languages
   # src/**
 }

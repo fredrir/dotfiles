@@ -86,6 +86,14 @@ describe("TypeScript and JavaScript", () => {
   });
 });
 
+describe("VS Code user data files", () => {
+  test("are selected by language", () => {
+    for (const language of ["json", "jsonc", "instructions", "prompt"]) {
+      expect(SELECTOR).toContainEqual({ scheme: "vscode-userdata", language });
+    }
+  });
+});
+
 describe("dotfmt config language", () => {
   test("is selected for files and untitled buffers", () => {
     for (const scheme of ["file", "untitled"]) {

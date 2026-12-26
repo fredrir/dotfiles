@@ -35,14 +35,14 @@ Engine defaults below apply before configuration; see [shipped configuration](..
 | `line_endings` | `unix` | `unix`, `windows` |
 | `wrap` | `true` | Boolean; wrap code and comments at existing break characters |
 | `wrap_min` | width − 10 | 1–10000; preferred minimum prefix before a break |
-| `wrap_chars` | `" "` | Characters after which to break; a space is always added |
+| `wrap_chars` | space | Extra characters after which to break, written together, such as `,;`; a space is always one |
 | `format_tables` | `false` | Boolean; align `tabular` rows; a row tex-fmt cannot split safely (a non-ASCII first character or a `\\` not followed by a space) disables alignment for the file |
 | `blank_lines` | `1` | 0–10 consecutive blank lines kept outside protected content |
 | `final_newline` | `false` | Boolean |
 | `verify` | `false` | Boolean; format twice and require an identical result |
-| `lists` | empty | Comma-separated extra list environments |
-| `verbatims` | empty | Comma-separated extra verbatim environments |
-| `no_indent_envs` | empty | Comma-separated extra environments that do not add indentation |
+| `lists` | empty | Block of extra list environments, one per line |
+| `verbatims` | empty | Block of extra verbatim environments, one per line |
+| `no_indent_envs` | empty | Block of extra environments that do not add indentation, one per line |
 
 `width`, `indent` and `final_newline` also apply from the shared global block. `quote_style` is accepted there and ignored.
 

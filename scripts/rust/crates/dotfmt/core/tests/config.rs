@@ -372,7 +372,7 @@ fn gitignore_escaped_characters_and_quoted_settings_are_preserved() {
     let root = tempfile::tempdir().unwrap();
     config(
         root.path(),
-        "conf { # header\n quote_style = 'double' # inline comment\n include {\n \\#settings\n \\!settings\n file{a,b}\n file#name\n file=name\n file\\}\n trailing\\ \n \"literal\"\n } # close filter\n} # close language\n",
+        "conf { # header\n quote_style = 'double' # inline comment\n include {\n \\#settings\n \\!settings\n file{a,b}\n file#name\n file=name\n file\\}\n trailing\\ \n \"quoted # name\"\n commented # why\n } # close filter\n} # close language\n",
     );
     let effective = resolver(root.path()).for_directory(root.path()).unwrap();
     for file in [
@@ -383,7 +383,8 @@ fn gitignore_escaped_characters_and_quoted_settings_are_preserved() {
         "file=name",
         "file}",
         "trailing ",
-        "\"literal\"",
+        "quoted # name",
+        "commented",
     ] {
         assert_eq!(
             effective.select(&root.path().join(file), None).unwrap(),
@@ -449,7 +450,13 @@ fn malformed_configuration_reports_source_and_line() {
             "duplicate setting",
         ),
         ("lua { width = \"80 }", "unterminated quoted value"),
-        ("lua {", "unterminated"),
+        ("lua {", "missing } for lua"),
+        ("lua {\n #- note\n}", "unterminated comment"),
+        ("width = 80", "entry outside a block"),
+        (
+            "json {\n width = {\n }\n}",
+            "a block takes no =, write width {",
+        ),
         ("python {}", "unknown language"),
         ("lua { unknown {} }", "unknown nested block"),
     ] {
@@ -1209,7 +1216,7 @@ fn included_languages_restrict_the_default_set_and_enable_opt_in_languages() {
     let root = tempfile::tempdir().unwrap();
     config(
         root.path(),
-        "{\n included_languages = [latex, markdown, js]\n}\n",
+        "{\n included_languages {\n  latex\n  markdown # docs\n  js\n }\n}\n",
     );
     let effective = resolver(root.path()).for_directory(root.path()).unwrap();
     assert_eq!(
@@ -1221,7 +1228,10 @@ fn included_languages_restrict_the_default_set_and_enable_opt_in_languages() {
 #[test]
 fn excluded_languages_remove_whole_languages_by_any_alias() {
     let root = tempfile::tempdir().unwrap();
-    config(root.path(), "{\n excluded_languages = [tsx, scss]\n}\n");
+    config(
+        root.path(),
+        "{\n excluded_languages {\n  tsx\n  scss\n }\n}\n",
+    );
     let effective = resolver(root.path()).for_directory(root.path()).unwrap();
     for (name, expected) in [
         ("a.ts", Selection::Excluded),
@@ -1245,7 +1255,7 @@ fn excluded_languages_win_over_included_languages() {
     let root = tempfile::tempdir().unwrap();
     config(
         root.path(),
-        "{\n included_languages = latex, markdown, ts\n excluded_languages = [ts, yaml]\n}\njson {}\nyaml {}\n",
+        "{\n included_languages {\n  latex\n  markdown\n  ts\n }\n excluded_languages {\n  ts\n  yaml\n }\n}\njson {}\nyaml {}\n",
     );
     let effective = resolver(root.path()).for_directory(root.path()).unwrap();
     assert_eq!(
@@ -1262,7 +1272,7 @@ fn disabled_language_blocks_win_over_included_languages() {
     let root = tempfile::tempdir().unwrap();
     config(
         root.path(),
-        "{\n included_languages = [lua, json]\n}\nlua { enabled = false }\njson {}\n",
+        "{\n included_languages {\n  lua\n  json\n }\n}\nlua { enabled = false }\njson {}\n",
     );
     let effective = resolver(root.path()).for_directory(root.path()).unwrap();
     assert_eq!(enabled_languages(&effective), [Language::Json]);
@@ -1281,12 +1291,12 @@ fn nearer_language_lists_replace_inherited_lists_per_key() {
     let reset = root.path().join("reset");
     config(
         root.path(),
-        "{\n included_languages = [json]\n excluded_languages = [lua]\n}\n",
+        "{\n included_languages {json}\n excluded_languages {lua}\n}\n",
     );
-    config(&nested, "{\n included_languages = [lua, toml]\n}\n");
+    config(&nested, "{\n included_languages {\n  lua\n  toml\n }\n}\n");
     config(
         &reset,
-        "{\n included_languages = []\n excluded_languages = []\n}\n",
+        "{\n included_languages {}\n excluded_languages {}\n}\n",
     );
     let resolver = resolver(root.path());
     assert_eq!(
@@ -1303,7 +1313,7 @@ fn ignoring_language_lists_restores_configured_languages() {
     let root = tempfile::tempdir().unwrap();
     config(
         root.path(),
-        "{\n included_languages = [markdown, js]\n excluded_languages = [markdown]\n}\njson {}\nmarkdown {}\n",
+        "{\n included_languages {\n  markdown\n  js\n }\n excluded_languages {markdown}\n}\njson {}\nmarkdown {}\n",
     );
     let effective = resolver(root.path())
         .ignore_language_lists(true)
@@ -1321,20 +1331,20 @@ fn unknown_listed_languages_report_source_and_line() {
     let root = tempfile::tempdir().unwrap();
     config(
         root.path(),
-        "{\n width = 80\n excluded_languages = [ts, nope]\n}\n",
+        "{\n width = 80\n excluded_languages {\n  ts\n  nope\n }\n}\n",
     );
     let error = resolver(root.path())
         .for_directory(root.path())
         .unwrap_err();
     assert_eq!(error.kind, DiagnosticKind::Configuration);
-    assert_eq!(error.line, Some(3));
+    assert_eq!(error.line, Some(5));
     assert!(error.message.contains("unknown language 'nope'"), "{error}");
 }
 
 #[test]
 fn overlay_language_lists_replace_file_lists() {
     let root = tempfile::tempdir().unwrap();
-    config(root.path(), "{\n excluded_languages = [json]\n}\n");
+    config(root.path(), "{\n excluded_languages {json}\n}\n");
     let effective = overlaid_resolver(
         root.path(),
         overlay(
@@ -1352,4 +1362,54 @@ fn overlay_language_lists_replace_file_lists() {
         ConfigOverlay::from_json(&json!({"global": {"excluded_languages": [1]}}), root.path())
             .unwrap_err();
     assert!(error.message.contains("entries must be strings"), "{error}");
+}
+
+#[test]
+fn list_settings_are_blocks_and_scalars_are_not() {
+    let root = tempfile::tempdir().unwrap();
+    config(
+        root.path(),
+        "typescript {\n tailwind_functions {\n  cn # helper\n  /x{1,3}/\n  \"a # b\"\n }\n import_groups {\n  internal\n  parent+sibling\n }\n}\nlatex {\n verbatims {}\n}\n",
+    );
+    let effective = resolver(root.path()).for_directory(root.path()).unwrap();
+    let settings = effective.settings(Language::TypeScript);
+    assert_eq!(settings["tailwind_functions"].value, "cn,/x{1,3}/,a # b");
+    assert_eq!(settings["import_groups"].value, "internal|parent+sibling");
+    assert_eq!(effective.settings(Language::Latex)["verbatims"].value, "");
+    for (source, diagnostic) in [
+        (
+            "{\n included_languages = [json]\n}",
+            ":2: included_languages is a list: write included_languages { }",
+        ),
+        (
+            "html {\n tailwind_attributes = \"class, className\"\n}",
+            ":2: tailwind_attributes is a list",
+        ),
+        (
+            "typescript {\n import_groups = internal|external\n}",
+            ":2: import_groups is a list",
+        ),
+        (
+            "{\n excluded_languages {\n  json, lua\n }\n}",
+            ":3: excluded_languages takes one item per line",
+        ),
+        (
+            "latex {\n lists {\n  a = b\n }\n}",
+            ":3: lists takes one item per line",
+        ),
+        (
+            "latex {\n lists {}\n lists {}\n}",
+            ":3: duplicate setting 'lists'",
+        ),
+        ("json {\n width { 80 }\n}", "unknown nested block 'width'"),
+    ] {
+        config(root.path(), source);
+        let error = resolver(root.path())
+            .for_directory(root.path())
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains(diagnostic), "{source}: {error}");
+    }
+    config(root.path(), "typescript {\n import_groups = default\n}");
+    assert!(resolver(root.path()).for_directory(root.path()).is_ok());
 }

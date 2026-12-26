@@ -15,7 +15,7 @@ use std::{
     thread::{self, JoinHandle},
     time::Duration,
 };
-use workstation::blocks::{self, Comments};
+use workstation::blocks;
 
 pub const BLOCK: &str = "ai";
 pub const DEFAULT_PREDICT: u32 = 128;
@@ -64,8 +64,12 @@ pub fn expand_home(value: &str, home: Option<&Path>) -> PathBuf {
 pub fn parse_settings(text: &str, home: Option<&Path>) -> Result<Option<Settings>, String> {
     let mut model = None;
     let mut predict = DEFAULT_PREDICT;
-    for entry in blocks::parse_with_comments(text, Comments::Lines)? {
-        if entry.opens || entry.block != BLOCK {
+    for entry in blocks::parse(text)? {
+        if entry.block != BLOCK {
+            continue;
+        }
+        entry.flat()?;
+        if entry.opens {
             continue;
         }
         let (key, value) = entry.split();

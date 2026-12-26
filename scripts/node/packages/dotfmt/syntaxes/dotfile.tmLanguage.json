@@ -21,16 +21,35 @@
   ],
   "repository": {
     "comment": {
-      "match": "(#).*$",
-      "name": "comment.line.number-sign.dotfile",
-      "captures": {
-        "1": {
-          "name": "punctuation.definition.comment.dotfile"
+      "patterns": [
+        {
+          "begin": "(?<![^\\s{}])#-",
+          "end": "-#",
+          "name": "comment.block.number-sign.dotfile",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.begin.dotfile"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.end.dotfile"
+            }
+          }
+        },
+        {
+          "match": "(?<![^\\s{}])(#).*$",
+          "name": "comment.line.number-sign.dotfile",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.comment.dotfile"
+            }
+          }
         }
-      }
+      ]
     },
     "block": {
-      "match": "^\\s*(?:([^{}=#\\s][^{}=#]*?)\\s*)?(\\{)",
+      "match": "^\\s*(?:((?:[^{}=#\\s])(?:[^{}=#\\n]|(?<=\\S)#)*?)\\s*)?(\\{)(?=\\s*(?:#|\\}|$))",
       "captures": {
         "1": {
           "name": "entity.name.section.dotfile"
@@ -45,10 +64,10 @@
       "name": "punctuation.section.block.end.dotfile"
     },
     "setting": {
-      "begin": "^\\s*([^{}=#\\s][^{}=#]*?)\\s*(=)",
+      "begin": "^\\s*([^{}=#\\s](?:[^{}=#\\n]|(?<=\\S)#)*?)\\s*(=)",
       "beginCaptures": {
         "1": {
-          "name": "variable.other.key.dotfile"
+          "name": "support.type.property-name.json.dotfile"
         },
         "2": {
           "name": "keyword.operator.assignment.dotfile"
@@ -63,15 +82,15 @@
           "include": "#string"
         },
         {
-          "match": "\\b(?:true|false)\\b",
+          "match": "(?<=[=\\s])(?:true|false)(?=\\s+#|\\s*$)",
           "name": "constant.language.boolean.dotfile"
         },
         {
-          "match": "(?<![\\w.])-?\\d+(?:\\.\\d+)?(?![\\w.])",
+          "match": "(?<=[=\\s])-?\\d+(?:\\.\\d+)?(?=\\s+#|\\s*$)",
           "name": "constant.numeric.dotfile"
         },
         {
-          "match": "[^\\s#\"'][^#]*?(?=\\s*(?:#|$))",
+          "match": "[^\\s#\\\"'`](?:[^#\\n]|(?<=\\S)#)*?(?=\\s+#|\\s*$)",
           "name": "string.unquoted.value.dotfile"
         }
       ]
@@ -79,8 +98,8 @@
     "string": {
       "patterns": [
         {
-          "begin": "\"",
-          "end": "\"",
+          "begin": "(?<=[=\\s])\"",
+          "end": "\"|$",
           "name": "string.quoted.double.dotfile",
           "patterns": [
             {
@@ -90,14 +109,31 @@
           ]
         },
         {
-          "begin": "'",
-          "end": "'",
-          "name": "string.quoted.single.dotfile"
+          "begin": "(?<=[=\\s])'",
+          "end": "'|$",
+          "name": "string.quoted.single.dotfile",
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.dotfile"
+            }
+          ]
+        },
+        {
+          "begin": "(?<=[=\\s])`",
+          "end": "`|$",
+          "name": "string.quoted.other.dotfile",
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.dotfile"
+            }
+          ]
         }
       ]
     },
     "entry": {
-      "match": "^\\s*([^#{}=\\s][^#{}=]*?)\\s*(?=#|$)",
+      "match": "^\\s*([^#{}=\\s](?:[^#\\n]|(?<=\\S)#)*?)(?=\\s+#|\\s*$)",
       "captures": {
         "1": {
           "name": "string.unquoted.pattern.dotfile"

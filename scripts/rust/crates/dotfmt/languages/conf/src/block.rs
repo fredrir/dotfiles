@@ -1,12 +1,12 @@
-use dotfmt_core::syntax::{QuoteMode, scan};
+use std::borrow::Cow;
+
+use dotfile_lang::{Document, Kind, Node, Span, Text};
 use unicode_width::UnicodeWidthStr;
 
-use crate::conf::lines;
 use crate::config::Config;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Class {
-    Blank,
     Comment,
     Open,
     Close,
@@ -14,21 +14,15 @@ pub enum Class {
     Bare,
 }
 
-pub struct Line<'a> {
-    pub class: Class,
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub number: usize,
-    pub body: &'a str,
-    pub block: &'a str,
-    pub depth: usize,
-    pub key: &'a str,
-    pub value: &'a str,
-}
-
-impl Line<'_> {
-    fn signature(&self) -> (Class, &str, &str, &str) {
-        (self.class, self.block, self.key, self.value)
-    }
+struct Line<'a> {
+    class: Class,
+    block: &'a str,
+    depth: usize,
+    key: Cow<'a, str>,
+    value: Cow<'a, str>,
+    meaning: (&'a str, &'a str),
+    comment: Option<String>,
+    blanks: usize,
 }
 
 #[derive(Debug)]
@@ -37,182 +31,186 @@ pub struct Problem {
     pub message: String,
 }
 
-pub fn parse(text: &str) -> Result<Vec<Line<'_>>, Problem> {
-    let mut found = Vec::new();
-    let mut open: Vec<&str> = Vec::new();
-    let mut number = 0;
-    let mut compact_braces = 0;
-    for raw in lines(text) {
-        number += 1;
-        let mut rest = raw;
-        loop {
-            let patterns = open.last().is_some_and(|name| {
-                matches!(
-                    *name,
-                    "include"
-                        | "exclude"
-                        | "included_files"
-                        | "included-files"
-                        | "excluded_files"
-                        | "excluded-files"
-                        | "whitelist"
-                        | "blacklist"
-                )
-            });
-            let body = rest.trim_start_matches([' ', '\t']);
-            let structural = body
-                .split_once('#')
-                .map_or(trim(body), |(head, _)| trim(head));
-            let compact = compact_braces > 0 || (!patterns && compact_token(structural));
-            let body = if patterns || compact {
-                body
-            } else {
-                trim(body)
-            };
-            if compact {
-                let at = closing_brace(body, false, &mut compact_braces);
-                let (part, tail) = at.map_or((body, ""), |at| body.split_at(at));
-                found.push(Line {
-                    class: Class::Bare,
-                    number,
-                    body: part,
-                    block: open.last().copied().unwrap_or(""),
-                    depth: open.len(),
-                    key: part,
-                    value: "",
-                });
-                if tail.is_empty() {
-                    break;
+fn parse(text: &str) -> Result<Document, Problem> {
+    let document = dotfile_lang::parse(text);
+    match document.errors.first() {
+        Some(error) => Err(Problem {
+            line: error.line,
+            message: error.kind.to_string(),
+        }),
+        None => Ok(document),
+    }
+}
+
+struct Reader<'a> {
+    text: &'a str,
+    comments: std::iter::Peekable<std::slice::Iter<'a, dotfile_lang::Comment>>,
+    lines: Vec<Line<'a>>,
+    end: usize,
+}
+
+fn read<'a>(text: &'a str, document: &'a Document) -> Vec<Line<'a>> {
+    let mut reader = Reader {
+        text,
+        comments: document.comments.iter().peekable(),
+        lines: Vec::new(),
+        end: 0,
+    };
+    reader.nodes(&document.nodes, "", 0);
+    reader.comments_before(text.len(), "", 0);
+    reader.lines
+}
+
+impl<'a> Reader<'a> {
+    fn nodes(&mut self, nodes: &'a [Node], block: &'a str, depth: usize) {
+        for node in nodes {
+            self.comments_before(node.span.start, block, depth);
+            let name = node.name.text.as_str();
+            let key = |write: fn(&str) -> String| written(self.text, &node.name, write);
+            match &node.kind {
+                Kind::Item => {
+                    let key = if dotfile_lang::is_pattern_block(block) && !node.name.quoted {
+                        Cow::Borrowed(name)
+                    } else {
+                        key(dotfile_lang::item)
+                    };
+                    self.push(
+                        Class::Bare,
+                        block,
+                        depth,
+                        &node.span,
+                        (key, "".into()),
+                        (name, ""),
+                    );
                 }
-                rest = tail;
+                Kind::Setting { value, .. } => {
+                    let texts = (
+                        key(dotfile_lang::key),
+                        if value.text.is_empty() && !value.quoted {
+                            "".into()
+                        } else {
+                            written(self.text, value, dotfile_lang::value)
+                        },
+                    );
+                    let meaning = (name, value.text.as_str());
+                    self.push(Class::Entry, block, depth, &node.span, texts, meaning);
+                }
+                Kind::Block(inner) => {
+                    let key = if name.is_empty() {
+                        "".into()
+                    } else {
+                        key(dotfile_lang::key)
+                    };
+                    let head = node.span.start..inner.open + 1;
+                    self.push(
+                        Class::Open,
+                        name,
+                        depth,
+                        &head,
+                        (key, "".into()),
+                        (name, ""),
+                    );
+                    self.nodes(&inner.nodes, name, depth + 1);
+                    let close = inner.close.unwrap_or(node.span.end);
+                    self.comments_before(close, name, depth + 1);
+                    self.push(
+                        Class::Close,
+                        name,
+                        depth,
+                        &(close..node.span.end),
+                        ("".into(), "".into()),
+                        ("", ""),
+                    );
+                }
+            }
+        }
+    }
+
+    fn push(
+        &mut self,
+        class: Class,
+        block: &'a str,
+        depth: usize,
+        span: &Span,
+        (key, value): (Cow<'a, str>, Cow<'a, str>),
+        meaning: (&'a str, &'a str),
+    ) {
+        let blanks = self.newlines(span.start).saturating_sub(1);
+        self.lines.push(Line {
+            class,
+            block,
+            depth,
+            key,
+            value,
+            meaning,
+            comment: None,
+            blanks,
+        });
+        self.end = span.end;
+    }
+
+    fn comments_before(&mut self, offset: usize, block: &'a str, depth: usize) {
+        while let Some(comment) = self.comments.next_if(|comment| comment.span.start < offset) {
+            let source = &self.text[comment.span.clone()];
+            let trails = self.newlines(comment.span.start) == 0;
+            if trails
+                && let Some(line) = self.lines.last_mut()
+                && line.class != Class::Comment
+                && line.comment.is_none()
+            {
+                line.comment = Some(tidied(source));
+                self.end = comment.span.end;
                 continue;
             }
-            let (class, key, value, tail) = if body.starts_with('#') || body.is_empty() {
-                let (class, key, value) = classify(body);
-                (class, key, value, "")
-            } else if structural.starts_with('}') {
-                let tail = &body[1..];
-                let (comment, tail) = trailing_comment(tail);
-                (Class::Close, "", comment, tail)
-            } else if !patterns
-                && let Some(at) = structural.find('{')
-                && !structural[..at].contains(['=', '\'', '"'])
-            {
-                let name = trim(&structural[..at]);
-                let (comment, tail) = trailing_comment(&body[at + 1..]);
-                (Class::Open, name, comment, tail)
-            } else {
-                let at = closing_brace(body, patterns, &mut 0);
-                let (part, tail) = at.map_or((body, ""), |at| body.split_at(at));
-                let (class, key, value) = if patterns {
-                    (Class::Bare, part, "")
-                } else {
-                    classify(trim(part))
-                };
-                let depth = open.len();
-                found.push(Line {
-                    class,
-                    number,
-                    body: if patterns { part } else { trim(part) },
-                    block: open.last().copied().unwrap_or(""),
-                    depth,
-                    key,
-                    value,
-                });
-                if tail.is_empty() {
-                    break;
-                }
-                rest = tail;
-                continue;
-            };
-            let (block, depth) = match class {
-                Class::Open => {
-                    let depth = open.len();
-                    open.push(key);
-                    (key, depth)
-                }
-                Class::Close => {
-                    let Some(name) = open.pop() else {
-                        return Err(Problem::at(number, "unexpected }"));
-                    };
-                    (name, open.len())
-                }
-                _ => (open.last().copied().unwrap_or(""), open.len()),
-            };
-            found.push(Line {
-                class,
-                number,
-                body,
+            self.push(
+                Class::Comment,
                 block,
                 depth,
-                key,
-                value,
-            });
-            if tail.trim().is_empty() {
-                break;
-            }
-            rest = tail;
+                &comment.span,
+                (tidied(source).into(), "".into()),
+                ("", ""),
+            );
         }
     }
-    if let Some(name) = open.last() {
-        return Err(Problem::at(number, format!("missing }} for {name}")));
-    }
-    Ok(found)
-}
 
-fn compact_token(text: &str) -> bool {
-    let Some(at) = text.find('{') else {
-        return false;
-    };
-    let name = &text[..at];
-    !name.is_empty()
-        && !name.ends_with([' ', '\t'])
-        && !name.contains(['=', '\'', '"'])
-        && at + 1 < text.len()
-}
-
-fn trailing_comment(tail: &str) -> (&str, &str) {
-    if tail.trim_start().starts_with('#') {
-        (trim(tail), "")
-    } else {
-        ("", tail)
+    fn newlines(&self, offset: usize) -> usize {
+        self.text[self.end..offset].matches('\n').count()
     }
 }
 
-fn closing_brace(text: &str, patterns: bool, braces: &mut usize) -> Option<usize> {
-    let mut separated = false;
-    let quotes = if patterns {
-        QuoteMode::Start
+fn written<'a>(source: &'a str, text: &'a Text, write: fn(&str) -> String) -> Cow<'a, str> {
+    let plain = write(&text.text);
+    if text.quoted && plain != text.text {
+        Cow::Borrowed(&source[text.span.clone()])
     } else {
-        QuoteMode::Anywhere
-    };
-    for token in scan(text, quotes) {
-        let ch = token.character;
-        let separator = ch.is_whitespace() && token.is_structural();
-        if token.is_structural() {
-            if ch == '#' && !patterns {
-                break;
-            } else if ch == '{' && !patterns {
-                *braces += 1;
-            } else if ch == '}' {
-                if *braces > 0 {
-                    *braces -= 1;
-                } else if !patterns || separated {
-                    return Some(token.span.start);
-                }
-            }
+        Cow::Owned(plain)
+    }
+}
+
+fn tidied(comment: &str) -> String {
+    comment
+        .split('\n')
+        .map(str::trim_end)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn indented(comment: &str, indent: &str) -> String {
+    match comment.rsplit_once('\n') {
+        Some((body, last)) if last.trim_start() == dotfile_lang::COMMENT_CLOSE => {
+            format!("{indent}{body}\n{indent}{}", dotfile_lang::COMMENT_CLOSE)
         }
-        separated = separator;
+        _ => format!("{indent}{comment}"),
     }
-    None
 }
 
 pub fn format(text: &str, config: &Config) -> Result<String, Problem> {
-    let parsed = parse(text)?;
-    if parsed.iter().all(|line| line.class == Class::Blank) {
+    let document = parse(text)?;
+    let lines = read(text, &document);
+    if lines.is_empty() {
         return Ok(text.to_string());
     }
-    let arranged = arrange(&parsed, config);
+    let arranged = arrange(&lines, config);
     let widths = columns(&arranged, config);
     let rendered: Vec<_> = arranged
         .iter()
@@ -221,10 +219,12 @@ pub fn format(text: &str, config: &Config) -> Result<String, Problem> {
         .collect();
     let comments = comment_columns(&arranged, &rendered, config.align);
     let mut out = String::with_capacity(text.len());
+    if text.starts_with('\u{feff}') {
+        out.push('\u{feff}');
+    }
     for ((item, text), column) in arranged.iter().zip(&rendered).zip(comments) {
         out.push_str(text);
-        let comment = inline_comment(item);
-        if !comment.is_empty() {
+        if let Some(comment) = inline_comment(item) {
             let gap = column.map_or(1, |column| {
                 column.saturating_sub(display_width(text)).max(1)
             });
@@ -240,33 +240,29 @@ pub fn format(text: &str, config: &Config) -> Result<String, Problem> {
 }
 
 pub fn signature(text: &str) -> Result<Vec<(Class, String, String, String)>, Problem> {
-    Ok(parse(text)?
+    let document = parse(text)?;
+    let unindented = |comment: &str| {
+        comment
+            .rsplit_once('\n')
+            .map_or(comment.to_string(), |(body, last)| {
+                format!("{body}\n{}", last.trim_start())
+            })
+    };
+    Ok(read(text, &document)
         .iter()
-        .filter(|line| line.class != Class::Blank)
         .map(|line| {
-            let (class, block, key, value) = line.signature();
-            let value = if class == Class::Entry {
-                let (value, comment) = assignment_parts(line);
-                if comment.is_empty() {
-                    value.to_string()
-                } else {
-                    with_comment(value.to_string(), comment)
-                }
-            } else {
-                value.to_string()
+            let (key, value) = match line.class {
+                Class::Comment => (unindented(&line.key), String::new()),
+                _ => (line.meaning.0.to_string(), line.meaning.1.to_string()),
             };
-            (class, block.to_string(), key.to_string(), value)
+            let value = match &line.comment {
+                Some(comment) if value.is_empty() => comment.clone(),
+                Some(comment) => format!("{value} {comment}"),
+                None => value,
+            };
+            (line.class, line.block.to_string(), key, value)
         })
         .collect())
-}
-
-impl Problem {
-    fn at(line: usize, message: impl Into<String>) -> Problem {
-        Problem {
-            line,
-            message: message.into(),
-        }
-    }
 }
 
 enum Item<'a> {
@@ -275,50 +271,19 @@ enum Item<'a> {
     Compact(&'a Line<'a>, &'a Line<'a>),
 }
 
-fn trim(text: &str) -> &str {
-    text.trim_matches([' ', '\t'])
-}
-
-fn classify(body: &str) -> (Class, &str, &str) {
-    if body.is_empty() {
-        return (Class::Blank, "", "");
-    }
-    if body.starts_with('#') {
-        return (Class::Comment, body, "");
-    }
-    if body == "}" {
-        return (Class::Close, "", "");
-    }
-    if let Some(name) = body.strip_suffix('{') {
-        return (Class::Open, trim(name), "");
-    }
-    if let Some((key, value)) = body.split_once('=') {
-        return (Class::Entry, trim(key), trim(value));
-    }
-    (Class::Bare, body, "")
-}
-
-fn arrange<'a>(parsed: &'a [Line<'a>], config: &Config) -> Vec<Item<'a>> {
+fn arrange<'a>(lines: &'a [Line<'a>], config: &Config) -> Vec<Item<'a>> {
     let mut out = Vec::new();
-    let mut pending = 0;
-    for line in parsed {
-        if line.class == Class::Blank {
-            if !out.is_empty() {
-                pending += 1;
-            }
-            continue;
-        }
-        if line.class != Class::Close {
-            for _ in 0..pending.min(config.blank_lines) {
+    for line in lines {
+        if line.class != Class::Close && !out.is_empty() {
+            for _ in 0..line.blanks.min(config.blank_lines) {
                 out.push(Item::Blank);
             }
         }
-        pending = 0;
         if line.class == Class::Close
             && let Some(Item::Text(opener)) = out.last()
             && opener.class == Class::Open
             && opener.depth == line.depth
-            && opener.value.is_empty()
+            && opener.comment.is_none()
         {
             let opener = *opener;
             out.pop();
@@ -374,82 +339,41 @@ fn render(item: &Item<'_>, width: Option<usize>, config: &Config) -> String {
         Item::Blank => return String::new(),
         Item::Text(line) | Item::Compact(line, _) => line,
     };
-    let indent = if line.depth == 0 {
-        String::new()
-    } else {
-        " ".repeat(config.indent * line.depth)
+    let indent = " ".repeat(config.indent * line.depth);
+    let head = |braces: &str| {
+        if line.key.is_empty() {
+            format!("{indent}{braces}")
+        } else {
+            format!("{indent}{} {braces}", line.key)
+        }
     };
     if matches!(item, Item::Compact(..)) {
-        return if line.key.is_empty() {
-            format!("{indent}{{}}")
-        } else {
-            format!("{indent}{} {{}}", line.key)
-        };
+        return head("{}");
     }
     match line.class {
-        Class::Open if line.key.is_empty() => with_comment(format!("{indent}{{"), line.value),
-        Class::Open => with_comment(format!("{indent}{} {{", line.key), line.value),
-        Class::Close => with_comment(format!("{indent}}}"), line.value),
+        Class::Open => head("{"),
+        Class::Close => format!("{indent}}}"),
         Class::Entry => {
             let pad = match width {
                 Some(width) => (width + 2).saturating_sub(line.key.chars().count()).max(1),
                 None => 1,
             };
             let mut text = format!("{indent}{}{}=", line.key, " ".repeat(pad));
-            let (value, _) = assignment_parts(line);
-            if !value.is_empty() {
-                if !value.starts_with('#') {
-                    text.push(' ');
-                }
-                text.push_str(value);
+            if !line.value.is_empty() {
+                text.push(' ');
+                text.push_str(&line.value);
             }
             text
         }
-        _ => format!("{indent}{}", line.body),
+        Class::Comment => indented(&line.key, &indent),
+        Class::Bare => format!("{indent}{}", line.key),
     }
 }
 
-fn with_comment(mut text: String, comment: &str) -> String {
-    if !comment.is_empty() {
-        text.push(' ');
-        text.push_str(comment);
-    }
-    text
-}
-
-fn assignment_parts<'a>(line: &Line<'a>) -> (&'a str, &'a str) {
-    let Some((_, tail)) = line.body.split_once('=') else {
-        return (line.value, "");
-    };
-    let mut gap = None;
-    for token in scan(tail, QuoteMode::Anywhere) {
-        if token.character == '#'
-            && token.is_structural()
-            && tail[token.span.end..]
-                .chars()
-                .next()
-                .is_none_or(char::is_whitespace)
-            && let Some(start) = gap
-        {
-            return (
-                tail[..start].trim_start_matches([' ', '\t']),
-                &tail[token.span.start..],
-            );
-        }
-        if matches!(token.character, ' ' | '\t') && token.is_structural() {
-            gap.get_or_insert(token.span.start);
-        } else {
-            gap = None;
-        }
-    }
-    (line.value, "")
-}
-
-fn inline_comment<'a>(item: &Item<'a>) -> &'a str {
+fn inline_comment<'a>(item: &Item<'a>) -> Option<&'a str> {
     match item {
-        Item::Text(line) if line.class == Class::Entry => assignment_parts(line).1,
-        Item::Compact(_, closer) => closer.value,
-        _ => "",
+        Item::Text(line) | Item::Compact(_, line) => line.comment.as_deref(),
+        Item::Blank => None,
     }
 }
 
@@ -479,7 +403,7 @@ fn comment_columns(arranged: &[Item<'_>], rendered: &[String], align: bool) -> V
             end += 1;
         }
         let column = (start..end)
-            .filter(|&index| !inline_comment(&arranged[index]).is_empty())
+            .filter(|&index| inline_comment(&arranged[index]).is_some())
             .map(|index| display_width(&rendered[index]) + 1)
             .max();
         columns[start..end].fill(column);

@@ -314,7 +314,7 @@ fn prefix_project() -> tempfile::TempDir {
         ),
         (
             "dotfmt.dotfile",
-            "css {\n  tailwind = on\n}\nhtml {\n  tailwind = on\n}\ntypescript {\n  tailwind = on\n  type_aware = false\n}\n",
+            "css {\n  tailwind = true\n}\nhtml {\n  tailwind = true\n}\ntypescript {\n  tailwind = true\n  type_aware = false\n}\n",
         ),
         ("globals.css", PREFIX_STYLESHEET),
     ])

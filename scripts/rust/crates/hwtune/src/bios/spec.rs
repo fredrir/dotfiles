@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-use workstation::blocks::{self, Comments};
+use workstation::blocks;
 
 pub const LIVE_BLOCK: &str = "live";
 
@@ -58,7 +58,7 @@ fn exported(value: &str) -> &str {
 
 pub fn parse(text: &str) -> Result<Spec, String> {
     let mut spec = Spec::default();
-    for entry in blocks::parse_with_comments(text, Comments::Lines)? {
+    for entry in blocks::parse(text)? {
         if entry.opens {
             continue;
         }
@@ -89,7 +89,11 @@ pub fn parse(text: &str) -> Result<Spec, String> {
             return Err(format!("line {}: {key} is listed twice", entry.number));
         }
         spec.expectations.push(Expectation {
-            section: entry.block.clone(),
+            section: [entry.block.as_str(), entry.section.as_str()]
+                .into_iter()
+                .filter(|part| !part.is_empty())
+                .collect::<Vec<_>>()
+                .join("/"),
             name,
             occurrence,
             value: exported(value).to_string(),

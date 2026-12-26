@@ -5,7 +5,7 @@ use dotfmt_typescript::{Config, Dialect, format};
 fn formatted(input: &str, dialect: Dialect) -> String {
     let config = Config {
         tailwind: dotfmt_tailwind::Config {
-            mode: dotfmt_tailwind::Mode::Off,
+            enabled: false,
             ..Default::default()
         },
         ..Config::default()

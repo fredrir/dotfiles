@@ -8,29 +8,29 @@ use std::path::{Path, PathBuf};
 
 const SOURCE: &str = "export const A=()=> <div className=\"p-4 flex m-2 text-sm\"/>;\n";
 
-fn project(order: &str) -> tempfile::TempDir {
-    let root = tempfile::tempdir().expect("project directory");
-    fs::write(
-        root.path().join("package.json"),
-        "{\"name\":\"noproj\",\"private\":true}\n",
-    )
-    .expect("package.json");
-    fs::write(
-        root.path().join("dotfmt.dotfile"),
-        format!(
-            "typescript {{\n tailwind = on\n tailwind_order = {order}\n type_aware = false\n}}\n"
+fn project(order: &str, manifest: &str) -> (tempfile::TempDir, PathBuf) {
+    let home = tempfile::tempdir().expect("home directory");
+    let app = nested_project(
+        home.path(),
+        manifest,
+        &format!(
+            "typescript {{\n tailwind = true\n tailwind_order = {order}\n type_aware = false\n}}\n"
         ),
-    )
-    .expect("dotfmt.dotfile");
-    fs::create_dir_all(root.path().join("src")).expect("src");
-    fs::write(root.path().join("src/a.tsx"), SOURCE).expect("source");
-    root
+    );
+    fs::create_dir_all(app.join("src")).expect("src");
+    fs::write(app.join("src/a.tsx"), SOURCE).expect("source");
+    (home, app)
 }
+
+const TAILWIND: &str =
+    "{\"name\":\"noproj\",\"private\":true,\"devDependencies\":{\"tailwindcss\":\"^4.0.0\"}}\n";
+const PLAIN: &str = "{\"name\":\"noproj\",\"private\":true}\n";
 
 #[test]
 fn project_order_without_a_local_tailwind_is_a_configuration_error() {
-    let root = project("project");
-    let output = dotfmt(root.path())
+    let (home, app) = project("project", TAILWIND);
+    let output = dotfmt(home.path())
+        .current_dir(&app)
         .args(["--stdin", "src/a.tsx"])
         .stdin(SOURCE)
         .run();
@@ -46,9 +46,25 @@ fn project_order_without_a_local_tailwind_is_a_configuration_error() {
 }
 
 #[test]
+fn a_project_without_tailwind_is_left_alone() {
+    let (home, app) = project("auto", PLAIN);
+    let output = dotfmt(home.path())
+        .current_dir(&app)
+        .args(["--stdin", "src/a.tsx"])
+        .stdin(SOURCE)
+        .run();
+    assert!(output.success(), "{output:?}");
+    assert!(
+        output.stdout.contains("className=\"p-4 flex m-2 text-sm\""),
+        "{output:?}"
+    );
+}
+
+#[test]
 fn auto_order_uses_the_builtin_native_order_without_a_local_tailwind() {
-    let root = project("auto");
-    let output = dotfmt(root.path())
+    let (home, app) = project("auto", TAILWIND);
+    let output = dotfmt(home.path())
+        .current_dir(&app)
         .args(["--stdin", "src/a.tsx"])
         .stdin(SOURCE)
         .run();
@@ -79,7 +95,7 @@ fn sibling_package_stylesheet_warns_only_with_verbose() {
     .expect("root package");
     fs::write(
         root_path.join("dotfmt.dotfile"),
-        "css {\n  tailwind = on\n}\n",
+        "css {\n  tailwind = true\n}\n",
     )
     .expect("config");
     let ui = root_path.join("packages/ui/src");
@@ -133,7 +149,7 @@ fn project_order_on_a_v3_project_is_a_configuration_error_that_says_what_to_do()
     let app = nested_project(
         root.path(),
         "{\"name\":\"v3\",\"devDependencies\":{\"tailwindcss\":\"^3.4.0\"}}\n",
-        "typescript {\n tailwind = on\n tailwind_order = project\n type_aware = false\n}\n",
+        "typescript {\n tailwind = true\n tailwind_order = project\n type_aware = false\n}\n",
     );
     fs::write(app.join("tailwind.config.js"), "module.exports = {};\n").expect("config");
     fs::write(app.join("src/a.tsx"), SOURCE).expect("source");
@@ -161,7 +177,7 @@ fn auto_order_on_a_v3_project_reports_the_native_v3_order_once_per_project() {
     let app = nested_project(
         root.path(),
         "{\"name\":\"v3\",\"devDependencies\":{\"tailwindcss\":\"^3.4.0\"}}\n",
-        "typescript {\n tailwind = on\n type_aware = false\n}\n",
+        "typescript {\n tailwind = true\n type_aware = false\n}\n",
     );
     fs::write(app.join("tailwind.config.js"), "module.exports = {};\n").expect("config");
     for name in ["a.tsx", "b.tsx"] {
@@ -199,7 +215,7 @@ fn rust_order_keeps_the_discovered_prefix() {
     let app = nested_project(
         root.path(),
         "{\"name\":\"prefix\",\"devDependencies\":{\"tailwindcss\":\"^4.0.0\"}}\n",
-        "typescript {\n tailwind = on\n tailwind_order = rust\n type_aware = false\n}\n",
+        "typescript {\n tailwind = true\n tailwind_order = rust\n type_aware = false\n}\n",
     );
     fs::write(
         app.join("src/globals.css"),
@@ -228,7 +244,7 @@ fn rust_order_on_a_v3_project_says_which_order_it_used() {
     let app = nested_project(
         root.path(),
         "{\"name\":\"v3\",\"devDependencies\":{\"tailwindcss\":\"^3.4.0\"}}\n",
-        "typescript {\n tailwind = on\n tailwind_order = rust\n type_aware = false\n}\n",
+        "typescript {\n tailwind = true\n tailwind_order = rust\n type_aware = false\n}\n",
     );
     fs::write(app.join("tailwind.config.js"), "module.exports = {};\n").expect("config");
     let source = "export const A=()=> <div className=\"tw-p-4 tw-m-2 tw-flex\"/>;\n";
@@ -257,7 +273,7 @@ fn an_incomplete_design_system_is_reported_once_per_project() {
     let app = nested_project(
         root.path(),
         "{\"name\":\"v4\",\"devDependencies\":{\"tailwindcss\":\"^4.0.0\"}}\n",
-        "typescript {\n tailwind = on\n type_aware = false\n}\n",
+        "typescript {\n tailwind = true\n type_aware = false\n}\n",
     );
     fs::write(
         app.join("src/globals.css"),
@@ -305,7 +321,7 @@ fn a_google_fonts_import_does_not_disable_sorting() {
     let app = nested_project(
         root.path(),
         "{\"name\":\"v4\",\"devDependencies\":{\"tailwindcss\":\"^4.0.0\"}}\n",
-        "typescript {\n tailwind = on\n type_aware = false\n}\n",
+        "typescript {\n tailwind = true\n type_aware = false\n}\n",
     );
     fs::write(
         app.join("app.css"),
@@ -336,7 +352,7 @@ fn incomplete_project(root: &Path, order: &str) -> PathBuf {
         root,
         "{\"name\":\"v4\",\"devDependencies\":{\"tailwindcss\":\"^4.0.0\"}}\n",
         &format!(
-            "typescript {{\n tailwind = on\n tailwind_order = {order}\n type_aware = false\n}}\n"
+            "typescript {{\n tailwind = true\n tailwind_order = {order}\n type_aware = false\n}}\n"
         ),
     );
     fs::write(
@@ -409,7 +425,7 @@ fn a_v3_project_names_the_css_graph_cause_next_to_the_javascript_one() {
     let app = nested_project(
         root.path(),
         "{\"name\":\"v3\",\"devDependencies\":{\"tailwindcss\":\"^3.4.0\"}}\n",
-        "typescript {\n tailwind = on\n type_aware = false\n}\n",
+        "typescript {\n tailwind = true\n type_aware = false\n}\n",
     );
     fs::write(app.join("tailwind.config.js"), "module.exports = {};\n").expect("config");
     fs::write(
@@ -464,7 +480,7 @@ fn sibling_stylesheet_project(root: &Path, legacy_own_stylesheet: bool) -> PathB
     .expect("root manifest");
     fs::write(
         root.join("dotfmt.dotfile"),
-        "typescript {\n  tailwind = on\n  type_aware = false\n}\n",
+        "typescript {\n  tailwind = true\n  type_aware = false\n}\n",
     )
     .expect("dotfile");
     let legacy = root.join("packages/legacy");

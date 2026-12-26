@@ -11,6 +11,7 @@ workspace = true
 [dependencies]
 clap.workspace        = true
 workstation           = { workspace = true, features = ["walk"] }
+dotfile-lang.workspace = true
 dotfmt-core.workspace = true
 ignore.workspace      = true
 rayon.workspace       = true

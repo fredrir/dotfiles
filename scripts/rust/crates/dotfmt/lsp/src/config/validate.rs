@@ -1,17 +1,19 @@
 use std::collections::{BTreeSet, HashSet};
 use std::path::Path;
 
+use dotfile_lang::Text;
 use dotfmt::app::validate_settings;
-use dotfmt_core::config::{Setting as Applied, Settings, check_source};
+use dotfmt_core::config::{
+    Setting as Applied, Settings, check_source, is_list, list_hint, list_value, takes_scalar,
+};
 use dotfmt_core::language::Language;
 
 use super::inherit::Inherited;
 use super::schema::schema;
 use super::syntax::{
-    Block, EXCLUDED_FILES, Entry, Files, INCLUDED_FILES, Kind, Setting, Span, Tree, Value,
+    Block, EXCLUDED_FILES, Entry, Files, INCLUDED_FILES, Kind, Setting, Span, Tree,
 };
 
-const LANGUAGE_LISTS: [&str; 2] = ["included_languages", "excluded_languages"];
 const SIMILARITY: f64 = 0.85;
 const CONTAINED: f64 = 0.9;
 
@@ -26,6 +28,7 @@ pub struct Problem {
 #[derive(Debug)]
 pub enum Fix {
     Replace { span: Span, text: String },
+    List { span: Span, text: String },
     Remove { span: Span, title: &'static str },
 }
 
@@ -33,13 +36,14 @@ impl Fix {
     pub fn title(&self) -> String {
         match self {
             Self::Replace { text, .. } => format!("Change to '{text}'"),
+            Self::List { .. } => "Write as a list block".to_owned(),
             Self::Remove { title, .. } => (*title).to_owned(),
         }
     }
 
     pub fn edit(&self) -> (Span, &str) {
         match self {
-            Self::Replace { span, text } => (span.clone(), text),
+            Self::Replace { span, text } | Self::List { span, text } => (span.clone(), text),
             Self::Remove { span, .. } => (span.clone(), ""),
         }
     }
@@ -53,7 +57,7 @@ pub fn validate(text: &str, tree: &Tree, path: &Path, inherited: &Inherited) -> 
         files: [false; 2],
     };
     for error in &tree.errors {
-        checker.report(error.span.clone(), error.message, None);
+        checker.report(error.span.clone(), error.message.clone(), None);
     }
     let mut globals = Vec::new();
     let mut global_seen = false;
@@ -70,7 +74,7 @@ pub fn validate(text: &str, tree: &Tree, path: &Path, inherited: &Inherited) -> 
                 checker.duplicate_block(block, format!("duplicate {} block", language.name()));
             }
             Kind::Language(language) => languages.push((language, block)),
-            Kind::Unknown => {
+            Kind::List | Kind::Unknown => {
                 let fix = nearest(&block.name, block_names()).map(|text| Fix::Replace {
                     span: block.name_span.clone(),
                     text,
@@ -94,7 +98,10 @@ pub fn validate(text: &str, tree: &Tree, path: &Path, inherited: &Inherited) -> 
                 continue;
             };
             let mut candidate = accepted.clone();
-            candidate.insert(setting.key.clone(), checker.applied(value, true));
+            candidate.insert(
+                setting.key.clone(),
+                checker.applied(&value.text, &value.span, true),
+            );
             match validate_settings(language, &candidate) {
                 Ok(()) => accepted = candidate,
                 Err(error) if rejected.insert(setting.span.start) => checker.engine(
@@ -162,23 +169,18 @@ impl Checker<'_> {
             + 1
     }
 
-    fn applied(&self, value: &Value, global: bool) -> Applied {
+    fn applied(&self, value: &str, span: &Span, global: bool) -> Applied {
         Applied {
-            value: value.text.clone(),
+            value: value.to_owned(),
             source: self.path.to_path_buf(),
-            line: self.line(value.span.start),
+            line: self.line(span.start),
             global,
         }
     }
 
     fn duplicate_block(&mut self, block: &Block, message: String) {
-        let span = if block.name_span.is_empty() {
-            block.open..block.open + 1
-        } else {
-            block.name_span.clone()
-        };
         self.report(
-            span,
+            block.label(),
             message,
             Some(Fix::Remove {
                 span: whole_lines(self.text, &block.span),
@@ -187,15 +189,43 @@ impl Checker<'_> {
         );
     }
 
-    fn duplicate_setting(&mut self, setting: &Setting) {
+    fn duplicate_setting(&mut self, key: &str, key_span: &Span, span: &Span) {
         self.report(
-            setting.key_span.clone(),
-            format!("duplicate setting '{}'", setting.key),
+            key_span.clone(),
+            format!("duplicate setting '{key}'"),
             Some(Fix::Remove {
-                span: whole_lines(self.text, &setting.span),
+                span: whole_lines(self.text, span),
                 title: "Remove duplicate setting",
             }),
         );
+    }
+
+    fn assigned_list(&mut self, setting: &Setting, value: &Text) {
+        self.report(
+            value.span.clone(),
+            list_hint(&setting.key),
+            Some(Fix::List {
+                span: setting.span.clone(),
+                text: self.list_block(setting, value),
+            }),
+        );
+    }
+
+    fn list_block(&self, setting: &Setting, value: &Text) -> String {
+        let start = self.text[..setting.span.start]
+            .rfind('\n')
+            .map_or(0, |index| index + 1);
+        let line = &self.text[start..setting.span.start];
+        let indent = &line[..line.len() - line.trim_start().len()];
+        let items: String = split_list(&value.text)
+            .iter()
+            .map(|item| format!("{indent}  {}\n", dotfile_lang::item(item)))
+            .collect();
+        if items.is_empty() {
+            format!("{} {{}}", setting.key)
+        } else {
+            format!("{} {{\n{items}{indent}}}", setting.key)
+        }
     }
 
     fn files(&mut self, block: &Block, files: Files) {
@@ -205,17 +235,12 @@ impl Checker<'_> {
     }
 
     fn nested(&mut self, block: &Block) {
-        let span = if block.name_span.is_empty() {
-            block.open..block.open + 1
-        } else {
-            block.name_span.clone()
-        };
         let fix = nearest(&block.name, [INCLUDED_FILES, EXCLUDED_FILES]).map(|text| Fix::Replace {
             span: block.name_span.clone(),
             text,
         });
         self.report(
-            span,
+            block.label(),
             format!("unknown nested block '{}'", block.name),
             fix.filter(|_| !block.name_span.is_empty()),
         );
@@ -242,15 +267,15 @@ impl Checker<'_> {
                         continue;
                     };
                     if !seen.insert(setting.key.as_str()) {
-                        self.duplicate_setting(setting);
+                        self.duplicate_setting(&setting.key, &setting.key_span, &setting.span);
                         continue;
                     }
                     let Some(value) = &setting.value else {
                         continue;
                     };
                     let key = setting.key.as_str();
-                    if LANGUAGE_LISTS.contains(&key) {
-                        self.language_list(value);
+                    if is_list(key) {
+                        self.assigned_list(setting, value);
                         continue;
                     }
                     let valid = match key {
@@ -289,31 +314,32 @@ impl Checker<'_> {
                 }
                 Entry::Block(nested) => match nested.kind {
                     Kind::Files(files) => self.files(nested, files),
+                    Kind::List if schema().setting(None, &nested.name).is_some() => {
+                        if seen.insert(nested.name.as_str()) {
+                            self.language_list(nested);
+                        } else {
+                            self.duplicate_setting(&nested.name, &nested.name_span, &nested.span);
+                        }
+                    }
                     _ => self.nested(nested),
                 },
-                Entry::Pattern(_) => {}
+                Entry::Item(_) => {}
             }
         }
     }
 
-    fn language_list(&mut self, value: &Value) {
-        let items = if value.quoted {
-            list_items(&value.text, 0)
-                .into_iter()
-                .map(|(_, item)| (value.span.clone(), item))
-                .collect()
-        } else {
-            list_items(&self.text[value.span.clone()], value.span.start)
-        };
-        for (span, item) in items {
-            if Language::parse(item).is_err() {
-                let fix = nearest(item, language_names())
-                    .filter(|_| !value.quoted)
-                    .map(|text| Fix::Replace {
-                        span: span.clone(),
-                        text,
-                    });
-                self.report(span, format!("unknown language '{item}'"), fix);
+    fn language_list(&mut self, block: &Block) {
+        for item in block.items() {
+            if Language::parse(&item.text).is_err() {
+                let fix = nearest(&item.text, language_names()).map(|text| Fix::Replace {
+                    span: item.span.clone(),
+                    text,
+                });
+                self.report(
+                    item.span.clone(),
+                    format!("unknown language '{}'", item.text),
+                    fix,
+                );
             }
         }
     }
@@ -325,7 +351,7 @@ impl Checker<'_> {
             match entry {
                 Entry::Setting(setting) => {
                     if !seen.insert(setting.key.as_str()) {
-                        self.duplicate_setting(setting);
+                        self.duplicate_setting(&setting.key, &setting.key_span, &setting.span);
                         continue;
                     }
                     let Some(value) = &setting.value else {
@@ -343,8 +369,15 @@ impl Checker<'_> {
                         }
                         continue;
                     }
+                    if !takes_scalar(&setting.key, &value.text) {
+                        self.assigned_list(setting, value);
+                        continue;
+                    }
                     let mut candidate = accepted.clone();
-                    candidate.insert(setting.key.clone(), self.applied(value, false));
+                    candidate.insert(
+                        setting.key.clone(),
+                        self.applied(&value.text, &value.span, false),
+                    );
                     let error = match validate_settings(language, &candidate) {
                         Ok(()) => {
                             accepted = candidate;
@@ -384,9 +417,31 @@ impl Checker<'_> {
                             );
                         }
                     }
+                    Kind::List => {
+                        if !seen.insert(nested.name.as_str()) {
+                            self.duplicate_setting(&nested.name, &nested.name_span, &nested.span);
+                            continue;
+                        }
+                        let items = nested.items().map(|item| item.text.as_str());
+                        let Some(value) = list_value(&nested.name, items) else {
+                            self.nested(nested);
+                            continue;
+                        };
+                        let mut candidate = accepted.clone();
+                        candidate.insert(
+                            nested.name.clone(),
+                            self.applied(&value, &nested.name_span, false),
+                        );
+                        match validate_settings(language, &candidate) {
+                            Ok(()) => accepted = candidate,
+                            Err(error) => {
+                                self.engine(nested.name_span.clone(), error.message, None);
+                            }
+                        }
+                    }
                     _ => self.nested(nested),
                 },
-                Entry::Pattern(_) => {}
+                Entry::Item(_) => {}
             }
         }
     }
@@ -402,33 +457,22 @@ fn block_names() -> impl Iterator<Item = &'static str> {
     language_names().chain([INCLUDED_FILES, EXCLUDED_FILES])
 }
 
-pub fn list_items(text: &str, base: usize) -> Vec<(Span, &str)> {
-    let trimmed = text.trim();
-    let offset = text.len() - text.trim_start().len();
-    let (inner, offset) = match trimmed
+fn split_list(value: &str) -> Vec<String> {
+    let value = value.trim();
+    let value = value
         .strip_prefix('[')
         .and_then(|inner| inner.strip_suffix(']'))
-    {
-        Some(inner) => (inner, offset + 1),
-        None => (trimmed, offset),
-    };
-    let mut items = Vec::new();
-    let mut start = None;
-    for (index, ch) in inner.char_indices().chain([(inner.len(), ',')]) {
-        let separator = ch == ',' || ch.is_whitespace();
-        match (start, separator) {
-            (None, false) => start = Some(index),
-            (Some(begin), true) => {
-                items.push((
-                    base + offset + begin..base + offset + index,
-                    &inner[begin..index],
-                ));
-                start = None;
-            }
-            _ => {}
-        }
-    }
-    items
+        .filter(|inner| !inner.contains(['[', ']']))
+        .unwrap_or(value);
+    dotfmt_tailwind::matcher::split_patterns(value)
+        .iter()
+        .flat_map(|item| {
+            let whole = item.starts_with('/') || !item.contains('|');
+            item.split(move |ch| ch == '|' && !whole)
+        })
+        .map(|item| item.trim().to_owned())
+        .filter(|item| !item.is_empty())
+        .collect()
 }
 
 fn nearest<'a>(input: &str, candidates: impl IntoIterator<Item = &'a str>) -> Option<String> {

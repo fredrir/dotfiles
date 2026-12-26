@@ -192,7 +192,7 @@ fn every_block_is_checked_even_when_this_machine_skips_it() {
         ),
         (
             "other {\n  font {\n    = noto-fonts\n  }\n}\n",
-            "line 3: invalid font name: ",
+            "line 3: expected a key before =",
         ),
         (
             "other {\n  pacmn {\n    git\n  }\n}\n",
@@ -210,7 +210,7 @@ fn every_block_is_checked_even_when_this_machine_skips_it() {
             "other {\n  brew {\n    python {\n      brew = python3\n    }\n  }\n}\n",
             "line 3: 'python' maps managers to packages, so it cannot sit inside a manager block",
         ),
-        ("other {\n  git\n", "missing } for other"),
+        ("other {\n  git\n", "line 1: missing } for other"),
     ] {
         assert_eq!(
             resolve(text, &[], Some(Manager::Brew)).unwrap_err(),

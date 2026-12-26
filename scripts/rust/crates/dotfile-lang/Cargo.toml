@@ -1,0 +1,9 @@
+[package]
+name              = "dotfile-lang"
+version.workspace = true
+description       = "Grammar of the .dotfile language: blocks, entries, comments, and quotes"
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true

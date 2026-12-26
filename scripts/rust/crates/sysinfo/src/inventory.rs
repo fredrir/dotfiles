@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use workstation::blocks::{self, Comments, Syntax};
+use workstation::blocks;
 
 pub const HARDWARE_KEYS: &[&str] = &[
     "cpu",
@@ -72,12 +72,7 @@ pub use workstation::path::repo_root;
 
 pub fn parse_hosts(text: &str) -> Result<Vec<Host>, String> {
     let mut hosts: Vec<Host> = Vec::new();
-    let syntax = Syntax {
-        comments: Comments::Lines,
-        unnamed: true,
-        sections: true,
-    };
-    for entry in blocks::parse_with(text, syntax)? {
+    for entry in blocks::parse(text)? {
         if entry.block.is_empty() {
             continue;
         }
@@ -97,23 +92,29 @@ pub fn parse_hosts(text: &str) -> Result<Vec<Host>, String> {
                 hosts.len() - 1
             }
         };
+        if let Some((section, nested)) = entry.section.split_once('/') {
+            return Err(format!(
+                "line {}: {section} takes no nested block: {nested}",
+                entry.number
+            ));
+        }
         if entry.opens {
             continue;
         }
         let host = &mut hosts[index];
         if entry.section == "profiles" {
-            if !valid_name(&entry.text) {
+            if entry.value.is_some() || !valid_name(&entry.key) {
                 return Err(format!(
                     "line {}: invalid profile name: {}",
-                    entry.number, entry.text
+                    entry.number, entry.key
                 ));
             }
-            if !host.profiles.contains(&entry.text) {
-                host.profiles.push(entry.text.clone());
+            if !host.profiles.contains(&entry.key) {
+                host.profiles.push(entry.key.clone());
             }
             continue;
         }
-        if !entry.text.contains('=') {
+        if entry.value.is_none() {
             return Err(format!("line {}: host field requires '='", entry.number));
         }
         let (key, value) = entry.split();
@@ -225,7 +226,7 @@ pub fn valid_name(name: &str) -> bool {
 pub fn render_host(host: &Host) -> String {
     let mut sections = Vec::new();
     if !host.hostname.is_empty() {
-        sections.push(format!("  hostname  = {}\n", host.hostname));
+        sections.push(format!("  hostname  = {}\n", blocks::value(&host.hostname)));
     }
     if !host.profiles.is_empty() {
         let names: String = host
@@ -243,7 +244,7 @@ pub fn render_host(host: &Host) -> String {
     if let Some(width) = hardware.iter().map(|(key, _)| key.len()).max() {
         let fields: String = hardware
             .iter()
-            .map(|(key, value)| format!("    {key:<width$}  = {value}\n"))
+            .map(|(key, value)| format!("    {key:<width$}  = {}\n", blocks::value(value)))
             .collect();
         sections.push(format!("  hardware {{\n{fields}  }}\n"));
     }

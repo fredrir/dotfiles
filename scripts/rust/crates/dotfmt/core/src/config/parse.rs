@@ -1,40 +1,86 @@
+use dotfile_lang::{Kind, Node};
 use ignore::gitignore::GitignoreBuilder;
-
-use crate::syntax::{QuoteMode, scan};
 
 use super::*;
 
+struct List {
+    key: &'static str,
+    separator: &'static str,
+    presets: bool,
+}
+
+const LISTS: [List; 7] = [
+    List::of("import_internal", ","),
+    List {
+        key: "import_groups",
+        separator: "|",
+        presets: true,
+    },
+    List::of("lists", ","),
+    List::of("no_indent_envs", ","),
+    List::of("tailwind_attributes", ","),
+    List::of("tailwind_functions", ","),
+    List::of("verbatims", ","),
+];
+
+impl List {
+    const fn of(key: &'static str, separator: &'static str) -> Self {
+        Self {
+            key,
+            separator,
+            presets: false,
+        }
+    }
+
+    fn find(key: &str) -> Option<&'static Self> {
+        LISTS.iter().find(|list| list.key == key)
+    }
+}
+
+pub fn is_list(key: &str) -> bool {
+    matches!(key, "included_languages" | "excluded_languages") || List::find(key).is_some()
+}
+
+pub fn list_value<'a>(key: &str, items: impl IntoIterator<Item = &'a str>) -> Option<String> {
+    let list = List::find(key)?;
+    Some(items.into_iter().collect::<Vec<_>>().join(list.separator))
+}
+
+pub fn takes_scalar(key: &str, value: &str) -> bool {
+    !is_list(key)
+        || List::find(key).is_some_and(|list| list.presets && !value.contains(list.separator))
+}
+
+pub fn list_hint(key: &str) -> String {
+    format!("{key} is a list: write {key} {{ }} with one item per line")
+}
+
 pub(super) fn parse(source: &str, path: &Path, root: &Path) -> Result<Layer, Diagnostic> {
-    let source = source.strip_prefix('\u{feff}').unwrap_or(source);
-    let mut parser = Parser {
-        source,
-        offset: 0,
-        line: 1,
-        path,
-        root,
-    };
+    let nodes = dotfile_lang::parse(source)
+        .strict()
+        .map_err(|error| Diagnostic::config(path, error.line, error.kind.to_string()))?;
+    let reader = Reader { path, root };
     let mut layer = Layer::default();
     let mut global_seen = false;
-    while parser.skip() {
-        let line = parser.line;
-        let name = parser.head()?;
+    for node in &nodes {
+        let name = normalized(node);
         match name.as_str() {
             "" => {
                 if global_seen {
-                    return Err(parser.error(line, "duplicate global block"));
+                    return Err(reader.error(node, "duplicate global block"));
                 }
                 global_seen = true;
-                let local = parser.settings(true)?;
+                let local = reader.settings(node, true)?;
                 layer.global = local.settings;
                 if local.includes.is_some() {
                     if layer.includes.is_some() {
-                        return Err(parser.error(line, "duplicate included_files block"));
+                        return Err(reader.error(node, "duplicate included_files block"));
                     }
                     layer.includes = local.includes;
                 }
                 if local.excludes.is_some() {
                     if layer.excludes.is_some() {
-                        return Err(parser.error(line, "duplicate excluded_files block"));
+                        return Err(reader.error(node, "duplicate excluded_files block"));
                     }
                     layer.excludes = local.excludes;
                 }
@@ -42,138 +88,77 @@ pub(super) fn parse(source: &str, path: &Path, root: &Path) -> Result<Layer, Dia
                 layer.excluded_languages = local.excluded_languages;
             }
             "included_files" | "include" => {
-                if layer.includes.is_some() {
-                    return Err(parser.error(line, "duplicate included_files block"));
-                }
-                layer.includes = Some(parser.patterns()?);
+                reader.patterns(node, "included_files", &mut layer.includes)?;
             }
             "excluded_files" | "exclude" => {
-                if layer.excludes.is_some() {
-                    return Err(parser.error(line, "duplicate excluded_files block"));
-                }
-                layer.excludes = Some(parser.patterns()?);
+                reader.patterns(node, "excluded_files", &mut layer.excludes)?;
             }
             _ => {
                 let language =
-                    Language::parse(&name).map_err(|message| parser.error(line, message))?;
+                    Language::parse(&name).map_err(|message| reader.error(node, message))?;
                 if layer.languages.contains_key(&language) {
-                    return Err(parser.error(line, format!("duplicate {} block", language.name())));
+                    return Err(reader.error(node, format!("duplicate {} block", language.name())));
                 }
-                layer.languages.insert(language, parser.settings(false)?);
+                layer
+                    .languages
+                    .insert(language, reader.settings(node, false)?);
             }
         }
     }
     Ok(layer)
 }
 
-struct Parser<'a> {
-    source: &'a str,
-    offset: usize,
-    line: usize,
+fn normalized(node: &Node) -> String {
+    node.name.text.replace('-', "_")
+}
+
+fn children(node: &Node) -> &[Node] {
+    node.block().map_or(&[], |block| &block.nodes)
+}
+
+struct Reader<'a> {
     path: &'a Path,
     root: &'a Path,
 }
 
-impl Parser<'_> {
-    fn error(&self, line: usize, message: impl Display) -> Diagnostic {
-        Diagnostic::config(self.path, line, message.to_string())
+impl Reader<'_> {
+    fn error(&self, node: &Node, message: impl Display) -> Diagnostic {
+        Diagnostic::config(self.path, node.line, message.to_string())
     }
 
-    fn peek(&self) -> Option<char> {
-        self.source[self.offset..].chars().next()
-    }
-
-    fn bump(&mut self) -> Option<char> {
-        let ch = self.peek()?;
-        self.offset += ch.len_utf8();
-        if ch == '\n' {
-            self.line += 1;
-        }
-        Some(ch)
-    }
-
-    fn skip(&mut self) -> bool {
-        loop {
-            while self.peek().is_some_and(char::is_whitespace) {
-                self.bump();
-            }
-            if self.peek() != Some('#') {
-                return self.peek().is_some();
-            }
-            while self.peek().is_some_and(|ch| ch != '\n') {
-                self.bump();
-            }
-        }
-    }
-
-    fn head(&mut self) -> Result<String, Diagnostic> {
-        let start = self.offset;
-        let line = self.line;
-        while let Some(ch) = self.peek() {
-            if ch == '{' {
-                let name = self.source[start..self.offset].trim().replace('-', "_");
-                self.bump();
-                return Ok(name);
-            }
-            if matches!(ch, '}' | '\n' | '=' | '#') {
-                break;
-            }
-            self.bump();
-        }
-        Err(self.error(line, "expected a block followed by '{'"))
-    }
-
-    fn settings(&mut self, global: bool) -> Result<Local, Diagnostic> {
+    fn settings(&self, block: &Node, global: bool) -> Result<Local, Diagnostic> {
         let mut local = Local {
             enabled: Some(true),
             ..Local::default()
         };
         let mut enabled_seen = false;
-        loop {
-            if !self.skip() {
-                return Err(self.error(self.line, "unterminated configuration block"));
-            }
-            if self.peek() == Some('}') {
-                self.bump();
-                return Ok(local);
-            }
-            let start = self.offset;
-            let line = self.line;
-            while self
-                .peek()
-                .is_some_and(|ch| !matches!(ch, '=' | '{' | '}' | '\n' | '#'))
-            {
-                self.bump();
-            }
-            let name = self.source[start..self.offset].trim().replace('-', "_");
-            if self.peek() == Some('{') {
-                self.bump();
-                let target = match name.as_str() {
-                    "included_files" | "include" => &mut local.includes,
-                    "excluded_files" | "exclude" => &mut local.excludes,
-                    _ => return Err(self.error(line, format!("unknown nested block '{name}'"))),
-                };
-                if target.is_some() {
-                    return Err(self.error(line, format!("duplicate {name} block")));
+        for node in children(block) {
+            let name = normalized(node);
+            let value = match &node.kind {
+                Kind::Block(_) => {
+                    if let Some(value) = self.block(node, &name, global, &mut local)? {
+                        self.insert(&mut local, node, name, value, global)?;
+                    }
+                    continue;
                 }
-                *target = Some(self.patterns()?);
-                continue;
+                Kind::Setting { value, .. } if !name.chars().any(char::is_whitespace) => value,
+                _ => {
+                    return Err(self.error(node, "expected a setting in the form key = value"));
+                }
+            };
+            if value.text.is_empty() && !value.quoted {
+                return Err(self.error(node, "missing setting value"));
             }
-            if self.peek() != Some('=') || name.is_empty() || name.chars().any(char::is_whitespace)
-            {
-                return Err(self.error(line, "expected a setting in the form key = value"));
-            }
-            self.bump();
-            let value = self.value()?;
+            let value = value.text.as_str();
             if name == "enabled" && !global {
                 if enabled_seen {
-                    return Err(self.error(line, "duplicate setting 'enabled'"));
+                    return Err(self.error(node, "duplicate setting 'enabled'"));
                 }
                 enabled_seen = true;
-                local.enabled = Some(match value.as_str() {
+                local.enabled = Some(match value {
                     "true" => true,
                     "false" => false,
-                    _ => return Err(self.error(line, "enabled must be true or false")),
+                    _ => return Err(self.error(node, "enabled must be true or false")),
                 });
                 continue;
             }
@@ -187,148 +172,130 @@ impl Parser<'_> {
                             .is_none()
                         {
                             return Err(
-                                self.error(line, format!("{name} must be a positive integer"))
+                                self.error(node, format!("{name} must be a positive integer"))
                             );
                         }
                     }
                     "final_newline" | "repair" => {
                         if value != "true" && value != "false" {
-                            return Err(self.error(line, format!("{name} must be true or false")));
+                            return Err(self.error(node, format!("{name} must be true or false")));
                         }
                     }
                     "quote_style" => {
                         if !matches!(
-                            value.as_str(),
+                            value,
                             "double"
                                 | "single"
                                 | "auto"
                                 | "auto-prefer-double"
                                 | "auto-prefer-single"
                         ) {
-                            return Err(self.error(line, "quote_style must be double, single, auto, auto-prefer-double, or auto-prefer-single"));
+                            return Err(self.error(node, "quote_style must be double, single, auto, auto-prefer-double, or auto-prefer-single"));
                         }
                     }
                     "included_languages" | "excluded_languages" => {
-                        let languages = language_list([value.as_str()])
-                            .map_err(|message| self.error(line, message))?;
-                        let target = if name == "included_languages" {
-                            &mut local.included_languages
-                        } else {
-                            &mut local.excluded_languages
-                        };
-                        if target.replace(languages).is_some() {
-                            return Err(self.error(line, format!("duplicate setting '{name}'")));
-                        }
-                        continue;
+                        return Err(self.error(node, list_hint(&name)));
                     }
-                    _ => return Err(self.error(line, format!("unknown global setting '{name}'"))),
+                    _ => return Err(self.error(node, format!("unknown global setting '{name}'"))),
                 }
             }
-            let setting = Setting {
-                value,
-                source: self.path.to_path_buf(),
-                line,
-                global,
-            };
-            if local.settings.insert(name.clone(), setting).is_some() {
-                return Err(self.error(line, format!("duplicate setting '{name}'")));
+            if !takes_scalar(&name, value) {
+                return Err(self.error(node, list_hint(&name)));
             }
+            self.insert(&mut local, node, name, value.to_owned(), global)?;
         }
+        Ok(local)
     }
 
-    fn value(&mut self) -> Result<String, Diagnostic> {
-        while self.peek().is_some_and(|ch| ch == ' ' || ch == '\t') {
-            self.bump();
+    fn insert(
+        &self,
+        local: &mut Local,
+        node: &Node,
+        name: String,
+        value: String,
+        global: bool,
+    ) -> Result<(), Diagnostic> {
+        let setting = Setting {
+            value,
+            source: self.path.to_path_buf(),
+            line: node.line,
+            global,
+        };
+        if local.settings.insert(name.clone(), setting).is_some() {
+            return Err(self.error(node, format!("duplicate setting '{name}'")));
         }
-        let start = self.offset;
-        let line = self.line;
-        if matches!(self.peek(), Some('"' | '\'')) {
-            let quote = self.bump().unwrap_or('"');
-            let mut value = String::new();
-            loop {
-                match self.bump() {
-                    Some(ch) if ch == quote => break,
-                    Some('\\') => match self.bump() {
-                        Some(ch) if ch == quote || ch == '\\' => value.push(ch),
-                        Some(ch) => {
-                            value.push('\\');
-                            value.push(ch);
-                        }
-                        None => return Err(self.error(line, "unterminated quoted value")),
-                    },
-                    Some('\n') | None => return Err(self.error(line, "unterminated quoted value")),
-                    Some(ch) => value.push(ch),
+        Ok(())
+    }
+
+    fn block(
+        &self,
+        node: &Node,
+        name: &str,
+        global: bool,
+        local: &mut Local,
+    ) -> Result<Option<String>, Diagnostic> {
+        let languages = match name {
+            "included_files" | "include" => {
+                self.patterns(node, "included_files", &mut local.includes)?;
+                return Ok(None);
+            }
+            "excluded_files" | "exclude" => {
+                self.patterns(node, "excluded_files", &mut local.excludes)?;
+                return Ok(None);
+            }
+            "included_languages" if global => &mut local.included_languages,
+            "excluded_languages" if global => &mut local.excluded_languages,
+            _ => {
+                if global || List::find(name).is_none() {
+                    return Err(self.error(node, format!("unknown nested block '{name}'")));
                 }
+                return Ok(list_value(name, self.items(node, name)?));
             }
-            while self
-                .peek()
-                .is_some_and(|ch| ch == ' ' || ch == '\t' || ch == '\r')
-            {
-                self.bump();
-            }
-            if self
-                .peek()
-                .is_some_and(|ch| !matches!(ch, '\n' | '#' | '}'))
-            {
-                return Err(self.error(line, "unexpected text after quoted value"));
-            }
-            return Ok(value);
+        };
+        let mut listed = BTreeSet::new();
+        for (item, entry) in self.items(node, name)?.into_iter().zip(children(node)) {
+            listed.insert(Language::parse(item).map_err(|message| self.error(entry, message))?);
         }
-        while self
-            .peek()
-            .is_some_and(|ch| !matches!(ch, '\n' | '}' | '#'))
-        {
-            self.bump();
+        if languages.replace(listed).is_some() {
+            return Err(self.error(node, format!("duplicate setting '{name}'")));
         }
-        let value = self.source[start..self.offset].trim();
-        if value.is_empty() {
-            return Err(self.error(line, "missing setting value"));
-        }
-        Ok(value.to_string())
+        Ok(None)
     }
 
-    fn patterns(&mut self) -> Result<Arc<PatternLayer>, Diagnostic> {
+    fn items<'a>(&self, node: &'a Node, name: &str) -> Result<Vec<&'a str>, Diagnostic> {
+        children(node)
+            .iter()
+            .map(|entry| {
+                let text = entry.name.text.as_str();
+                let separated =
+                    !text.starts_with('/') && (text.ends_with(',') || text.contains(", "));
+                if entry.kind != Kind::Item || (separated && !entry.name.quoted) {
+                    return Err(self.error(entry, format!("{name} takes one item per line")));
+                }
+                Ok(text)
+            })
+            .collect()
+    }
+
+    fn patterns(
+        &self,
+        node: &Node,
+        name: &str,
+        target: &mut Option<Arc<PatternLayer>>,
+    ) -> Result<(), Diagnostic> {
+        if target.is_some() {
+            return Err(self.error(node, format!("duplicate {name} block")));
+        }
         let mut builder = GitignoreBuilder::new(self.root);
-        loop {
-            if !self.skip() {
-                return Err(self.error(self.line, "unterminated file-pattern block"));
-            }
-            if self.peek() == Some('}') {
-                self.bump();
-                let matcher = builder
-                    .build()
-                    .map_err(|error| self.error(self.line, error))?;
-                return Ok(Arc::new(PatternLayer {
-                    root: self.root.to_path_buf(),
-                    matcher,
-                }));
-            }
-            let start = self.offset;
-            let line = self.line;
-            let mut separator = false;
-            let mut previous_space = true;
-            let mut braces = 0usize;
-            for token in scan(&self.source[start..], QuoteMode::Start) {
-                let ch = token.character;
-                if ch == '\n' {
-                    break;
-                }
-                if ch == '}' && token.is_structural() {
-                    if braces > 0 {
-                        braces -= 1;
-                    } else if separator || !previous_space {
-                        break;
-                    }
-                } else if ch == '{' && token.is_structural() {
-                    braces += 1;
-                }
-                separator = ch.is_whitespace() && token.is_structural();
-                previous_space = ch.is_whitespace();
-                self.bump();
-            }
-            let pattern = &self.source[start..self.offset];
-            super::patterns::add_pattern(&mut builder, self.path, pattern)
-                .map_err(|error| self.error(line, error))?;
+        for entry in children(node) {
+            super::patterns::add_pattern(&mut builder, self.path, &entry.name.text)
+                .map_err(|error| self.error(entry, error))?;
         }
+        let matcher = builder.build().map_err(|error| self.error(node, error))?;
+        *target = Some(Arc::new(PatternLayer {
+            root: self.root.to_path_buf(),
+            matcher,
+        }));
+        Ok(())
     }
 }
