@@ -11,7 +11,7 @@ wezterm.on("user-var-changed", function(window, pane, name, value)
     return
   end
 
-  open_vscode.open(value, pane)
+  open_vscode.open(window, pane, value)
   window:perform_action(quick_yazi, pane)
 end)
 
