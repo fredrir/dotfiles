@@ -60,6 +60,7 @@ commands = [
   "fzf --version",
   "fzf --zsh",
   "zoxide init --cmd z zsh",
+  "dircolors -b",
 ]
 
 [verify]

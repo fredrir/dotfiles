@@ -7,8 +7,7 @@
   shared/wezterm            = ~/.config/wezterm
   shared/zsh/00-global.zsh  = ~/.zshenv
   shared/zsh/01-init.zsh    = ~/.zshrc
-  shared/zsh/dot-zsh.toml   = ~/.config/dot-zsh/config.toml
-  shared/dot-zsh/config.toml = ~/.config/dot-zsh/config.toml
+  shared/dot-zsh/dot-zsh.toml = ~/.config/dot-zsh/config.toml
 
   # shared/tools
   shared/tools/.editorconfig = ~/.editorconfig
