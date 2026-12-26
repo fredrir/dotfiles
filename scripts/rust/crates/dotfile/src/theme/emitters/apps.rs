@@ -158,7 +158,12 @@ pub fn zsh(t: &Theme) -> Result<String> {
             t.role(role)?.ansi()
         ));
     }
-    for (env, color) in [("CYAN", "cyan"), ("BRIGHT_RED", "bright_red")] {
+    for (env, color) in [
+        ("CYAN", "cyan"),
+        ("MAGENTA", "magenta"),
+        ("BRIGHT_RED", "bright_red"),
+        ("DARKIE", "host.darkie"),
+    ] {
         out.push(format!(
             "export THEME_{env}=$'\\e[{}m'",
             t.color(color)?.ansi()

@@ -8,6 +8,11 @@ accent     = "#171726" # Sidebar Background / Support- Colors
 surface    = "#343648" # Dimmed / Border- Colors
 foreground = "#cdd6f4" # Text colors / brightest foreground
 
+[host]
+archie = "#f38ba8"
+macie  = "#7cff6b"
+darkie = "#3daee9"
+
 [ansi.normal] # Mandatory
 black   = "#45475a"
 red     = "#f38ba8"

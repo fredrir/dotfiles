@@ -3,14 +3,6 @@ add_path \
   "$DOTFILES/scripts/shell" \
   "$HOME/.local/bin" \
   "$HOME/.cargo/bin" \
-  "/Applications/PyCharm.app/Contents/MacOS" \
-  "/opt/IntelliJ/bin" \
-  "/opt/pycharm/bin" \
-  "/opt/homebrew/opt/lua@5.4/bin" \
-  "/opt/homebrew/bin" \
-  "/opt/homebrew/opt/make/libexec/gnubin" \
-  "/opt/homebrew/lib/ruby/gems/4.0.0/bin" \
-  "/nix/var/nix/profiles/default/bin" \
   "$HOME/.bun/bin" \
   "$HOME/go/bin" \
   "$HOME/Library/pnpm" \
@@ -19,4 +11,12 @@ add_path \
   "$HOME/llama.cpp/build/bin" \
   "$HOME/.cargo/bin" \
   "$HOME/.docker/bin" \
-  "$HOME/.local/share/pnpm/bin"
+  "$HOME/.local/share/pnpm/bin" \
+  "/Applications/PyCharm.app/Contents/MacOS" \
+  "/opt/IntelliJ/bin" \
+  "/opt/pycharm/bin" \
+  "/opt/homebrew/opt/lua@5.4/bin" \
+  "/opt/homebrew/bin" \
+  "/opt/homebrew/opt/make/libexec/gnubin" \
+  "/opt/homebrew/lib/ruby/gems/4.0.0/bin" \
+  "/nix/var/nix/profiles/default/bin"

@@ -1,4 +1,4 @@
-# shuck: disable-file=C001
+# shucked: disable-file=C001
 source ~/.local/share/dot-zsh/helpers.zsh
 
 dir_exists() { [[ -d "$1" ]]; }

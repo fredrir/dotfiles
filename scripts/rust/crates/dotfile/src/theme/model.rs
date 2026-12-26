@@ -14,6 +14,9 @@ use std::{
 pub const ANSI: [&str; 8] = [
     "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
 ];
+
+pub const HOST: [&str; 3] = ["macie", "archie", "darkie"];
+
 pub const UI: [&str; 5] = ["background", "primary", "accent", "surface", "foreground"];
 pub fn text(value: &Value) -> &str {
     value.as_str().unwrap_or("")
@@ -127,7 +130,12 @@ pub fn profile_names(root: &Path) -> Result<Vec<String>> {
 impl Theme {
     pub(super) fn new(profile: &str, mut raw: Value, data: Rc<Data>) -> Result<Self> {
         let mut errors = Vec::new();
-        keys(&raw, &["name", "dark", "ui", "ansi"], profile, &mut errors);
+        keys(
+            &raw,
+            &["name", "dark", "ui", "host", "ansi"],
+            profile,
+            &mut errors,
+        );
         let name = text(&raw["name"]).trim().to_string();
         if name.is_empty() {
             errors.push("name must be a non-empty string".into());
@@ -141,6 +149,7 @@ impl Theme {
         let mut primitives = HashMap::new();
         for (prefix, value, names) in [
             ("ui", &raw["ui"], UI.as_slice()),
+            ("host", &raw["host"], HOST.as_slice()),
             ("ansi.normal", &raw["ansi"]["normal"], ANSI.as_slice()),
             ("ansi.bright", &raw["ansi"]["bright"], ANSI.as_slice()),
         ] {

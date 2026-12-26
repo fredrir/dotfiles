@@ -13,6 +13,11 @@ if [[ ${HOST%%.*} == archie ]]; then
   _prompt_char_color=$THEME_BRIGHT_RED
 fi
 
+if [[ ${HOST%%.*} == darkie ]]; then
+  _prompt_dir_color=$THEME_MAGENTA
+  _prompt_char_color=$THEME_DARKIE
+fi
+
 _prompt_git_branch() {
   local dir=${PWD:A} gitdir head
   if [[ -n $GIT_DIR ]]; then
