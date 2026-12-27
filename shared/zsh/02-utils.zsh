@@ -24,3 +24,5 @@ set_user_var() {
 [[ $OSTYPE == linux* ]] && LINUX=1
 [[ -e /etc/arch-release ]] && ARCHLINUX=1
 [[ $OSTYPE == darwin* ]] && MACOS=1
+
+has_cmd() { (($+commands[$1])); }

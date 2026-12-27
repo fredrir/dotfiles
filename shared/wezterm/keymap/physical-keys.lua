@@ -14,6 +14,7 @@ if platform.is_mac then
     { key = "phys:RightBracket", mods = "NONE", action = act.SendString "¨" },
     { key = "phys:RightBracket", mods = "SHIFT", action = act.SendString "^" },
     { key = "phys:RightBracket", mods = "OPT", action = act.SendString "~" },
+    { key = "phys:f", mods = "CMD", action = act.SendKey { key = "f", mods = "CTRL" } },
   })
   extend(physical_keys, { -- CMD+R on mac should act the same as CTRL+R
     {

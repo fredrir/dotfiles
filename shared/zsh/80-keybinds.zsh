@@ -13,8 +13,8 @@ vikey() { key "$@" && bindkey -M vicmd "$@"; }
 selkey() { ((${+widgets[${@[-1]}]})) && bindkey -M motion-select "$@"; }
 selectkey() { key "$@" && selkey "$@"; }
 
+typeset -g _fzf_search_toggle_key=tab
 vikey '^F' search_files
-vikey '^G' search_grep
 vikey '^H' search_history
 vikey $'\e[115;9u' wezterm-open-yazi
 vikey $'\e[5;30012~' wezterm-open-yazi
