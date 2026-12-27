@@ -8,6 +8,8 @@ use crate::config::Configuration;
 use crate::context::{Context, write_atomic};
 use crate::event::{Action, Event, EventSink, Phase};
 
+const BUN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
+
 #[derive(Default)]
 pub struct IntegrationOutcome {
     pub checked: usize,
@@ -48,6 +50,7 @@ pub fn synchronize(
 
     exec_zsh(context)?;
     bat_themes(context, dry_run, events, &mut outcome, &mut warnings)?;
+    node_packages(context, dry_run, events, &mut outcome)?;
     let mut git_configs = git_config.join().unwrap_or_default();
     git_settings(
         context,
@@ -192,6 +195,61 @@ fn bat_themes(
         detail: if stale { "bat theme cache" } else { "current" }.to_string(),
         changed: stale,
     });
+    Ok(())
+}
+
+fn node_packages(
+    context: &Context,
+    dry_run: bool,
+    events: &dyn EventSink,
+    outcome: &mut IntegrationOutcome,
+) -> Result<(), String> {
+    let workspace = context.root.join("scripts/node");
+    if dry_run || !file_exists(&workspace.join("package.json"))? || context.program("bun").is_none()
+    {
+        return Ok(());
+    }
+    crate::cancel::check()?;
+    events.emit(Event::Progress {
+        phase: Phase::Integrations,
+        completed: 0,
+        total: None,
+        label: "bun install".to_string(),
+    });
+    outcome.checked += 1;
+    let result = crate::process::output(
+        context
+            .command("bun")
+            .arg("install")
+            .current_dir(&workspace)
+            .stdin(Stdio::null()),
+        hostkit::process::CaptureLimits::default(),
+        BUN_TIMEOUT,
+    );
+    crate::cancel::check()?;
+    let problem = match result {
+        Ok(output) if output.status.success() => {
+            events.emit(Event::Item {
+                action: Action::Sync,
+                path: workspace,
+                detail: "bun install".to_string(),
+                changed: false,
+            });
+            return Ok(());
+        }
+        Ok(output) => format!(
+            "{}\n{}",
+            String::from_utf8_lossy(&output.stderr),
+            output.status
+        ),
+        Err(error) => error.to_string(),
+    };
+    for line in problem.lines().filter(|line| !line.trim().is_empty()) {
+        events.emit(Event::Warning {
+            message: format!("bun install: {line}"),
+            hint: None,
+        });
+    }
     Ok(())
 }
 

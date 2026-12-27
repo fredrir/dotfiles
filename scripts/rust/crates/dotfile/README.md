@@ -29,6 +29,7 @@
 | Git operations | External `git`; literal pathspecs and bounded blob batches |
 | System installation | Linux, `sudo install`, then `systemctl enable --now` for tracked presets; dry-run on macOS |
 | User units | Linked `~/.config/systemd/user` units; stale → `daemon-reload`, running → `try-restart` |
+| Node packages | `bun install` in `scripts/node` on every sync; silent unless it fails, then warns; skipped without `bun` |
 | Daemon-owned lines | `.system`: `preserve { /destination = line prefix }`; installed line kept, no drift |
 | Completion shell | Zsh |
 | Remote sync | Matching native push protocol; install with `./setup.sh --commands-only` |
