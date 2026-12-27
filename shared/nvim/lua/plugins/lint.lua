@@ -1,4 +1,6 @@
-vim.pack.add { "https://github.com/mfussenegger/nvim-lint" }
+local gh = require "gh"
+
+vim.pack.add { gh "mfussenegger/nvim-lint" }
 
 local lint = require "lint"
 

@@ -4,7 +4,20 @@
   // "Lua.workspace.dofileRoots": [
   //   "~/.local/share/nvim/lazy"
   // ],
-  "Lua.workspace.userThirdParty": [
-    "~/.local/share/nvim/lazy"
-  ]
+  "Lua.runtime.version": "LuaJIT",
+  "Lua.workspace.library": [
+    "/opt/homebrew/share/nvim/runtime/lua",
+    "/usr/local/share/nvim/runtime/lua",
+    "/usr/share/nvim/runtime/lua"
+  ],
+  "Lua.workspace.checkThirdParty": false,
+  "Lua.workspace.ignoreDir": [
+    ".git",
+    ".vscode",
+  ],
+  "Lua.format.enable": false,
+  "Lua.telemetry.enable": false,
+  "Lua.type.checkTableShape": true,
+  "Lua.type.inferParamType": true,
+  "stylua.targetReleaseVersion": "latest",
 }

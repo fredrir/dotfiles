@@ -1,0 +1,29 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime": {
+    "version": "LuaJIT",
+    "path": [
+      "lua/?.lua",
+      "lua/?/init.lua"
+    ]
+  },
+  "diagnostics": {
+    "globals": [
+      "vim"
+    ]
+  },
+  "workspace": {
+    "checkThirdParty": "Disable",
+    "library": [
+      "/opt/homebrew/opt/neovim/share/nvim/runtime",
+      "~/.local/share/nvim/site/pack/core/opt"
+    ],
+    "ignoreDir": [
+      ".vscode",
+      "tests"
+    ]
+  },
+    "diagnostics.disable": [
+        "undefined-doc-param"
+    ]
+}

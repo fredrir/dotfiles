@@ -1,7 +1,9 @@
+local gh = require "gh"
+
 vim.pack.add {
-  { src = "https://github.com/nvim-neo-tree/neo-tree.nvim", version = vim.version.range "*" },
-  "https://github.com/nvim-lua/plenary.nvim",
-  "https://github.com/MunifTanjim/nui.nvim",
+  gh "nvim-neo-tree/neo-tree.nvim",
+  gh "nvim-lua/plenary.nvim",
+  gh "MunifTanjim/nui.nvim",
 }
 
 -- nvim-tree/nvim-web-devicons
