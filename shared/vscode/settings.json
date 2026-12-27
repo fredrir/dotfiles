@@ -78,6 +78,8 @@
     }
   ],
   "[lua]": {
+    "files.autoSave": "off",
+    "editor.defaultFormatter": "fredrir.dotfmt",
     "editor.quickSuggestions": {
       "other": true,
       "comments": true,
@@ -86,8 +88,6 @@
     "editor.tabCompletion": "on",
     "editor.quickSuggestionsDelay": 1,
     "editor.suggest.snippetsPreventQuickSuggestions": false,
-    "editor.formatOnSave": true,
-    "editor.defaultFormatter": "fredrir.dotfmt"
   },
   "[toml]": {
     "editor.defaultFormatter": "fredrir.dotfmt"

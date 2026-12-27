@@ -2,6 +2,7 @@
 export THEME_RESET=$'\e[0m'
 export THEME_SUDO=$'\e[38;2;194;99;108m'
 export THEME_GIT=$'\e[38;2;163;190;140m'
+export THEME_GREEN=$'\e[38;2;163;190;140m'
 export THEME_DIR=$'\e[38;2;136;192;208m'
 export THEME_CHAR=$'\e[38;2;129;161;193m'
 export THEME_PYTHON=$'\e[38;2;235;203;139m'
