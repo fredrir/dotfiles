@@ -36,6 +36,14 @@ _copy_move_destination() {
 }
 compdef _copy_move_destination cp mv
 
+_snoop_commands() {
+  ((CURRENT == 2)) || return 1
+  local -a running=("${(@f)$(snoop-f | awk -F '\t' '{ printf "%s:%s  %s  %s\n", $1, $2, $3, $4 }')}")
+  [[ -n $running ]] || return 1
+  _describe -V 'running command' running
+}
+compdef _snoop_commands snoop
+
 if (($+functions[_wezterm])); then
   _wezterm_cli() {
     words=(wezterm cli "${(@)words[2,-1]}")

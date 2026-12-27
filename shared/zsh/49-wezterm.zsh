@@ -188,6 +188,10 @@ _wezterm_cd() {
 
 _wezterm_go_to_dir() {
   local target=$1 name=${1%%/*}
+  if [[ $target == /* ]]; then
+    REPLY=$target
+    return
+  fi
   [[ -n $name && $name != *[^[:IDENT:]]* ]] || return 1
   REPLY=${(P)name}${target#"$name"}
 }

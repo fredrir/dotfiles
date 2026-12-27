@@ -1,18 +1,22 @@
-local wezterm = require "wezterm"
+local wezterm = require "wezterm" ---@type Wezterm
 local vtabs = require "plugins.vtabs"
-local open_vscode = require "utils.keymap.open-vscode"
 
 local quick_yazi = vtabs.action {
-  QuickTerminal = { args = { "zsh", "-lc", "yazi" }, set_environment_variables = { YAZI_OPEN_VSCODE = "1" } },
+  QuickTerminal = { args = { "zsh", "-lc", "yazi" }, set_environment_variables = { YAZI_CD = "1" } },
 }
 
 wezterm.on("user-var-changed", function(window, pane, name, value)
-  if name ~= "OPEN_VSCODE" or value == "" then
+  if name ~= "YAZI_CD" or value == "" then
     return
   end
 
-  open_vscode.open(window, pane, value)
   window:perform_action(quick_yazi, pane)
+
+  local tab = window:active_tab()
+  local shell = tab and tab:active_pane()
+  if shell and shell:get_user_vars().WEZTERM_PROG == "" then
+    window:perform_action(wezterm.action.SendString("\x1b[5;30020~" .. value .. "\a"), shell)
+  end
 end)
 
 return quick_yazi

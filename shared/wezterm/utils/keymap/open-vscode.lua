@@ -63,5 +63,4 @@ end)
 
 return {
   cwd = open_cwd,
-  open = open,
 }

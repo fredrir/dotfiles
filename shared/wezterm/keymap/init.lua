@@ -79,7 +79,7 @@ local bindings = {
   ),
 
   ---- Pane ----
-  keybind(close_pane, MOD.UNIQUE, { "q", "d" }),
+  keybind(close_pane, MOD.UNIQUE, { "q" }),
   -- Split --
   keybind(act.SplitHorizontal { domain = "CurrentPaneDomain" }, MOD.PRIMARY, "d"),
   keybind(
@@ -135,6 +135,7 @@ local bindings = {
   keybind(go_to "HOME/.agents", { MOD.UNIQUE }, "a"),
   keybind(go_to "HOME/.claude/skills", { MOD.UNIQUE }, "c"),
   keybind(go_to "HOME/.pi/agent", { MOD.UNIQUE }, "p"),
+  keybind(go_to "HOME/dot", { MOD.UNIQUE }, "d"),
   ----
   keybind(go_to "DOTFILES/shared/wezterm", { MOD.SHIFT_RIGHT, MOD.UNIQUE }, "w"),
   ----
@@ -153,7 +154,7 @@ local bindings = {
   keybind(go_to "HOME/ArchTeX", { MOD.UNIQUE }, "a"),
 
   keybind(go_to "HOME/projects", MOD.SHIFT_RIGHT, "p"),
-  keybind(go_to "HOME/projects/dot-git", MOD.SHIFT_RIGHT, "x"),
+  keybind(go_to "HOME/dot/git", MOD.SHIFT_RIGHT, "x"),
   keybind(go_to "HOME/projects/obsidian", MOD.SHIFT_RIGHT, "o"),
   keybind(go_to "HOME/projects/shucked", MOD.SHIFT_RIGHT, "s"),
   keybind(go_to "HOME/projects/wez-plugins/vertical-tabs", MOD.SHIFT_RIGHT, "v"),
