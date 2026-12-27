@@ -1,6 +1,7 @@
 brew "bash"
 brew "cargo-nextest"
 brew "cargo-zigbuild"
+brew "wasm-pack"
 brew "fzf"
 brew "git"
 brew "difftastic"

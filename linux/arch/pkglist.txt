@@ -140,6 +140,7 @@ ttf-jetbrains-mono
 ttf-nerd-fonts-symbols-mono
 unzip
 wacomtablet
+wasm-pack
 webkit2gtk-4.1
 wget
 wl-clipboard

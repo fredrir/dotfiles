@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": { "lib": ["ESNext", "DOM"] },
-  "include": ["src", "build.ts"]
+  "include": ["src", "build.ts", "deploy.ts"]
 }

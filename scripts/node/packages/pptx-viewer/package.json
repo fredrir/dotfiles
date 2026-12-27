@@ -36,6 +36,6 @@
   "scripts": {
     "build": "bun build.ts",
     "package": "bun run build && bun x vsce package --no-dependencies --out pptx-viewer.vsix",
-    "deploy": "bun run package && code --install-extension pptx-viewer.vsix --force"
+    "deploy": "bun deploy.ts"
   }
 }

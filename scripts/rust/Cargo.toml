@@ -75,7 +75,6 @@ edition      = "2024"
 license      = "MIT"
 version      = "0.1.0"
 publish      = false
-rust-version = "1.97"
 
 [workspace.lints.rust]
 unsafe_code            = "deny"
@@ -107,7 +106,6 @@ dotfmt-typescript    = { path = "crates/dotfmt/languages/typescript" }
 dotfmt-css           = { path = "crates/dotfmt/languages/css" }
 dotfmt-html          = { path = "crates/dotfmt/languages/html" }
 dotfmt-tailwind      = { path = "crates/dotfmt/tailwind" }
-dotfmt-lsp           = { path = "crates/dotfmt/lsp" }
 dot-code-case        = { path = "crates/dot-code/case" }
 dot-code-core        = { path = "crates/dot-code/core" }
 dot-code-diagnostics = { path = "crates/dot-code/diagnostics" }
@@ -165,9 +163,6 @@ oxc_parser          = { git = "https://github.com/oxc-project/oxc", rev = "f3fcd
 oxc_semantic        = { git = "https://github.com/oxc-project/oxc", rev = "f3fcdcc61b08e9880476279ba21a363967940fa4" }
 oxc_span            = { git = "https://github.com/oxc-project/oxc", rev = "f3fcdcc61b08e9880476279ba21a363967940fa4" }
 oxc_syntax          = { git = "https://github.com/oxc-project/oxc", rev = "f3fcdcc61b08e9880476279ba21a363967940fa4" }
-
-gix-glob   = "0.27.1"
-gix-ignore = "0.22.1"
 
 gix = { version = "0.87.1", default-features = false, features = [
   "status",
