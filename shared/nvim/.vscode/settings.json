@@ -1,0 +1,10 @@
+{
+  "Lua.completion.autoRequire": true,
+  "Lua.workspace.preloadFileSize": 2000,
+  // "Lua.workspace.dofileRoots": [
+  //   "~/.local/share/nvim/lazy"
+  // ],
+  "Lua.workspace.userThirdParty": [
+    "~/.local/share/nvim/lazy"
+  ]
+}

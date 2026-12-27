@@ -1,66 +1,30 @@
-local tools = require "utils.tools"
+local gh = require "gh"
 
-local function fallback(bufnr, markers, shared)
-  return not tools.project(bufnr, markers) and tools.shared(shared) or nil
-end
-
----@type LazySpec
-return {
-  {
-    "stevearc/conform.nvim",
-    event = "BufWritePre",
-    cmd = "ConformInfo",
-    opts = {
-      notify_on_error = false,
-      format_on_save = { timeout_ms = 500, lsp_format = "fallback" },
-      formatters_by_ft = {
-        css = { "biome" },
-        html = { "biome" },
-        javascript = { "biome" },
-        javascriptreact = { "biome" },
-        bib = { "dotfmt" },
-        context = { "dotfmt" },
-        json = { "dotfmt" },
-        jsonc = { "dotfmt" },
-        jsonl = { "dotfmt" },
-        lua = { "dotfmt" },
-        markdown = { "dotfmt" },
-        python = { "ruff_format" },
-        sql = { "sqlfluff" },
-        plaintex = { "dotfmt" },
-        tex = { "dotfmt" },
-        toml = { "taplo" },
-        typescript = { "biome" },
-        typescriptreact = { "biome" },
-        yaml = { "dotfmt" },
-        conf = { "dotfmt" },
-        dotfile = { "dotfmt" },
-      },
-      formatters = {
-        dotfmt = { command = "dotfmt", args = { "-e", "$FILENAME" } },
-        sqlfluff = { args = { "format", "-" }, require_cwd = false },
-        taplo = {
-          args = function(_, ctx)
-            local args = { "format" }
-            local config = fallback(ctx.buf, { ".taplo.toml", "taplo.toml" }, ".taplo.toml")
-            if config then
-              vim.list_extend(args, { "--config", config })
-            end
-            vim.list_extend(args, { "--stdin-filepath", "$FILENAME", "-" })
-            return args
-          end,
-        },
-        biome = {
-          args = function(_, ctx)
-            local args = { "format", "--stdin-file-path", "$FILENAME" }
-            local config = fallback(ctx.buf, { "biome.json", "biome.jsonc" }, "biome.global.json")
-            if config then
-              args[#args + 1] = "--config-path=" .. config
-            end
-            return args
-          end,
-        },
-      },
-    },
+vim.pack.add { gh "stevearc/conform.nvim" }
+require("conform").setup {
+  notify_on_error = false,
+  format_on_save = function(bufnr)
+    local enabled_filetypes = {
+      json = true,
+      typescript = true,
+      lua = true,
+      python = true,
+    }
+    if enabled_filetypes[vim.bo[bufnr].filetype] then
+      return { timeout_ms = 500 }
+    else
+      return nil
+    end
+  end,
+  default_format_opts = {
+    lsp_format = "fallback",
+  },
+  -- External formatters in here.
+  formatters_by_ft = {
+    rust = { "rustfmt" },
+    -- Conform can also run multiple formatters sequentially
+    -- python = { "isort", "black" },
+    --
+    javascript = { "prettierd", "prettier", stop_after_first = true },
   },
 }
