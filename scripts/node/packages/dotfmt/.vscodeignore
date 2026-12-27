@@ -5,4 +5,5 @@
 !icons/**
 !language-configuration.json
 !language-configuration.dotfmt.json
+!language-configuration.ssh_config.json
 !README.md

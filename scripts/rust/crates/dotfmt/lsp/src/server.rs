@@ -1758,6 +1758,11 @@ impl Server {
                     value["dialect"] = json!(dialect);
                 }
                 let forced = analysis::dialect_hint(language_id);
+                if explanation.selection == Selection::Language(Language::Ini)
+                    && let Some(dialect) = forced
+                {
+                    value["dialect"] = json!(dialect);
+                }
                 if explanation.selection == Selection::Language(Language::Css)
                     && (forced == Some(Dialect::Tailwind.name())
                         || matches!(explanation.dialect, None | Some("css"))
@@ -3152,6 +3157,40 @@ mod tests {
     }
 
     #[test]
+    fn ssh_config_mode_uses_the_ssh_dialect_for_any_filename() {
+        let temporary = tempfile::tempdir().unwrap();
+        let root = temporary.path();
+        std::fs::write(root.join("dotfmt.dotfile"), "ini {}\nconf {}\n").unwrap();
+        let (server, _receiver) = server_with_options(root, json!({ "trusted": true }));
+        let text = "Host x\nUser=root\nHostName   h\n";
+        for name in ["ssh_config", "config.backup", "ssh.config"] {
+            let uri = uri::from_path(&root.join(name));
+            let document = Document::new(text.into(), "ssh_config".into(), 1);
+            server
+                .documents
+                .lock()
+                .unwrap()
+                .open(uri.clone(), document.clone());
+            let edits = server
+                .format_document(&uri, &document, &[], false, None)
+                .unwrap();
+            assert_eq!(
+                apply_edits(text, &edits),
+                "Host x\n    User     root\n    HostName h\n",
+                "{name}"
+            );
+            let value = server
+                .explain(json!({
+                    "textDocument": { "uri": uri },
+                    "languageId": "ssh_config",
+                }))
+                .unwrap();
+            assert_eq!(value["language"], json!("ini"), "{name}: {value:?}");
+            assert_eq!(value["dialect"], json!("ssh"), "{name}: {value:?}");
+        }
+    }
+
+    #[test]
     fn explain_reports_auto_detected_tailwind_dialect() {
         let temporary = tempfile::tempdir().unwrap();
         let root = temporary.path();
@@ -3541,6 +3580,7 @@ mod tests {
                     "typescript": { "enabled": true },
                     "css": { "enabled": true },
                     "json": { "enabled": true },
+                    "ini": { "enabled": true },
                 }
             }),
         );
@@ -3558,6 +3598,7 @@ mod tests {
             ("scss", ".a{color:red}\n", ".a {"),
             ("tailwindcss", ".a{color:red}\n", ".a {"),
             ("jsonc", "{\"a\":1,// comment\n}\n", "// comment"),
+            ("ssh_config", "Host x\nUser=root\n", "    User root"),
         ] {
             let value = server
                 .format_text(json!({ "text": text, "languageId": language }))

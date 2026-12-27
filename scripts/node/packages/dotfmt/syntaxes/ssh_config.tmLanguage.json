@@ -1,0 +1,391 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "SSH Config",
+  "scopeName": "source.ssh-config",
+  "patterns": [
+    {
+      "include": "#comment"
+    },
+    {
+      "include": "#host"
+    },
+    {
+      "include": "#match"
+    },
+    {
+      "include": "#include"
+    },
+    {
+      "include": "#command"
+    },
+    {
+      "include": "#algorithms"
+    },
+    {
+      "include": "#option"
+    },
+    {
+      "include": "#text"
+    },
+    {
+      "include": "#unknown"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "match": "^[ \\t]*(#).*$",
+      "name": "comment.line.number-sign.ssh-config",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.comment.ssh-config"
+        }
+      }
+    },
+    "trailing-comment": {
+      "match": "(?<=[ \\t])(#).*$",
+      "name": "comment.line.number-sign.ssh-config",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.comment.ssh-config"
+        }
+      }
+    },
+    "host": {
+      "name": "meta.directive.host.ssh-config",
+      "begin": "^[ \\t]*((?i:Host))(?:[ \\t]*(=)[ \\t]*|[ \\t]+|(?=[ \\t]*$))",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.host.ssh-config"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.ssh-config"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#trailing-comment"
+        },
+        {
+          "include": "#quoted"
+        },
+        {
+          "include": "#name"
+        }
+      ]
+    },
+    "match": {
+      "name": "meta.directive.match.ssh-config",
+      "begin": "^[ \\t]*((?i:Match))(?:[ \\t]*(=)[ \\t]*|[ \\t]+|(?=[ \\t]*$))",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.match.ssh-config"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.ssh-config"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#trailing-comment"
+        },
+        {
+          "match": "(?<![^ \\t=])(!)?((?i:all|canonical|final|invalid-user))(?=[ \\t]|$)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.negation.ssh-config"
+            },
+            "2": {
+              "name": "constant.language.criterion.ssh-config"
+            }
+          }
+        },
+        {
+          "match": "(?<![^ \\t=])(!)?((?i:exec))(?:[ \\t]*(=)[ \\t]*|[ \\t]+)([^ \\t\"'=][^ \\t]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.negation.ssh-config"
+            },
+            "2": {
+              "name": "support.type.property-name.json.ssh-config"
+            },
+            "3": {
+              "name": "keyword.operator.assignment.ssh-config"
+            },
+            "4": {
+              "name": "string.unquoted.command.ssh-config",
+              "patterns": [
+                {
+                  "include": "#expansion"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "match": "(?<![^ \\t=])(!)?((?i:address|command|exec|group|host|localaddress|localnetwork|localport|localuser|originalhost|rdomain|sessiontype|tagged|user|version))(?:[ \\t]*(=)[ \\t]*|[ \\t]+)([^ \\t\"'=][^ \\t]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.negation.ssh-config"
+            },
+            "2": {
+              "name": "support.type.property-name.json.ssh-config"
+            },
+            "3": {
+              "name": "keyword.operator.assignment.ssh-config"
+            },
+            "4": {
+              "patterns": [
+                {
+                  "include": "#name"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "match": "(?<![^ \\t=])(!)?((?i:address|command|exec|group|host|localaddress|localnetwork|localport|localuser|originalhost|rdomain|sessiontype|tagged|user|version))[ \\t]*(=)?[ \\t]*(?=[\"'])",
+          "captures": {
+            "1": {
+              "name": "keyword.control.negation.ssh-config"
+            },
+            "2": {
+              "name": "support.type.property-name.json.ssh-config"
+            },
+            "3": {
+              "name": "keyword.operator.assignment.ssh-config"
+            }
+          }
+        },
+        {
+          "include": "#quoted"
+        }
+      ]
+    },
+    "include": {
+      "name": "meta.directive.include.ssh-config",
+      "begin": "^[ \\t]*((?i:Include))(?:[ \\t]*(=)[ \\t]*|[ \\t]+|(?=[ \\t]*$))",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.include.ssh-config"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.ssh-config"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#trailing-comment"
+        },
+        {
+          "include": "#quoted"
+        },
+        {
+          "include": "#path"
+        }
+      ]
+    },
+    "command": {
+      "name": "meta.directive.command.ssh-config",
+      "begin": "^[ \\t]*((?i:AuthorizedKeysCommand|AuthorizedPrincipalsCommand|ForceCommand|KnownHostsCommand|LocalCommand|ProxyCommand|RemoteCommand|Subsystem))(?:[ \\t]*(=)[ \\t]*|[ \\t]+|(?=[ \\t]*$))",
+      "beginCaptures": {
+        "1": {
+          "name": "support.type.property-name.json.ssh-config"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.ssh-config"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#none"
+        },
+        {
+          "match": "(?:[^%$]|%(?![%CDdFfHhIijKkLlnprsTtUu])|\\$(?!\\{\\w+\\}))+",
+          "name": "string.unquoted.command.ssh-config"
+        },
+        {
+          "match": "%[%CDdFfHhIijKkLlnprsTtUu]|\\$\\{\\w+\\}",
+          "name": "string.unquoted.command.ssh-config constant.other.placeholder.ssh-config"
+        }
+      ]
+    },
+    "algorithms": {
+      "name": "meta.directive.algorithms.ssh-config",
+      "begin": "^[ \\t]*((?i:CASignatureAlgorithms|Ciphers|HostbasedAcceptedAlgorithms|HostbasedAcceptedKeyTypes|HostbasedKeyTypes|HostKeyAlgorithms|KexAlgorithms|MACs|PubkeyAcceptedAlgorithms|PubkeyAcceptedKeyTypes))(?:[ \\t]*(=)[ \\t]*|[ \\t]+|(?=[ \\t]*$))",
+      "beginCaptures": {
+        "1": {
+          "name": "support.type.property-name.json.ssh-config"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.ssh-config"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#trailing-comment"
+        },
+        {
+          "include": "#quoted"
+        },
+        {
+          "match": "\\G[-+^]",
+          "name": "keyword.operator.list.ssh-config"
+        },
+        {
+          "include": "#path"
+        }
+      ]
+    },
+    "option": {
+      "name": "meta.directive.option.ssh-config",
+      "begin": "^[ \\t]*((?i:AddKeysToAgent|AddressFamily|AllowAgentForwarding|AllowStreamLocalForwarding|AllowTcpForwarding|BatchMode|CanonicalizeFallbackLocal|CanonicalizeHostname|CanonicalizeMaxDots|ChallengeResponseAuthentication|ChannelTimeout|CheckHostIP|ClearAllForwardings|ClientAliveCountMax|ClientAliveInterval|Compression|ConnectionAttempts|ConnectTimeout|ControlMaster|ControlPersist|DisableForwarding|EnableEscapeCommandline|EnableSSHKeysign|ExitOnForwardFailure|ExposeAuthInfo|FingerprintHash|ForkAfterAuthentication|ForwardAgent|ForwardX11|ForwardX11Timeout|ForwardX11Trusted|GatewayPorts|GSSAPIAuthentication|GSSAPICleanupCredentials|GSSAPIDelegateCredentials|GSSAPIStrictAcceptorCheck|HashKnownHosts|HostbasedAuthentication|HostbasedUsesNameFromPacketOnly|IdentitiesOnly|IgnoreRhosts|IgnoreUserKnownHosts|IPQoS|KbdInteractiveAuthentication|KerberosAuthentication|KerberosGetAFSToken|KerberosOrLocalPasswd|KerberosTicketCleanup|LoginGraceTime|LogLevel|MaxAuthTries|MaxSessions|MaxStartups|NoHostAuthenticationForLocalhost|NoHostAuthenticationForProxyCommand|NumberOfPasswordPrompts|ObscureKeystrokeTiming|PasswordAuthentication|PermitEmptyPasswords|PermitLocalCommand|PermitRootLogin|PermitTTY|PermitTunnel|PermitUserEnvironment|PermitUserRC|PerSourceMaxStartups|PerSourceNetBlockSize|PerSourcePenalties|Port|PrintLastLog|PrintMotd|ProxyUseFdpass|PubkeyAuthentication|PubkeyAuthOptions|RekeyLimit|RequestTTY|RequiredRSASize|ServerAliveCountMax|ServerAliveInterval|SessionType|SkeyAuthentication|StdinNull|StreamLocalBindMask|StreamLocalBindUnlink|StrictHostKeyChecking|StrictModes|SyslogFacility|TCPKeepAlive|Tunnel|TunnelDevice|UnusedConnectionTimeout|UpdateHostKeys|UseDNS|UseKeychain|UsePAM|VerifyHostKeyDNS|VisualHostKey|WarnWeakCrypto|X11DisplayOffset|X11Forwarding|X11UseLocalhost))(?:[ \\t]*(=)[ \\t]*|[ \\t]+|(?=[ \\t]*$))",
+      "beginCaptures": {
+        "1": {
+          "name": "support.type.property-name.json.ssh-config"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.ssh-config"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#trailing-comment"
+        },
+        {
+          "include": "#quoted"
+        },
+        {
+          "match": "(?<![^ \\t=])(?i:yes|no|true|false)(?=[ \\t]|$)",
+          "name": "constant.language.boolean.ssh-config"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "match": "[^ \\t\"'#][^ \\t]*",
+          "name": "constant.language.enum.ssh-config"
+        }
+      ]
+    },
+    "text": {
+      "name": "meta.directive.text.ssh-config",
+      "begin": "^[ \\t]*((?i:AcceptEnv|AllowGroups|AllowUsers|AuthenticationMethods|AuthorizedKeysCommandUser|AuthorizedKeysFile|AuthorizedPrincipalsCommandUser|AuthorizedPrincipalsFile|Banner|BindAddress|BindInterface|CanonicalDomains|CanonicalizePermittedCNAMEs|CertificateFile|ChrootDirectory|ControlPath|DenyGroups|DenyUsers|DynamicForward|EscapeChar|GlobalKnownHostsFile|HostCertificate|HostKey|HostKeyAgent|HostKeyAlias|Hostname|IdentityAgent|IdentityFile|IgnoreUnknown|KbdInteractiveDevices|ListenAddress|LocalForward|LogVerbose|ModuliFile|PAMServiceName|PermitListen|PermitOpen|PermitRemoteOpen|PerSourcePenaltyExemptList|PidFile|PKCS11Provider|PreferredAuthentications|ProxyJump|RDomain|RefuseConnection|RemoteForward|RevokedHostKeys|RevokedKeys|SecurityKeyProvider|SendEnv|SetEnv|SshdAuthPath|SshdSessionPath|Tag|TrustedUserCAKeys|User|UserKnownHostsFile|VersionAddendum|XAuthLocation))(?:[ \\t]*(=)[ \\t]*|[ \\t]+|(?=[ \\t]*$))",
+      "beginCaptures": {
+        "1": {
+          "name": "support.type.property-name.json.ssh-config"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.ssh-config"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#trailing-comment"
+        },
+        {
+          "include": "#none"
+        },
+        {
+          "include": "#quoted"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "include": "#path"
+        }
+      ]
+    },
+    "unknown": {
+      "match": "^[ \\t]*[^ \\t#].*$",
+      "name": "meta.directive.unknown.ssh-config"
+    },
+    "quoted": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.ssh-config",
+          "begin": "\"",
+          "end": "\"|$",
+          "patterns": [
+            {
+              "match": "\\\\[\"'\\\\ ]",
+              "name": "constant.character.escape.ssh-config"
+            },
+            {
+              "include": "#expansion"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.ssh-config",
+          "begin": "'",
+          "end": "'|$",
+          "patterns": [
+            {
+              "match": "\\\\[\"'\\\\ ]",
+              "name": "constant.character.escape.ssh-config"
+            },
+            {
+              "include": "#expansion"
+            }
+          ]
+        }
+      ]
+    },
+    "none": {
+      "match": "\\G(?i:none)(?=[ \\t]*(?:$|[ \\t]#))",
+      "name": "constant.language.none.ssh-config"
+    },
+    "number": {
+      "match": "(?<![^ \\t=])\\d+(?:[smhdwkgSMHDWKG]\\d*)*(?=[ \\t]|$)",
+      "name": "constant.numeric.ssh-config"
+    },
+    "name": {
+      "match": "(!)?([^ \\t\"'#!,][^ \\t\"',]*)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.negation.ssh-config"
+        },
+        "2": {
+          "name": "entity.name.type.ssh-config entity.name.section.ssh-config",
+          "patterns": [
+            {
+              "include": "#wildcard"
+            }
+          ]
+        }
+      }
+    },
+    "path": {
+      "match": "[^ \\t\"'#][^ \\t\"']*",
+      "name": "string.unquoted.value.ssh-config",
+      "captures": {
+        "0": {
+          "patterns": [
+            {
+              "include": "#expansion"
+            },
+            {
+              "include": "#wildcard"
+            }
+          ]
+        }
+      }
+    },
+    "wildcard": {
+      "match": "[*?]+",
+      "name": "constant.character.wildcard.ssh-config"
+    },
+    "expansion": {
+      "match": "%[%CDdFfHhIijKkLlnprsTtUu]|\\$\\{\\w+\\}",
+      "name": "constant.other.placeholder.ssh-config"
+    }
+  }
+}

@@ -57,6 +57,7 @@
     "onLanguage:sass",
     "onLanguage:scss",
     "onLanguage:skill",
+    "onLanguage:ssh_config",
     "onLanguage:svelte",
     "onLanguage:tailwindcss",
     "onLanguage:tex",
@@ -113,6 +114,26 @@
           "light": "./icons/dotfmt-light.svg",
           "dark": "./icons/dotfmt-dark.svg"
         }
+      },
+      {
+        "id": "ssh_config",
+        "aliases": [
+          "SSH Config",
+          "ssh_config"
+        ],
+        "filenames": [
+          "ssh_config",
+          "sshd_config"
+        ],
+        "filenamePatterns": [
+          "**/{.ssh,ssh}/config",
+          "**/{.ssh,ssh}/config.d/*"
+        ],
+        "configuration": "./language-configuration.ssh_config.json",
+        "icon": {
+          "light": "./icons/ssh-light.svg",
+          "dark": "./icons/ssh-dark.svg"
+        }
       }
     ],
     "grammars": [
@@ -128,6 +149,18 @@
         "tokenTypes": {
           "string.unquoted.value.dotfmt": "other"
         }
+      },
+      {
+        "language": "ssh_config",
+        "scopeName": "source.ssh-config",
+        "path": "./syntaxes/ssh_config.tmLanguage.json"
+      },
+      {
+        "scopeName": "source.ssh-config.injection",
+        "path": "./syntaxes/ssh_config.injection.tmLanguage.json",
+        "injectTo": [
+          "source.config.ssh"
+        ]
       }
     ],
     "commands": [

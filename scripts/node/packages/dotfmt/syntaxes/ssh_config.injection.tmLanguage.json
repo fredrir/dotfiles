@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "SSH Config over Remote - SSH",
+  "scopeName": "source.ssh-config.injection",
+  "injectionSelector": "L:source.config.ssh",
+  "patterns": [
+    {
+      "include": "source.ssh-config"
+    }
+  ]
+}

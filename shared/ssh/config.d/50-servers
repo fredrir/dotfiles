@@ -4,70 +4,70 @@
 
 # Hetzner CCX23
 Host fredrir-04
-    HostName fredrir-04
-    User root
-    IdentityFile ~/.ssh/id_ed25519
+    HostName       fredrir-04
+    User           root
+    IdentityFile   ~/.ssh/id_ed25519
     IdentitiesOnly yes
 
 # Hetzner CPX22
 Host fredrir-05
-    HostName fredrir-05
-    User root
-    IdentityFile ~/.ssh/id_ed25519
+    HostName       fredrir-05
+    User           root
+    IdentityFile   ~/.ssh/id_ed25519
     IdentitiesOnly yes
 
 # Linode Nanode 1GB
 Host fredrir-06
-    HostName fredrir-06
-    User root
-    IdentityFile ~/.ssh/id_ed25519
+    HostName       fredrir-06
+    User           root
+    IdentityFile   ~/.ssh/id_ed25519
     IdentitiesOnly yes
 
 # Hetzner CX33
 Host fredrir-07
-    HostName fredrir-07
-    User root
-    IdentityFile ~/.ssh/id_ed25519
+    HostName       fredrir-07
+    User           root
+    IdentityFile   ~/.ssh/id_ed25519
     IdentitiesOnly yes
 
 # Hetzner CX33
 Host fredrir-08
-    HostName fredrir-08
-    User root
-    IdentityFile ~/.ssh/id_ed25519
+    HostName       fredrir-08
+    User           root
+    IdentityFile   ~/.ssh/id_ed25519
     IdentitiesOnly yes
 
 # one.com Cloud Server XXL
 Host fredrir-09
-    HostName fredrir-09
-    User administrator
-    IdentityFile ~/.ssh/id_ed25519
+    HostName       fredrir-09
+    User           administrator
+    IdentityFile   ~/.ssh/id_ed25519
     IdentitiesOnly yes
 
 # NTNU
 Host fredrir-10
-    HostName fredrir-10
-    User ubuntu
-    IdentityFile ~/.ssh/id_ed25519
+    HostName       fredrir-10
+    User           ubuntu
+    IdentityFile   ~/.ssh/id_ed25519
     IdentitiesOnly yes
 
 # Hetzner CX33
 Host fredrir-11
-    HostName fredrir-11
-    User root
-    IdentityFile ~/.ssh/id_ed25519
+    HostName       fredrir-11
+    User           root
+    IdentityFile   ~/.ssh/id_ed25519
     IdentitiesOnly yes
 
 # Ubuntu - One.com 32 GB (2)
 Host fredrir-12
-    HostName fredrir-12
-    User administrator
-    IdentityFile ~/.ssh/id_ed25519
+    HostName       fredrir-12
+    User           administrator
+    IdentityFile   ~/.ssh/id_ed25519
     IdentitiesOnly yes
 
 # Arch - One.com 32 GB (2)
 Host darkie
-    HostName darkie
-    User darkie
-    IdentityFile ~/.ssh/id_ed25519
+    HostName       darkie
+    User           darkie
+    IdentityFile   ~/.ssh/id_ed25519
     IdentitiesOnly yes

@@ -18,6 +18,7 @@ TypeScript, TSX, JavaScript and JSX files are not supported here; use another fo
 - **Scope:** the dotfmt settings below are resource-scoped. In a multi-root workspace each folder resolves its own values from the nearest workspace folder.
 - **Status:** the dotfmt language status item shows the resolved language, dialect and config, or why a file is skipped (`unmapped`, `excluded`, `disabled`). Its tooltip shows the extension version, server name and version, CLI path and the configuration chain. It turns red on errors.
 - **Dotfile language:** `*.dotfile` gets highlighting, `#` comments, bracket matching and indentation.
+- **SSH config:** `.ssh/config`, `ssh/config`, their `config.d/*`, `ssh_config` and `sshd_config` open as `ssh_config` with highlighting and a file icon; see [SSH config](#ssh-config).
 - **dotfmt.dotfile:** opens as its own `dotfmt` language with completion, hover, validation, quick fixes, outline and folding; see [Editing dotfmt.dotfile](#editing-dotfmtdotfile).
 
 ## Editing dotfmt.dotfile
@@ -44,6 +45,12 @@ A `files.associations` entry beats the extension's filename match. With `"*.dotf
   }
 }
 ```
+
+## SSH config
+
+The `ssh_config` language id is shared with Microsoft's *Remote - SSH: Editing Configuration Files*, which only detects `.ssh/config` and colors every value as a string. Its completion keeps working. VS Code uses one grammar per language and picks that extension's, so `syntaxes/ssh_config.injection.tmLanguage.json` injects the dotfmt grammar into it; without that extension the dotfmt grammar is used directly.
+
+Keywords come from the OpenSSH `ssh_config(5)` and `sshd_config(5)` manuals. An unknown or misspelled keyword stays uncolored. Any file switched to the `ssh_config` mode formats with the `ssh` dialect, whatever its name.
 
 ## Native VS Code settings
 

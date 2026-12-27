@@ -19,7 +19,7 @@ pub fn language_for(language_id: &str) -> Option<Language> {
         "dotenv" => Some(Language::Env),
         "dotfile" | "dotfmt" | "properties" => Some(Language::Conf),
         "ignore" => Some(Language::Ignore),
-        "ini" => Some(Language::Ini),
+        "ini" | "ssh_config" => Some(Language::Ini),
         "json" | "jsonc" | "jsonl" => Some(Language::Json),
         "latex" | "tex" => Some(Language::Latex),
         "lua" => Some(Language::Lua),
@@ -33,7 +33,10 @@ pub fn language_for(language_id: &str) -> Option<Language> {
 }
 
 pub fn forced(path: &Path, uri: &Uri, language_id: &str) -> Vec<Language> {
-    if !crate::uri::is_file(uri) || Language::for_path(path).is_none() {
+    let mapped = Language::for_path(path);
+    // conf and most other languages reject the ssh dialect, so the mode outranks the filename
+    let ssh = language_id == "ssh_config" && mapped != Some(Language::Ini);
+    if !crate::uri::is_file(uri) || mapped.is_none() || ssh {
         language_for(language_id).into_iter().collect()
     } else {
         Vec::new()
@@ -57,6 +60,7 @@ pub fn stdin_path(language_id: &str) -> Option<PathBuf> {
         "vue" => Path::new("stdin.vue"),
         "svelte" => Path::new("stdin.svelte"),
         "astro" => Path::new("stdin.astro"),
+        "ssh_config" => Path::new("ssh_config"),
         _ => language_for(language_id)?.default_stdin(),
     };
     Some(path.to_path_buf())
@@ -70,7 +74,11 @@ pub fn is_typescript(path: &Path) -> bool {
 }
 
 pub fn dialect_hint(language_id: &str) -> Option<&'static str> {
-    matches!(language_id, "tailwindcss" | "tailwind").then_some("tailwindcss")
+    match language_id {
+        "tailwindcss" | "tailwind" => Some("tailwindcss"),
+        "ssh_config" => Some("ssh"),
+        _ => None,
+    }
 }
 
 #[allow(clippy::collapsible_match)]
@@ -247,6 +255,7 @@ mod tests {
         assert_eq!(language_for("scss"), Some(Language::Css));
         assert_eq!(language_for("tailwindcss"), Some(Language::Css));
         assert_eq!(language_for("tailwind"), Some(Language::Css));
+        assert_eq!(language_for("ssh_config"), Some(Language::Ini));
         assert_eq!(language_for("plaintext"), None);
     }
 
@@ -278,6 +287,7 @@ mod tests {
             ("tailwindcss", "stdin.css"),
             ("tailwind", "stdin.css"),
             ("jsonc", "stdin.jsonc"),
+            ("ssh_config", "ssh_config"),
         ] {
             assert_eq!(
                 stdin_path(language_id).as_deref(),
@@ -303,5 +313,24 @@ mod tests {
         let file = Uri::from_str("file:///tmp/globals.css").unwrap();
         assert!(forced(Path::new("/tmp/globals.css"), &file, "tailwindcss").is_empty());
         assert_eq!(dialect_hint("tailwindcss"), Some("tailwindcss"));
+    }
+
+    #[test]
+    fn ssh_config_language_id_forces_the_ssh_dialect() {
+        assert_eq!(dialect_hint("ssh_config"), Some("ssh"));
+        assert_eq!(dialect_hint("ini"), None);
+        for (path, expected) in [
+            ("/home/u/.ssh/config", Vec::new()),
+            ("/home/u/.ssh/config.d/50-servers", Vec::new()),
+            ("/home/u/.ssh/config.backup", vec![Language::Ini]),
+            ("/home/u/ssh.config", vec![Language::Ini]),
+        ] {
+            let uri = Uri::from_str(&format!("file://{path}")).unwrap();
+            assert_eq!(
+                forced(Path::new(path), &uri, "ssh_config"),
+                expected,
+                "{path}"
+            );
+        }
     }
 }

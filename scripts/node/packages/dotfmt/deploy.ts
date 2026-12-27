@@ -180,6 +180,7 @@ async function newestSourceMtime(): Promise<number> {
     "schema.json",
     "language-configuration.json",
     "language-configuration.dotfmt.json",
+    "language-configuration.ssh_config.json",
   ]) {
     const info = await stat(path.join(root, file)).catch(() => undefined);
     if (info) {

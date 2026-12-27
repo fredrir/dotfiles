@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import manifest from "../../package.json";
 import {
   LANGUAGES,
   SELECTOR,
@@ -106,5 +107,61 @@ describe("dotfmt config language", () => {
       "dotfile",
       "dotfmt",
     ]);
+  });
+});
+
+describe("SSH config language", () => {
+  const ssh = manifest.contributes.languages.find(
+    (language) => language.id === "ssh_config",
+  );
+  const patterns = [
+    ...(ssh?.filenames ?? []).map((name) => `**/${name}`),
+    ...(ssh?.filenamePatterns ?? []),
+  ].map((pattern) => new Bun.Glob(pattern));
+  const detected = (file: string) =>
+    patterns.some((pattern) => pattern.match(file));
+
+  test("is detected for every file dotfmt formats as SSH", () => {
+    for (const file of [
+      "/etc/ssh/ssh_config",
+      "/etc/ssh/sshd_config",
+      "/home/u/.ssh/config",
+      "/home/u/.ssh/config.d/50-servers",
+      "/home/u/dotfiles/shared/ssh/config",
+      "/home/u/dotfiles/macos/ssh/config.d/95-defaults.macos",
+    ]) {
+      expect(detected(file)).toBe(true);
+    }
+  });
+
+  test("leaves other config files and keys alone", () => {
+    for (const file of [
+      "/home/u/.config/git/config",
+      "/home/u/project/config",
+      "/home/u/project/config.d/50-servers",
+      "/home/u/.ssh/id_ed25519",
+      "/home/u/.ssh/known_hosts",
+      "/home/u/.ssh/config.d/nested/50-servers",
+    ]) {
+      expect(detected(file)).toBe(false);
+    }
+  });
+
+  test("is selected and enabled with the ini formatter", () => {
+    for (const scheme of ["file", "untitled"]) {
+      expect(SELECTOR).toContainEqual({ scheme, language: "ssh_config" });
+    }
+    expect(enabledFormatterLanguages(["ini"], ["ini", "ssh_config"])).toEqual([
+      "ini",
+      "ssh_config",
+    ]);
+  });
+});
+
+describe("extension manifest", () => {
+  test("activates for every formatter language", () => {
+    for (const language of LANGUAGES) {
+      expect(manifest.activationEvents).toContain(`onLanguage:${language}`);
+    }
   });
 });
