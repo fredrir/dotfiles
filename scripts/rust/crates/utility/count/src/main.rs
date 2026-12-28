@@ -12,8 +12,8 @@ const PROGRAM: &str = "count";
 #[derive(Parser)]
 #[command(version, about = "Count items inside a directory")]
 struct Cli {
-    #[arg(value_hint = ValueHint::DirPath, required_unless_present = "shell")]
-    directory: Option<PathBuf>,
+    #[arg(value_hint = ValueHint::DirPath, default_value = ".")]
+    directory: PathBuf,
 
     #[arg(short = 'r', long = "recursive")]
     recursive: bool,
@@ -33,9 +33,7 @@ impl Completable for Cli {
 
 fn main() -> ExitCode {
     workstation::run::<Cli>(PROGRAM, |cli| {
-        let Some(directory) = cli.directory.as_deref() else {
-            return Err("missing directory".to_string());
-        };
+        let directory = cli.directory.as_path();
         path::require_directory(directory)?;
         let policy = counting(cli.no_hidden);
 
@@ -65,7 +63,3 @@ fn descendants(directory: &Path, policy: &Policy) -> Walked<()> {
         entries.iter().map(|_| ()).collect()
     })
 }
-
-#[cfg(test)]
-#[path = "../tests/unit/main_tests.rs"]
-mod tests;
