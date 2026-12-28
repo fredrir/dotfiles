@@ -350,15 +350,13 @@
     "when": "workbench.panel.output.active"
   },
   {
-    "key": "cmd+e",
-    "command": "runCommands",
-    "args": {
-      "commands": [
-        "list.focusDown",
-        "list.selectAndPreserveFocus"
-      ]
-    },
-    "when": "focusedView == 'workbench.scm' && listFocus && !inputFocus"
+    "key": "ctrl+alt+cmd+f",
+    "command": "workbench.action.findInFiles",
+  },
+  {
+    "key": "ctrl+alt+cmd+s",
+    "command": "search.action.focusNextSearchResult",
+    "when": "hasSearchResult"
   },
   {
     "key": "cmd+e",
@@ -892,7 +890,7 @@
     "command": "editor.action.peekDefinition"
   },
   {
-    "key": "ctrl+alt+cmd+s",
+    "key": "ctrl+alt+cmd+a",
     "command": "search.action.openNewEditor"
   },
   {
@@ -926,5 +924,10 @@
   {
     "key": "shift+cmd+c",
     "command": "editor.action.clipboardCopyAction"
+  },
+  {
+    "key": "ctrl+alt+cmd+[Backquote]",
+    "command": "workbench.action.findInFiles",
+    "when": "!isSessionsWindow"
   },
 ]

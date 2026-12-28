@@ -7,12 +7,13 @@ vim.pack.add {
 }
 
 -- nvim-tree/nvim-web-devicons
--- auto_clean_after_session_restore = true,
 
 require("neo-tree").setup {
-  filtered_items = { visible = true, hide_dotfiles = false },
+  auto_clean_after_session_restore = true,
 
   filesystem = {
+    filtered_items = { visible = true, hide_dotfiles = false },
+
     window = {
       mappings = {
         ["'"] = function()
@@ -22,3 +23,4 @@ require("neo-tree").setup {
     },
   },
 }
+
