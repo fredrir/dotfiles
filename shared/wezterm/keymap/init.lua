@@ -113,11 +113,11 @@ local bindings = {
   keybind(adopt_pane.toggle_host, { MOD.PRIMARY, "CTRL" }, "."),
 
   -- TODO: Uncomment when archie is back --
-  -- keybind(adopt_pane.toggle_host, MOD.UNIQUE, "Enter"),
+  keybind(adopt_pane.toggle_host, MOD.UNIQUE, "Enter"),
 
   keybind(adopt_pane.toggle "darkie", MOD.UNIQUE_REV, "d"),
   keybind(adopt_pane.toggle "darkie", MOD.SYSTEM_REV, "d"),
-  keybind(adopt_pane.toggle "darkie", MOD.UNIQUE, "Enter"),
+  keybind(adopt_pane.toggle "darkie", MOD.CTRL, "Enter"),
 
   -- Open Editors --
   keybind(open_vscode.cwd, MOD.SUPER_REV, "o"),
@@ -133,7 +133,7 @@ local bindings = {
   ----
   keybind(go_to "HOME", { MOD.SHIFT_RIGHT, MOD.UNIQUE }, "h"),
   keybind(go_to "HOME/.agents", { MOD.UNIQUE }, "a"),
-  keybind(go_to "HOME/.claude/skills", { MOD.UNIQUE }, "c"),
+  keybind(go_to "HOME/.claude", { MOD.UNIQUE }, "c"),
   keybind(go_to "HOME/.pi/agent", { MOD.UNIQUE }, "p"),
   keybind(go_to "HOME/dot", { MOD.UNIQUE }, "d"),
   ----

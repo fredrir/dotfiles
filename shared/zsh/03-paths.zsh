@@ -12,6 +12,7 @@ add_path \
   "$HOME/.cargo/bin" \
   "$HOME/.docker/bin" \
   "$HOME/.local/share/pnpm/bin" \
+  "$HOME/dot/agents/bin" \
   "/Applications/PyCharm.app/Contents/MacOS" \
   "/opt/IntelliJ/bin" \
   "/opt/pycharm/bin" \

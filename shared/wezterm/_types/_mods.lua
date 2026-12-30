@@ -2,6 +2,7 @@
 ---@field PRIMARY string
 ---@field SECONDARY string
 ---@field UNIQUE string
+---@field CTRL string
 ---@field REV table<string, string>
 ---@field EDGE string
 ---@field SUPER_REV string

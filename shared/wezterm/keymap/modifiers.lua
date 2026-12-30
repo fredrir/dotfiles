@@ -9,6 +9,7 @@ if platform.is_mac then
     PRIMARY = "CMD",
     SECONDARY = "CTRL",
     EDGE = "CMD",
+    CTRL = "CTRL",
     ---
     UNIQUE = "OPT",
     SHIFT_RIGHT = "CTRL|ALT|CMD", -- Macos Right Shift Key remapped with Karabiner
@@ -25,6 +26,7 @@ else
     PRIMARY = "CTRL",
     SECONDARY = "ALT",
     EDGE = "ALT",
+    CTRL = "CTRL",
     ---
     UNIQUE = "ALT",
     SHIFT_RIGHT = "CTRL|ALT|SHIFT",

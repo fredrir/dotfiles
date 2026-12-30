@@ -347,7 +347,7 @@
   "window.commandCenter": false,
   "window.title": " ",
   "chat.agent.maxRequests": 500,
-  "chat.planAgent.defaultModel": "DeepSeek V4.1 Flash 1214 (customendpoint)",
+  "chat.planAgent.defaultModel": "Fredrir V2",
   "editor.formatOnSave": true,
   "chat.viewSessions.orientation": "stacked",
   "litellm-vscode-chat.servers": [
@@ -366,7 +366,7 @@
   "litellm-vscode-chat.inlineCompletions.enabled": false,
   "litellm-vscode-chat.inlineCompletions.model": {
     "server": "fredrir",
-    "model": "ntnu/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+    "model": "fredrir-v2",
   },
   "litellm-vscode-chat.inlineCompletions.languageFilter": {
     "mode": "block",
@@ -412,7 +412,7 @@
   },
   "terminal.integrated.defaultProfile.osx": "zsh",
   "evenBetterToml.schema.links": true,
-  "inlineChat.defaultModel": "DeepSeek V4.1 Flash 1214 (customendpoint)",
+  "inlineChat.defaultModel": "Fredrir V2",
   "terminal.integrated.commandsToSkipShell": [
     "kilo-code.new.agentManagerOpen",
     "kilo-code.new.agentManager.showTerminal",
