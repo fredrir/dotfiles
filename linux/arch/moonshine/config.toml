@@ -1,0 +1,11 @@
+[[application]]
+title = "Chromium"
+command = ["/usr/bin/chromium", "--ozone-platform=wayland"]
+
+[[application]]
+title = "Firefox"
+command = ["/usr/bin/firefox"]
+
+[[application]]
+title = "KDE Plasma"
+command = ["/usr/bin/startplasma-wayland"]

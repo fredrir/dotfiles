@@ -65,6 +65,7 @@ archie {
   linux/arch/lact/etc       = /etc
   linux/arch/macie-usb/etc  = /etc
   linux/arch/macie-usb/usr/lib = /usr/lib
+  linux/arch/moonshine/config.toml = ~/.config/moonshine/config.toml
   linux/arch/nvidia/etc     = /etc
   linux/arch/rapl/etc       = /etc
   linux/arch/ssh            = ~/.ssh
