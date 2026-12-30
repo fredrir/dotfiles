@@ -18,7 +18,8 @@ fans:
     useUnscaledCurveValues: true
     controlAlgorithm:
       direct:
-        maxPwmChangePerCycle: 2
+        rampUp: 10
+        rampDown: 10
   - id: pump
     hwmon:
       platform: nct6799
@@ -34,7 +35,8 @@ fans:
     setPwmToGetPwmMap: identity
     controlAlgorithm:
       direct:
-        maxPwmChangePerCycle: 4
+        rampUp: 20
+        rampDown: 20
   - id: vrm
     hwmon:
       platform: nct6799
@@ -45,7 +47,8 @@ fans:
     useUnscaledCurveValues: true
     controlAlgorithm:
       direct:
-        maxPwmChangePerCycle: 2
+        rampUp: 10
+        rampDown: 10
   - id: case
     hwmon:
       platform: nct6799
@@ -56,16 +59,17 @@ fans:
     useUnscaledCurveValues: true
     controlAlgorithm:
       direct:
-        maxPwmChangePerCycle: 2
+        rampUp: 10
+        rampDown: 10
 sensors:
   - id: cpu
     hwmon:
       platform: k10temp
-      index: 1
+      channel: 1
   - id: vrm
     hwmon:
       platform: nct6799
-      index: 7
+      channel: 7
   - id: gpu
     nvidia:
       device: nvidia
