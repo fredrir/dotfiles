@@ -2,19 +2,19 @@
 
 set -eu
 
-PROGRAM=wez-restart
+PROGRAM=dot-term-restart
 
 PEER=archie
 SELF=$(uname -n | cut -d. -f1)
 REPO=$HOME/dot/term
-APP=/Applications/WezTerm.app
-GUI=$APP/Contents/MacOS/wezterm-gui
-CLI=$HOME/.local/bin/wezterm
-SERVER=$HOME/.local/bin/wezterm-mux-server
+APP=/Applications/DotTerm.app
+GUI=$APP/Contents/MacOS/dot-term-gui
+CLI=$HOME/.local/bin/dot-term
+SERVER=$HOME/.local/bin/dot-term-mux-server
 LOCALMUX=com.fredrir.wezterm-mux
 LOCALMUX_SOCKET=$HOME/.local/share/wezterm/localmux.sock
-RUNNING_DIGEST=$HOME/.local/state/wezterm/mux-digest
-LOG=$HOME/Library/Logs/wez-restart.log
+RUNNING_DIGEST=$HOME/.local/state/dot-term/mux-digest
+LOG=$HOME/Library/Logs/dot-term-restart.log
 
 usage() {
   cat <<EOF

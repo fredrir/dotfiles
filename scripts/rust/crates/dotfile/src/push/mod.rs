@@ -1223,7 +1223,7 @@ fn protocol_script(
     };
     let probe = format!("dotfile sync --wire-probe {}", protocol::VERSION);
     let mut lines = vec![
-        "export PATH=\"$DOTFILES_COMPILED/:${CARGO_HOME:-$HOME/.cargo}/bin:/opt/homebrew/bin:/usr/local/bin:$PATH\"".to_string(),
+        "export PATH=\"${DOTFILES_COMPILED_BIN_DIR:-$HOME/dotfiles/.bin}:${CARGO_HOME:-$HOME/.cargo}/bin:/opt/homebrew/bin:/usr/local/bin:$PATH\"".to_string(),
         "json_string() {".to_string(),
         "  LC_ALL=C awk 'BEGIN { ORS=\"\" } { if (NR > 1) printf \"\\\\n\"; for (i = 1; i <= length($0); i++) { c = substr($0, i, 1); if (c == \"\\\\\") printf \"\\\\\\\\\"; else if (c == \"\\\"\") printf \"\\\\\\\"\"; else if (c == \"\\t\") printf \"\\\\t\"; else if (c == \"\\r\") printf \"\\\\r\"; else printf \"%s\", c } }'".to_string(),
         "}".to_string(),

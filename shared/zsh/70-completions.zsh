@@ -3,7 +3,7 @@ for _bin in "$DOTFILES_COMPILED_BIN_DIR"/*(N); do
 done
 unset _bin
 
-cached_eval wezterm-completion wezterm shell-completion --shell zsh
+cached_eval dot-term-completion dot-term shell-completion --shell zsh
 cached_eval llunde-completion llunde completion zsh
 cached_eval infra-completion infra completion zsh
 cached_eval dot-git-cargo-completion dot-git --completions zsh
@@ -44,13 +44,13 @@ _snoop_commands() {
 }
 compdef _snoop_commands snoop
 
-if (($+functions[_wezterm])); then
-  _wezterm_cli() {
-    words=(wezterm cli "${(@)words[2,-1]}")
+if (($+functions[_dot-term])); then
+  _dot_term_cli() {
+    words=(dot-term cli "${(@)words[2,-1]}")
     ((CURRENT++))
-    _wezterm
+    _dot-term
   }
-  compdef _wezterm_cli wez mux
+  compdef _dot_term_cli wez mux
 fi
 
 _just_dot_term() {

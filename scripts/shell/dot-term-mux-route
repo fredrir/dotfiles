@@ -6,7 +6,7 @@
 
 set -eu
 
-PROGRAM=wezterm-mux-route
+PROGRAM=dot-term-mux-route
 
 POLL_SECONDS=${WEZTERM_MUX_ROUTE_POLL_SECONDS:-5}
 SOCAT=${WEZTERM_MUX_ROUTE_SOCAT:-}

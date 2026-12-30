@@ -186,7 +186,7 @@ impl Machines {
             .env("XDG_CONFIG_HOME", home.join(".config"))
             .env("SYSINFO_HOST", "macie")
             .env("PEER_HOME", self.path("peer"))
-            .env("DOTFILES_COMPILED", self.path("peer-bin"))
+            .env("DOTFILES_COMPILED_BIN_DIR", self.path("peer-bin"))
             .env("PATH", path)
             .env("CI", "1")
             .env("TERM", "dumb")
@@ -313,7 +313,7 @@ fn remote_setup_finds_cargo_in_default_and_custom_homes() {
         );
         let ran = machines
             .dotfile(&machines.local(), &machines.path("local"))
-            .env("DOTFILES_COMPILED", &compiled)
+            .env("DOTFILES_COMPILED_BIN_DIR", "")
             .env(
                 "CARGO_HOME",
                 cargo_home

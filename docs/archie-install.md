@@ -59,7 +59,7 @@ mount --mkdir /dev/nvme0n1p1 /mnt/efi
 | energy counters without reboot | `sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=powercap --action=add` |
 | sysctl without reboot | `sudo sysctl --system` |
 | fan chip and zram without reboot | the `then:` lines `dotfile system install` prints |
-| verify | `hwtune status`, `hwtune bios check`, `dotfile doctor`, `dotfile secret doctor`, `wezterm-mtls doctor` |
+| verify | `hwtune status`, `hwtune bios check`, `dotfile doctor`, `dotfile secret doctor`, `dot-term-mtls doctor` |
 | UKI booted | `/proc/cmdline` has `zswap.enabled=0` and no `root=`; `swapon --show` lists `/dev/zram0` |
 | baseline | `hwtune bench run --baseline` (the disk change moves the hardware epoch) |
 

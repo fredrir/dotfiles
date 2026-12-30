@@ -18,7 +18,27 @@ fn anything_else_on_stdout_is_not_a_banner() {
 
 #[test]
 fn the_remote_command_survives_a_minimal_login_path() {
-    let command = format!("{REMOTE_PATH}hwire serve");
-    assert!(command.starts_with("PATH=\"$DOTFILES_COMPILED"));
-    assert!(command.ends_with("hwire serve"));
+    assert_eq!(remote_bin(&[]), "/home/peer/dotfiles/.bin");
+    assert_eq!(
+        remote_bin(&[("DOTFILES_COMPILED_BIN_DIR", "/srv/bin")]),
+        "/srv/bin"
+    );
+}
+
+fn remote_bin(variables: &[(&str, &str)]) -> String {
+    let output = std::process::Command::new("/bin/sh")
+        .args(["-c", &format!("{REMOTE_PATH}/usr/bin/env")])
+        .env_clear()
+        .env("HOME", "/home/peer")
+        .env("PATH", "/usr/bin:/bin")
+        .envs(variables.iter().copied())
+        .output()
+        .unwrap();
+    String::from_utf8(output.stdout)
+        .unwrap()
+        .lines()
+        .find_map(|line| line.strip_prefix("PATH="))
+        .and_then(|path| path.split(':').next())
+        .unwrap()
+        .to_string()
 }

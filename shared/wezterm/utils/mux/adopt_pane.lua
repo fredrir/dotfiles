@@ -55,7 +55,7 @@ local function mux(...)
   end
   local message = str.trim(stderr)
   return nil,
-    message ~= "" and message or ("localmux: unreachable; in %ds; run \nwez-restart"):format(MUX_TIMEOUT_SECONDS)
+    message ~= "" and message or ("localmux: unreachable; in %ds; run \ndot-term-restart"):format(MUX_TIMEOUT_SECONDS)
 end
 
 ---@class AttachTarget

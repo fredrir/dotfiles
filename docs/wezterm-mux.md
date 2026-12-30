@@ -1,6 +1,6 @@
 ## wezterm mux: macie ⇄ archie
 
-Both machines run a `wezterm-mux-server`. Each dials the other over mutual TLS
+Both machines run a `dot-term-mux-server`. Each dials the other over mutual TLS
 on the cable, direct Wi-Fi, regular LAN, or Tailscale route, in that order. No
 SSH is involved in the mux path; the LAN route borrows only the
 `home-lan-connect` resolver.
@@ -26,15 +26,15 @@ reached through `socat`.
 | Orphans | First attach after a localmux restart moves them into `__detached` |
 | `attach_mux <GUI computer>` | Fresh shell in localmux's `local` domain |
 | Failure | Source pane stays open; shell prints the error (exit 1); picker/keybind: WezTerm log |
-| Timeout | 15s per `wezterm cli` call; shell waits 60s for the GUI's reply |
+| Timeout | 15s per `dot-term cli` call; shell waits 60s for the GUI's reply |
 | Prerequisite | Updated dot-term WezTerm GUI, CLI and localmux server; reload shell definitions |
-| `wez-restart` | GUI always; each mux only when its dot-term `mux_digest` changed |
-| `wez-restart -d` | `git pull --ff-only` dot-term on macie and archie, deploy both, then restart |
-| `wez-restart -m` | Restart muxes regardless |
-| Running digest | macie: `~/.local/state/wezterm/mux-digest` from `wezterm-mux-serve`; archie: `/proc/<pid>/exe` |
-| Localmux restart | Detached; log: `~/Library/Logs/wez-restart.log`; failure: macOS notification |
+| `dot-term-restart` | GUI always; each mux only when its dot-term `mux_digest` changed |
+| `dot-term-restart -d` | `git pull --ff-only` dot-term on macie and archie, deploy both, then restart |
+| `dot-term-restart -m` | Restart muxes regardless |
+| Running digest | macie: `~/.local/state/dot-term/mux-digest` from `dot-term-mux-serve`; archie: `/proc/<pid>/exe` |
+| Localmux restart | Detached; log: `~/Library/Logs/dot-term-restart.log`; failure: macOS notification |
 | Mux restart | `[Y/n]` prompt naming the machines; terminates their local sessions; remote shells return as orphans |
-| macOS Local Network | Allow `wezterm-mux-server` per WezTerm update; else cable/LAN: `No route to host` |
+| macOS Local Network | Allow `dot-term-mux-server` per WezTerm update; else cable/LAN: `No route to host` |
 
 | Route | macie `tls_servers` | macie peer-facing | archie `tls_servers` | archie peer-facing |
 | --- | --- | --- | --- | --- |
@@ -155,7 +155,7 @@ the mux. Peer-facing port is 8453.
 | Name | Value |
 | --- | --- |
 | LAN dial | `127.0.0.1:8458` → `<peer-lan>:8453`, sourced from `<own-lan>` |
-| Relays | `wezterm-mux-route`, as for the mux |
+| Relays | `dot-term-mux-route`, as for the mux |
 | Logs | macie: `~/Library/Logs/dclip*.log`; archie: `journalctl --user -u dclip` |
 | Restart | `launchctl kickstart -k gui/$(id -u)/com.fredrir.dclip`, `systemctl --user restart dclip` |
 | nvim | `utils/clipboard.lua`, same modes as `dclip`; non-native copy is nvim's OSC 52 plus `~/.cache/nvim/clipboard` |
@@ -174,7 +174,7 @@ scripts/rust/crates/dclip/
 
 ## Why the two halves differ
 
-`wezterm-mux-server` binds every `tls_servers` entry at startup and exits if any
+`dot-term-mux-server` binds every `tls_servers` entry at startup and exits if any
 one of them fails, so fixed entries would mean the server refuses to start
 whenever an interface is down — which is most of the time, since the cable comes
 and goes and `archie-direct` is only up on demand.
@@ -230,7 +230,7 @@ done
 | fresh install | `./setup.sh`; reads the age identity via `op` |
 | mux certificates | restored by the same sync |
 | restart the mux on archie | `systemctl --user restart wezterm-mux` |
-| check | `dotfile secret doctor`, `wezterm-mtls doctor` |
+| check | `dotfile secret doctor`, `dot-term-mtls doctor` |
 
 ## Relevant files
 
@@ -238,10 +238,10 @@ done
 # Shared
 shared/wezterm/domain/hosts.lua        addresses, binds, dials, PEM paths
 shared/wezterm/domain/tls.lua          tls_servers and tls_clients
-shared/wezterm/bin/wezterm-mux-route   static and LAN socat relays
+scripts/shell/dot-term-mux-route       static and LAN socat relays
 scripts/shell/home-lan-connect         the filtered, cached LAN pair both relays refresh
 shared/wezterm/domain/unix.lua         localmux, default_domain, no_serve_automatically
-scripts/shell/wezterm-mtls             CA, CSR, issue, install, doctor
+scripts/shell/dot-term-mtls            CA, CSR, issue, install, doctor
 shared/wezterm/domain/ssh.lua          ssh_domains
 shared/wezterm/domain/ssh-hosts.lua    SSH hosts read from ~/.ssh/config
 shared/wezterm/domain/ssh-mux.lua      SSH hosts with a remote WezTerm mux
@@ -249,7 +249,7 @@ shared/wezterm/utils/attach-mux.lua    the `ATTACH_MUX` handler
 shared/ssh/config                      the `Include` both OpenSSH and WezTerm read
 shared/wezterm/utils/hwire-session.lua propagates TLS metadata to tabs and splits
 shared/zsh/49-wezterm.zsh              `mux`, `attach_mux`, the `archie`/`macie` aliases
-scripts/shell/wez-restart              GUI and stale mux restart, `-d` deploy
+scripts/shell/dot-term-restart         GUI and stale mux restart, `-d` deploy
 scripts/rust/crates/mux-route/         which route answers, and the domain to attach over it
 scripts/rust/crates/hostkit/           the addresses those two read, and the guard on hosts.lua
 

@@ -4,7 +4,7 @@ Description=WezTerm mux server: mutual-TLS listeners for the link to macie
 [Service]
 Type=simple
 Environment=USER=%u
-ExecStart=%h/.local/bin/wezterm-mux-server
+ExecStart=%h/.local/bin/dot-term-mux-server
 Restart=always
 RestartSec=2
 OOMPolicy=continue

@@ -1,6 +1,6 @@
 mux() {
   local mux_socket="$HOME/.local/share/wezterm/localmux.sock"
-  WEZTERM_UNIX_SOCKET="$mux_socket" wezterm cli --prefer-mux --no-auto-start "$@"
+  WEZTERM_UNIX_SOCKET="$mux_socket" dot-term cli --prefer-mux --no-auto-start "$@"
 }
 
 # TODO: Disallow connection when already connected

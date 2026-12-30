@@ -10,7 +10,7 @@
   <array>
     <string>/bin/sh</string>
     <string>-c</string>
-    <string>exec env PATH="/opt/homebrew/bin:$PATH" "$HOME/dotfiles/scripts/shell/wezterm-mux-serve"</string>
+    <string>exec env PATH="/opt/homebrew/bin:$PATH" "$HOME/dotfiles/scripts/shell/dot-term-mux-serve"</string>
   </array>
   <key>EnvironmentVariables</key>
   <dict>

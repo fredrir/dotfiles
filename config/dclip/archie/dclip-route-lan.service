@@ -4,7 +4,7 @@ Description=dclip LAN route: expose this host's dclip listener to macie on the h
 [Service]
 Type=simple
 Environment=USER=%u
-ExecStart=%h/dotfiles/scripts/shell/wezterm-mux-route --lan-server macie.local 8453 8457
+ExecStart=%h/dotfiles/scripts/shell/dot-term-mux-route --lan-server macie.local 8453 8457
 Restart=always
 RestartSec=2
 

@@ -68,7 +68,7 @@ function gg() {
 
 alias sshmux="ssh -O check"
 alias sshmux-exit="ssh -O exit"
-alias wez="wezterm cli --no-auto-start"
+alias wez="dot-term cli --no-auto-start"
 
 # IDE
 alias charm="pycharm . &!"

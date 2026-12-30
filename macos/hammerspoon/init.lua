@@ -34,10 +34,10 @@ key.openApp({ "fn" }, "c", "Calculator")
 -- Zen Browser --
 key.openApp({ "fn" }, "b", "Zen")
 
--- Wezterm --
-key.openApp({ "fn" }, ".", "Wezterm")
-key.openApp({ "fn" }, "padenter", "Wezterm")
-key.openApp({ "fn" }, "t", "Wezterm")
+-- Wezterm / DotTerm--
+key.openApp({ "fn" }, ".", "DotTerm")
+key.openApp({ "fn" }, "padenter", "DotTerm")
+key.openApp({ "fn" }, "t", "DotTerm")
 
 -- Vscode --
 key.openApp({ "fn" }, "o", "Visual Studio Code")
