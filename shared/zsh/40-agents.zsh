@@ -36,6 +36,12 @@ if has_cmd pi; then
   pi() {
     _run_agent pi "$@"
   }
+  pic() {
+    _run_agent pi --model claude-opus-5-6
+  }
+  pif() {
+    _run_agent pi --model claude-fable-5.2
+  }
 fi
 
 if has_cmd agy; then

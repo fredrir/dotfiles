@@ -1,7 +1,7 @@
-local vtabs = require "plugins.vtabs"
+local dot_term = require "plugins.dot_term"
 
 return function(config)
-  vtabs.apply_to_config(config)
+  dot_term.apply_to_config(config)
 end
 
 -- -@type Config

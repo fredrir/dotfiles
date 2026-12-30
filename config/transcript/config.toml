@@ -12,6 +12,7 @@ projects = [
   "Elvfast",
   "vertical-tabs",
   "wezterm-vertical-tabs",
+  "dot-term",
 ]
 
 min_rounds = 1
@@ -23,7 +24,7 @@ llunde     = ["llunde-backend", "llunde-frontend", "llunde-pyparser"]
 infra      = ["llunde-infra"]
 other      = ["sndbx"]
 dotfiles   = ["dotfiles"]
-wezterm    = ["wez-vertical-tabs", "vertical-tabs", "wezterm-vertical-tabs"]
+wezterm    = ["wez-vertical-tabs", "vertical-tabs", "wezterm-vertical-tabs", "dot-term"]
 distro-lab = ["distro-lab"]
 rif        = ["rif"]
 elvfast    = ["Elvfast"]

@@ -53,7 +53,7 @@ if (($+functions[_wezterm])); then
   compdef _wezterm_cli wez mux
 fi
 
-_just_vtabs() {
+_just_dot_term() {
   local -a args=("${(@)words[2,-1]}")
   local index=${args[(i)--justfile]} root=$PWD removed=0
   if ((index < $#args)); then
@@ -63,17 +63,17 @@ _just_vtabs() {
   else
     while [[ $root != / && ! -f $root/justfile ]]; do root=${root:h}; done
   fi
-  local tool=$root/target/xtask/wez-vtabs
+  local tool=$root/target/xtask/dot-term
   if ((CURRENT - removed > 2)) && [[ -x $tool && ${args[1]} == (deploy|build|dev|test|lint|status|setup) ]]; then
-    (($+functions[_clap_dynamic_completer_wez_vtabs])) || eval "$(WEZ_VTABS_COMPLETE=zsh $tool)"
-    words=(wez-vtabs "${(@)args}")
+    (($+functions[_clap_dynamic_completer_dot_term])) || eval "$(DOT_TERM_COMPLETE=zsh $tool)"
+    words=(dot-term "${(@)args}")
     ((CURRENT -= removed))
-    _clap_dynamic_completer_wez_vtabs
+    _clap_dynamic_completer_dot_term
   else
     _just "$@"
   fi
 }
-compdef _just_vtabs just
+compdef _just_dot_term just
 
 _tools_comp_cache="$DOTFILES_ZSH_CACHE/tools-completion.zsh"
 [[ -r "$_tools_comp_cache" ]] && source "$_tools_comp_cache"

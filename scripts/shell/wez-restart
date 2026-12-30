@@ -6,7 +6,7 @@ PROGRAM=wez-restart
 
 PEER=archie
 SELF=$(uname -n | cut -d. -f1)
-REPO=$HOME/projects/wez-plugins/vertical-tabs
+REPO=$HOME/dot/term
 APP=/Applications/WezTerm.app
 GUI=$APP/Contents/MacOS/wezterm-gui
 CLI=$HOME/.local/bin/wezterm
@@ -20,7 +20,7 @@ usage() {
   cat <<EOF
 usage: $PROGRAM [-d] [-m]
 
-  -d  pull and deploy vertical-tabs on macie and $PEER first
+  -d  pull and deploy dot-term on macie and $PEER first
   -m  restart mux servers even if unchanged
 EOF
 }

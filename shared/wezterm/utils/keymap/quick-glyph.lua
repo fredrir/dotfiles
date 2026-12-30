@@ -1,5 +1,5 @@
-local vtabs = require "plugins.vtabs"
+local dot_term = require "plugins.dot_term"
 
-return vtabs.action {
+return dot_term.action {
   QuickTerminal = { args = { "zsh", "-lc", "exec \"$HOME/.cargo/bin/glyph-search\"" } },
 }

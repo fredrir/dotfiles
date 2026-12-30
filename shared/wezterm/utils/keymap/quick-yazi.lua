@@ -1,7 +1,7 @@
 local wezterm = require "wezterm" ---@type Wezterm
-local vtabs = require "plugins.vtabs"
+local dot_term = require "plugins.dot_term"
 
-local quick_yazi = vtabs.action {
+local quick_yazi = dot_term.action {
   QuickTerminal = { args = { "zsh", "-lc", "yazi" }, set_environment_variables = { YAZI_CD = "1" } },
 }
 

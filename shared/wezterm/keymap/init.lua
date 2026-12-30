@@ -158,7 +158,7 @@ local bindings = {
   keybind(go_to "HOME/dot/git", MOD.SHIFT_RIGHT, "x"),
   keybind(go_to "HOME/projects/obsidian", MOD.SHIFT_RIGHT, "o"),
   keybind(go_to "HOME/projects/shucked", MOD.SHIFT_RIGHT, "s"),
-  keybind(go_to "HOME/projects/wez-plugins/vertical-tabs", MOD.SHIFT_RIGHT, "v"),
+  keybind(go_to "HOME/dot/term", MOD.SHIFT_RIGHT, "v"),
 
   ------ Quick Actions ------
   ----

@@ -347,7 +347,7 @@
   "window.commandCenter": false,
   "window.title": " ",
   "chat.agent.maxRequests": 500,
-  "chat.planAgent.defaultModel": "Fredrir V2",
+  "chat.planAgent.defaultModel": "Fredrir V2 (customendpoint)",
   "editor.formatOnSave": true,
   "chat.viewSessions.orientation": "stacked",
   "litellm-vscode-chat.servers": [
@@ -412,7 +412,7 @@
   },
   "terminal.integrated.defaultProfile.osx": "zsh",
   "evenBetterToml.schema.links": true,
-  "inlineChat.defaultModel": "Fredrir V2",
+  "inlineChat.defaultModel": "Fredrir V2 (customendpoint)",
   "terminal.integrated.commandsToSkipShell": [
     "kilo-code.new.agentManagerOpen",
     "kilo-code.new.agentManager.showTerminal",

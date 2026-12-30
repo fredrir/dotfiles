@@ -9,7 +9,7 @@
   "workspace.library": [
     "${workspaceFolder}/lua_modules/share/lua/5.5/wezterm/types",
     "${workspaceFolder}/_types",
-    "${env:HOME}/projects/wez-plugins/vertical-tabs/plugin/types"
+    "${env:HOME}/dot/term/plugin/types"
   ],
   "workspace.ignoreDir": [
     ".luarocks",

@@ -27,9 +27,9 @@ reached through `socat`.
 | `attach_mux <GUI computer>` | Fresh shell in localmux's `local` domain |
 | Failure | Source pane stays open; shell prints the error (exit 1); picker/keybind: WezTerm log |
 | Timeout | 15s per `wezterm cli` call; shell waits 60s for the GUI's reply |
-| Prerequisite | Updated vertical-tabs WezTerm GUI, CLI and localmux server; reload shell definitions |
-| `wez-restart` | GUI always; each mux only when its vertical-tabs `mux_digest` changed |
-| `wez-restart -d` | `git pull --ff-only` vertical-tabs on macie and archie, deploy both, then restart |
+| Prerequisite | Updated dot-term WezTerm GUI, CLI and localmux server; reload shell definitions |
+| `wez-restart` | GUI always; each mux only when its dot-term `mux_digest` changed |
+| `wez-restart -d` | `git pull --ff-only` dot-term on macie and archie, deploy both, then restart |
 | `wez-restart -m` | Restart muxes regardless |
 | Running digest | macie: `~/.local/state/wezterm/mux-digest` from `wezterm-mux-serve`; archie: `/proc/<pid>/exe` |
 | Localmux restart | Detached; log: `~/Library/Logs/wez-restart.log`; failure: macOS notification |
@@ -57,7 +57,7 @@ reached through `socat`.
 | WezTerm mux | `ssh-mux.lua` hosts; unix domain via `ssh -T <host> wezterm cli proxy` |
 | Transport | OpenSSH: `~/.ssh/config`, ControlMaster, ProxyCommand |
 | Remote | WezTerm at the host's `wezterm` path; its mux server starts on demand |
-| Requires | `wezterm.mux.local_pane_layout_domains` containing `unix` (vertical-tabs) |
+| Requires | `wezterm.mux.local_pane_layout_domains` containing `unix` (dot-term) |
 | Disconnect | ssh drop closes the local panes; shells keep running in the remote mux |
 | Plain SSH | every other literal `Host` in `~/.ssh/config`; `multiplexing = "None"` |
 | Excluded | `macie`, `archie`; they attach over TLS |

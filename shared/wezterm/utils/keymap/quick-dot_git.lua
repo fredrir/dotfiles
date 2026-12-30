@@ -1,10 +1,10 @@
 local wezterm = require "wezterm" ---@type Wezterm
-local vtabs = require "plugins.vtabs"
+local dot_term = require "plugins.dot_term"
 
 ---@param command string
 ---@return Action
 local function action(command)
-  local quick_dot_git = vtabs.action {
+  local quick_dot_git = dot_term.action {
     QuickTerminal = { args = { "zsh", "-lc", command }, width = 0.94, height = 0.94 },
   }
 
