@@ -7502,10 +7502,11 @@ dependencies = [
  "clap 4.6.7",
  "libc",
  "memchr",
- "rayon",
+ "rustc-hash",
  "rustix",
  "tempfile",
  "testkit",
+ "unicode-width 0.2.2",
  "workstation",
 ]
 

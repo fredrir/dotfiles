@@ -26,6 +26,71 @@ fn a_missing_target_fails() {
     assert!(stderr(&output).contains("no such file or directory"));
 }
 
+#[test]
+fn limit_zero_is_rejected() {
+    let output = Bin::new(env!("CARGO_BIN_EXE_size"))
+        .args(["-R", "-L", "0"])
+        .output();
+    assert_eq!(output.status.code(), Some(2));
+    assert!(stderr(&output).contains("depth must be at least 1"));
+}
+
+#[cfg(unix)]
+#[test]
+fn root_symlinks_are_followed() {
+    let root = tempfile::tempdir().unwrap();
+    let real_dir = root.path().join("real");
+    std::fs::create_dir(&real_dir).unwrap();
+    std::fs::write(real_dir.join("file.txt"), "one\ntwo\n").unwrap();
+
+    let dir_link = root.path().join("dir-link");
+    std::os::unix::fs::symlink(&real_dir, &dir_link).unwrap();
+
+    let scalar = Bin::new(env!("CARGO_BIN_EXE_size"))
+        .args(["-A"])
+        .arg(&dir_link)
+        .output();
+    assert!(scalar.status.success());
+    assert_eq!(stdout(&scalar).trim(), "8 B");
+
+    let listed = Bin::new(env!("CARGO_BIN_EXE_size"))
+        .args(["-r", "-A"])
+        .arg(&dir_link)
+        .output();
+    assert!(listed.status.success());
+    assert!(stdout(&listed).contains("file.txt"));
+
+    let file_link = root.path().join("file-link");
+    std::os::unix::fs::symlink(real_dir.join("file.txt"), &file_link).unwrap();
+    let lines = Bin::new(env!("CARGO_BIN_EXE_size"))
+        .args(["-l"])
+        .arg(&file_link)
+        .output();
+    assert!(lines.status.success());
+    assert_eq!(stdout(&lines).trim(), "2");
+}
+
+#[cfg(unix)]
+#[test]
+fn unreadable_entries_exit_one_with_warning() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = tempfile::tempdir().unwrap();
+    let locked = root.path().join("secret");
+    std::fs::create_dir(&locked).unwrap();
+    std::fs::write(locked.join("a.txt"), "hello\n").unwrap();
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+
+    let output = Bin::new(env!("CARGO_BIN_EXE_size"))
+        .arg(root.path())
+        .output();
+
+    let _ = std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755));
+
+    assert_eq!(output.status.code(), Some(1));
+    assert!(stderr(&output).contains("could not be read"));
+}
+
 #[cfg(unix)]
 mod on_a_terminal {
     use std::path::Path;
@@ -91,9 +156,10 @@ mod on_a_terminal {
     }
 
     #[test]
-    fn file_colors_prefer_eza_and_fall_back_to_ls_colors() {
+    fn file_colors_prefer_eza_and_overlay_ls_colors() {
         let root = tempfile::tempdir().unwrap();
         std::fs::write(root.path().join("a.txt"), "one\ntwo\n").unwrap();
+        std::fs::write(root.path().join("b.rs"), "fn main() {}\n").unwrap();
 
         for (variables, expected) in [
             (
@@ -113,6 +179,18 @@ mod on_a_terminal {
                 "{text:?}"
             );
         }
+
+        // EZA_COLORS overlays LS_COLORS rather than wiping unrelated extensions.
+        let overlaid = listing_on_a_pty(
+            root.path(),
+            &[("LS_COLORS", "*.rs=01;31"), ("EZA_COLORS", "*.txt=01;35")],
+        );
+        let text = String::from_utf8_lossy(&overlaid);
+        assert!(
+            text.contains("\x1b[01;35m\u{f15c} a.txt\x1b[0m"),
+            "{text:?}"
+        );
+        assert!(text.contains("\x1b[01;31m\u{e68b} b.rs\x1b[0m"), "{text:?}");
 
         let output = listing_on_a_pty(
             root.path(),

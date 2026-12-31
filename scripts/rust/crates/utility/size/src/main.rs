@@ -1,7 +1,5 @@
-use std::collections::HashMap;
-use std::ffi::OsStr;
 use std::fs;
-use std::io::{BufWriter, IsTerminal, Read, Write};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -9,15 +7,30 @@ use std::process::ExitCode;
 mod bulk;
 #[cfg(target_vendor = "apple")]
 mod bulk_decode;
+mod format;
+mod ignore;
+mod lines;
+mod tree;
+mod walk;
 
 use clap::{Parser, ValueHint};
-use rayon::prelude::*;
 use workstation::text::counted;
-use workstation::{ColorMode, Completable, Completions, Style, path};
+use workstation::{Completable, Completions, path};
+
+use crate::format::{plain_value, print_table, stdout_is_styled};
+use crate::ignore::Ignore;
+use crate::tree::{Measure, Options, Walked, sort_rows};
+use crate::walk::{device, directory_bytes, measure_file_target, walk_directory};
 
 const PROGRAM: &str = "size";
 
-const WALK_THREADS: usize = 4;
+fn parse_limit(raw: &str) -> Result<usize, String> {
+    let depth: usize = raw.parse().map_err(|_| format!("invalid depth: {raw}"))?;
+    if depth == 0 {
+        return Err("depth must be at least 1".to_string());
+    }
+    Ok(depth)
+}
 
 #[derive(Parser)]
 #[command(version, about = "Sizes and line counts for files and directories")]
@@ -41,7 +54,8 @@ struct Cli {
         short = 'L',
         long = "limit",
         value_name = "DEPTH",
-        requires = "recursive"
+        requires = "recursive",
+        value_parser = parse_limit,
     )]
     limit: Option<usize>,
 
@@ -64,163 +78,24 @@ impl Completable for Cli {
     }
 }
 
-#[derive(Default, Clone, Copy)]
-struct Measure {
-    bytes: u64,
-    lines: u64,
-    unreadable: usize,
-}
-
-impl Measure {
-    fn add(&mut self, other: Measure) {
-        self.bytes += other.bytes;
-        self.lines += other.lines;
-        self.unreadable += other.unreadable;
-    }
-}
-
-struct Row {
-    name: String,
-    kind: &'static str,
-    executable: bool,
-    measure: Measure,
-}
-
-#[derive(Default)]
-struct Options {
-    lines: bool,
-    all: bool,
-    apparent: bool,
-    display_depth: usize,
-    ignore: Ignore,
-    device: Option<u64>,
-}
-
-impl Options {
-    fn skips_device(&self, device: u64) -> bool {
-        self.device.is_some_and(|target| target != device)
-    }
-}
-
-#[derive(Default)]
-struct Walked {
-    measure: Measure,
-    rows: Vec<Row>,
-    links: Vec<Link>,
-}
-
-impl Walked {
-    fn of(measure: Measure) -> Walked {
-        Walked {
-            measure,
-            ..Walked::default()
-        }
-    }
-
-    fn unreadable() -> Walked {
-        Walked::of(Measure {
-            unreadable: 1,
-            ..Measure::default()
-        })
-    }
-
-    fn absorb(&mut self, other: Walked) {
-        self.measure.add(other.measure);
-        self.rows.extend(other.rows);
-        self.links.extend(other.links);
-    }
-}
-
-struct Link {
-    file: (u64, u64),
-    path: String,
-    bytes: u64,
-    lines: u64,
-}
-
-#[derive(Default)]
-struct Ignore {
-    names: Vec<String>,
-    paths: Vec<String>,
-}
-
-impl Ignore {
-    fn new(patterns: &[String]) -> Ignore {
-        let mut ignore = Ignore::default();
-        for pattern in patterns {
-            let pattern = pattern.strip_suffix('/').unwrap_or(pattern);
-            if pattern.is_empty() {
-                continue;
-            }
-            if pattern.contains('/') {
-                ignore.paths.push(pattern.to_string());
-            } else {
-                ignore.names.push(pattern.to_string());
-            }
-        }
-        ignore
-    }
-
-    fn is_empty(&self) -> bool {
-        self.names.is_empty() && self.paths.is_empty()
-    }
-
-    fn wants_paths(&self) -> bool {
-        !self.paths.is_empty()
-    }
-
-    fn skips_name(&self, name: &str) -> bool {
-        self.names.iter().any(|pattern| matches(pattern, name))
-    }
-
-    fn skips_path(&self, path: &str) -> bool {
-        self.paths.iter().any(|pattern| matches(pattern, path))
-    }
-}
-
-fn matches(pattern: &str, text: &str) -> bool {
-    let pattern: Vec<char> = pattern.chars().collect();
-    let text: Vec<char> = text.chars().collect();
-    let (mut at_pattern, mut at_text) = (0, 0);
-    let (mut star, mut resume) = (None, 0);
-    while at_text < text.len() {
-        if at_pattern < pattern.len()
-            && (pattern[at_pattern] == '?' || pattern[at_pattern] == text[at_text])
-        {
-            at_pattern += 1;
-            at_text += 1;
-        } else if at_pattern < pattern.len() && pattern[at_pattern] == '*' {
-            star = Some(at_pattern);
-            resume = at_text;
-            at_pattern += 1;
-        } else if let Some(star) = star {
-            at_pattern = star + 1;
-            resume += 1;
-            at_text = resume;
-        } else {
-            return false;
-        }
-    }
-    pattern[at_pattern..].iter().all(|glyph| *glyph == '*')
-}
-
 fn main() -> ExitCode {
     workstation::run(PROGRAM, run)
 }
 
 fn run(cli: Cli) -> Result<ExitCode, String> {
     let named_target = cli.target.is_some();
-    let target = resolve(cli.target.unwrap_or_else(|| PathBuf::from(".")))?;
-
-    let metadata =
-        fs::symlink_metadata(&target).map_err(|error| format!("{}: {error}", target.display()))?;
+    let raw_target = cli.target.unwrap_or_else(|| PathBuf::from("."));
+    let (target, metadata) = resolve_target(raw_target)?;
 
     let listing = cli.list || cli.recursive || !named_target;
     let display_depth = if cli.recursive {
-        cli.limit.unwrap_or(usize::MAX).max(1)
-    } else {
+        cli.limit.unwrap_or(usize::MAX)
+    } else if listing {
         1
+    } else {
+        0
     };
+    let styled = listing && stdout_is_styled();
     let options = Options {
         lines: cli.lines,
         all: cli.all,
@@ -228,135 +103,159 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
         display_depth,
         ignore: Ignore::new(&cli.ignore),
         device: cli.one_file_system.then(|| device(&metadata)),
+        need_exec: styled,
     };
 
     if !metadata.is_dir() {
         if cli.list || cli.recursive {
             return Err(format!("not a directory: {}", target.display()));
         }
-        let measure = measure_file(&target, &metadata, &options);
-        println!("{}", plain_value(measure, cli.lines));
-        return Ok(done(measure.unreadable));
+        let measure = measure_file_target(&target, &metadata, &options);
+        if !write_line(&plain_value(measure, cli.lines))? {
+            return Ok(ExitCode::SUCCESS);
+        }
+        return Ok(done(measure));
     }
 
     let Walked {
         measure: mut total,
         mut rows,
-        links,
     } = walk(&options, &target);
     total.bytes += directory_bytes(&metadata, &options);
-    dedupe(&mut total, &mut rows, links);
 
     if !listing {
-        println!("{}", plain_value(total, cli.lines));
-        return Ok(done(total.unreadable));
+        if !write_line(&plain_value(total, cli.lines))? {
+            return Ok(ExitCode::SUCCESS);
+        }
+        return Ok(done(total));
     }
 
     sort_rows(&mut rows, cli.lines);
-    print_table(&rows, total, cli.lines);
-    Ok(done(total.unreadable))
+    if let Err(error) = print_table(&rows, total, cli.lines, styled) {
+        if error.kind() == io::ErrorKind::BrokenPipe {
+            return Ok(ExitCode::SUCCESS);
+        }
+        return Err(error.to_string());
+    }
+    Ok(done(total))
+}
+
+fn write_line(text: &str) -> Result<bool, String> {
+    let mut stdout = io::stdout().lock();
+    match writeln!(stdout, "{text}") {
+        Ok(()) => Ok(true),
+        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(false),
+        Err(error) => Err(error.to_string()),
+    }
 }
 
 fn walk(options: &Options, target: &Path) -> Walked {
-    let walk = || {
-        #[cfg(target_vendor = "apple")]
-        if let Some(walked) = bulk::walk(options, target) {
-            return walked;
-        }
-        walk_directory(options, target, Path::new(""), 0)
-    };
-    let threads = std::thread::available_parallelism()
-        .map_or(WALK_THREADS, |cores| cores.get().min(WALK_THREADS));
-    match rayon::ThreadPoolBuilder::new().num_threads(threads).build() {
-        Ok(pool) => pool.install(walk),
-        Err(_) => walk(),
+    #[cfg(target_vendor = "apple")]
+    if let Some(walked) = bulk::walk(options, target) {
+        return walked;
     }
+    walk_directory(options, target)
 }
 
-fn dedupe(total: &mut Measure, rows: &mut [Row], mut links: Vec<Link>) {
-    if links.is_empty() {
-        return;
-    }
-    links.sort_unstable_by(|a, b| a.file.cmp(&b.file).then(a.path.cmp(&b.path)));
-
-    let repeats: Vec<&Link> = links
-        .windows(2)
-        .filter(|pair| pair[0].file == pair[1].file)
-        .map(|pair| &pair[1])
-        .collect();
-    if repeats.is_empty() {
-        return;
-    }
-    for repeat in &repeats {
-        total.bytes -= repeat.bytes;
-        total.lines -= repeat.lines;
-    }
-    if rows.is_empty() {
-        return;
-    }
-
-    let mut adjustments: Vec<(usize, u64, u64)> = Vec::new();
-    {
-        let index: HashMap<&str, usize> = rows
-            .iter()
-            .enumerate()
-            .map(|(at, row)| (row.name.as_str(), at))
-            .collect();
-        for repeat in repeats {
-            let ancestors = std::iter::successors(Some(repeat.path.as_str()), |path| {
-                path.rsplit_once('/').map(|(parent, _)| parent)
-            });
-            for ancestor in ancestors {
-                if let Some(&at) = index.get(ancestor) {
-                    adjustments.push((at, repeat.bytes, repeat.lines));
-                }
-            }
-        }
-    }
-    for (at, bytes, lines) in adjustments {
-        rows[at].measure.bytes -= bytes;
-        rows[at].measure.lines -= lines;
-    }
-}
-
-fn done(unreadable: usize) -> ExitCode {
-    if unreadable > 0 {
-        eprintln!(
-            "{PROGRAM}: {} could not be read",
-            counted(unreadable, "entry", "entries")
+fn done(measure: Measure) -> ExitCode {
+    let mut stderr = io::stderr().lock();
+    if measure.dataless > 0 {
+        let _ = writeln!(
+            stderr,
+            "{PROGRAM}: {} skipped (dataless)",
+            counted(measure.dataless, "file", "files")
         );
+    }
+    if measure.unreadable > 0 {
+        let _ = writeln!(
+            stderr,
+            "{PROGRAM}: {} could not be read",
+            counted(measure.unreadable, "entry", "entries")
+        );
+        return ExitCode::from(1);
     }
     ExitCode::SUCCESS
 }
 
-fn resolve(target: PathBuf) -> Result<PathBuf, String> {
-    if fs::symlink_metadata(&target).is_ok() {
-        return Ok(target);
+fn resolve_target(target: PathBuf) -> Result<(PathBuf, fs::Metadata), String> {
+    match fs::metadata(&target) {
+        Ok(metadata) => return Ok((target, metadata)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            if let Ok(symlink_meta) = fs::symlink_metadata(&target) {
+                return Ok((target, symlink_meta));
+            }
+        }
+        Err(error) => return Err(format!("{}: {error}", target.display())),
     }
+
+    let resolved = resolve_prefix(&target)?;
+    match fs::metadata(&resolved) {
+        Ok(metadata) => Ok((resolved, metadata)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            let symlink_meta = fs::symlink_metadata(&resolved)
+                .map_err(|err| format!("{}: {err}", resolved.display()))?;
+            Ok((resolved, symlink_meta))
+        }
+        Err(error) => Err(format!("{}: {error}", resolved.display())),
+    }
+}
+
+#[cfg(test)]
+fn resolve(target: PathBuf) -> Result<PathBuf, String> {
+    match fs::symlink_metadata(&target) {
+        Ok(_) => return Ok(target),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(format!("{}: {error}", target.display())),
+    }
+    resolve_prefix(&target)
+}
+
+fn resolve_prefix(target: &Path) -> Result<PathBuf, String> {
+    let raw_bytes = target.as_os_str().as_encoded_bytes();
+    let wants_dir = raw_bytes.len() > 1 && raw_bytes.ends_with(b"/");
     let parent = match target.parent() {
         Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
         _ => PathBuf::from("."),
     };
-    let stem = target
-        .file_name()
-        .map(|name| name.to_string_lossy().to_string())
-        .unwrap_or_default();
+    let Some(stem) = target.file_name() else {
+        return Err(format!("no such file or directory: {}", target.display()));
+    };
+    let stem_bytes = stem.as_encoded_bytes();
+    if stem_bytes.is_empty() {
+        return Err(format!("no such file or directory: {}", target.display()));
+    }
+    let include_hidden = path::hidden(stem);
+
     let mut matches: Vec<PathBuf> = Vec::new();
     if let Ok(entries) = fs::read_dir(&parent) {
         for entry in entries.flatten() {
-            let name = entry.file_name().to_string_lossy().to_string();
-            if name.starts_with(&stem) && !stem.is_empty() {
-                if parent == Path::new(".") {
-                    matches.push(PathBuf::from(name));
-                } else {
-                    matches.push(parent.join(name));
-                }
+            let name = entry.file_name();
+            if !include_hidden && path::hidden(&name) {
+                continue;
             }
+            if !name.as_encoded_bytes().starts_with(stem_bytes) {
+                continue;
+            }
+            let candidate = if parent == Path::new(".") {
+                PathBuf::from(&name)
+            } else {
+                parent.join(&name)
+            };
+            if wants_dir && !fs::metadata(&candidate).is_ok_and(|meta| meta.is_dir()) {
+                continue;
+            }
+            matches.push(candidate);
         }
     }
+
     match matches.as_slice() {
         [only] => {
-            eprintln!("{PROGRAM}: {} -> {}", target.display(), only.display());
+            let _ = writeln!(
+                io::stderr().lock(),
+                "{PROGRAM}: {} -> {}",
+                target.display(),
+                only.display()
+            );
             Ok(only.clone())
         }
         [] => Err(format!("no such file or directory: {}", target.display())),
@@ -366,415 +265,6 @@ fn resolve(target: PathBuf) -> Result<PathBuf, String> {
             matches.len()
         )),
     }
-}
-
-#[cfg(unix)]
-fn is_executable(metadata: &fs::Metadata) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    !metadata.is_dir() && metadata.permissions().mode() & 0o111 != 0
-}
-
-#[cfg(not(unix))]
-fn is_executable(_metadata: &fs::Metadata) -> bool {
-    false
-}
-
-#[cfg(unix)]
-fn nlink(metadata: &fs::Metadata) -> u64 {
-    std::os::unix::fs::MetadataExt::nlink(metadata)
-}
-
-#[cfg(unix)]
-fn file_id(metadata: &fs::Metadata) -> (u64, u64) {
-    use std::os::unix::fs::MetadataExt;
-    (metadata.dev(), metadata.ino())
-}
-
-#[cfg(unix)]
-fn device(metadata: &fs::Metadata) -> u64 {
-    std::os::unix::fs::MetadataExt::dev(metadata)
-}
-
-#[cfg(not(unix))]
-fn nlink(_metadata: &fs::Metadata) -> u64 {
-    1
-}
-
-#[cfg(not(unix))]
-fn file_id(_metadata: &fs::Metadata) -> (u64, u64) {
-    (0, 0)
-}
-
-#[cfg(not(unix))]
-fn device(_metadata: &fs::Metadata) -> u64 {
-    0
-}
-
-fn kind_of(metadata: &fs::Metadata) -> &'static str {
-    if metadata.is_dir() {
-        "directory"
-    } else if metadata.is_symlink() {
-        "link"
-    } else if metadata.is_file() {
-        "file"
-    } else {
-        "other"
-    }
-}
-
-#[cfg(unix)]
-fn allocated(metadata: &fs::Metadata) -> u64 {
-    std::os::unix::fs::MetadataExt::blocks(metadata) * 512
-}
-
-#[cfg(not(unix))]
-fn allocated(metadata: &fs::Metadata) -> u64 {
-    metadata.len()
-}
-
-fn directory_bytes(metadata: &fs::Metadata, options: &Options) -> u64 {
-    if options.apparent {
-        0
-    } else {
-        allocated(metadata)
-    }
-}
-
-fn measure_file(path: &Path, metadata: &fs::Metadata, options: &Options) -> Measure {
-    let mut measure = Measure {
-        bytes: if options.apparent {
-            metadata.len()
-        } else {
-            allocated(metadata)
-        },
-        ..Measure::default()
-    };
-    if options.lines && metadata.is_file() {
-        match count_lines(path) {
-            Some(lines) => measure.lines = lines,
-            None => measure.unreadable += 1,
-        }
-    }
-    measure
-}
-
-thread_local! {
-    static BUFFER: std::cell::RefCell<Vec<u8>> =
-        std::cell::RefCell::new(vec![0u8; 256 * 1024]);
-}
-
-fn count_lines(path: &Path) -> Option<u64> {
-    count_lines_in(&mut fs::File::open(path).ok()?)
-}
-
-fn count_lines_in(file: &mut fs::File) -> Option<u64> {
-    BUFFER.with(|buffer| {
-        let mut buffer = buffer.borrow_mut();
-        let mut lines = 0u64;
-        let mut first = true;
-        loop {
-            let read = file.read(&mut buffer).ok()?;
-            if read == 0 {
-                return Some(lines);
-            }
-            if first && memchr::memchr(0, &buffer[..read]).is_some() {
-                return Some(0);
-            }
-            first = false;
-            lines += memchr::memchr_iter(b'\n', &buffer[..read]).count() as u64;
-        }
-    })
-}
-
-fn walk_directory(options: &Options, directory: &Path, relative: &Path, depth: usize) -> Walked {
-    let entries: Vec<fs::DirEntry> = match fs::read_dir(directory) {
-        Ok(entries) => entries.flatten().collect(),
-        Err(_) => return Walked::unreadable(),
-    };
-    entries
-        .into_par_iter()
-        .map(|entry| {
-            let name = entry.file_name().to_string_lossy().to_string();
-            if !options.ignore.is_empty() && options.ignore.skips_name(&name) {
-                return Walked::default();
-            }
-            let child_relative = relative.join(&name);
-            if options.ignore.wants_paths()
-                && options.ignore.skips_path(&child_relative.to_string_lossy())
-            {
-                return Walked::default();
-            }
-            let Ok(metadata) = entry.metadata() else {
-                return Walked::unreadable();
-            };
-            if options.skips_device(device(&metadata)) {
-                return Walked::default();
-            }
-            let visible =
-                depth < options.display_depth && (options.all || !path::hidden(OsStr::new(&name)));
-            let mut walked = if metadata.is_dir() {
-                let child_depth = if visible {
-                    depth + 1
-                } else {
-                    options.display_depth
-                };
-                let mut walked =
-                    walk_directory(options, &entry.path(), &child_relative, child_depth);
-                walked.measure.bytes += directory_bytes(&metadata, options);
-                walked
-            } else {
-                let measure = measure_file(&entry.path(), &metadata, options);
-                let mut walked = Walked::of(measure);
-                if nlink(&metadata) > 1 {
-                    walked.links.push(Link {
-                        file: file_id(&metadata),
-                        path: child_relative.to_string_lossy().to_string(),
-                        bytes: measure.bytes,
-                        lines: measure.lines,
-                    });
-                }
-                walked
-            };
-            if visible {
-                let measure = walked.measure;
-                walked.rows.push(Row {
-                    name: child_relative.to_string_lossy().to_string(),
-                    kind: kind_of(&metadata),
-                    executable: is_executable(&metadata),
-                    measure,
-                });
-            }
-            walked
-        })
-        .reduce(Walked::default, |mut left, right| {
-            left.absorb(right);
-            left
-        })
-}
-
-fn sort_rows(rows: &mut [Row], lines: bool) {
-    rows.sort_unstable_by(|a, b| {
-        let metric = |row: &Row| {
-            if lines {
-                row.measure.lines
-            } else {
-                row.measure.bytes
-            }
-        };
-        metric(a).cmp(&metric(b)).then(a.name.cmp(&b.name))
-    });
-}
-
-fn plain_value(measure: Measure, lines: bool) -> String {
-    if lines {
-        grouped(measure.lines)
-    } else {
-        human_size(measure.bytes)
-    }
-}
-
-fn human_size(bytes: u64) -> String {
-    const UNITS: [&str; 5] = ["kB", "MB", "GB", "TB", "PB"];
-    if bytes < 1000 {
-        return format!("{bytes} B");
-    }
-    let mut value = bytes as f64;
-    let mut unit = "B";
-    for next in UNITS {
-        if value < 1000.0 {
-            break;
-        }
-        value /= 1000.0;
-        unit = next;
-    }
-    if value < 10.0 {
-        format!("{value:.1} {unit}")
-    } else {
-        format!("{value:.0} {unit}")
-    }
-}
-
-fn grouped(value: u64) -> String {
-    let digits = value.to_string();
-    let mut out = String::new();
-    for (position, digit) in digits.chars().enumerate() {
-        if position > 0 && (digits.len() - position).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(digit);
-    }
-    out
-}
-
-struct Palette {
-    directory: String,
-    link: String,
-    executable: String,
-    file: Option<String>,
-    extensions: HashMap<String, String>,
-}
-
-impl Palette {
-    fn from_env() -> Palette {
-        let table = std::env::var("EZA_COLORS")
-            .ok()
-            .filter(|table| !table.is_empty())
-            .or_else(|| std::env::var("LS_COLORS").ok())
-            .unwrap_or_default();
-        Palette::parse(&table)
-    }
-
-    fn parse(table: &str) -> Palette {
-        let mut palette = Palette {
-            directory: "01;34".to_string(),
-            link: "01;36".to_string(),
-            executable: "01;32".to_string(),
-            file: None,
-            extensions: HashMap::new(),
-        };
-        for entry in table.split(':') {
-            let Some((key, color)) = entry.split_once('=') else {
-                continue;
-            };
-            match key {
-                "di" => palette.directory = color.to_string(),
-                "ln" => palette.link = color.to_string(),
-                "ex" => palette.executable = color.to_string(),
-                "fi" => palette.file = Some(color.to_string()),
-                _ => {
-                    if let Some(extension) = key.strip_prefix("*.") {
-                        palette
-                            .extensions
-                            .insert(extension.to_lowercase(), color.to_string());
-                    }
-                }
-            }
-        }
-        palette
-    }
-
-    fn color(&self, row: &Row, base: &str) -> Option<&str> {
-        match row.kind {
-            "directory" => Some(&self.directory),
-            "link" => Some(&self.link),
-            _ if row.executable => Some(&self.executable),
-            _ => extension_of(base)
-                .and_then(|extension| self.extensions.get(extension))
-                .map(String::as_str)
-                .or(self.file.as_deref()),
-        }
-    }
-}
-
-fn basename(name: &str) -> String {
-    name.rsplit('/').next().unwrap_or(name).to_lowercase()
-}
-
-fn extension_of(base: &str) -> Option<&str> {
-    match base.rsplit_once('.') {
-        Some((stem, extension)) if !stem.is_empty() => Some(extension),
-        _ => None,
-    }
-}
-
-fn icon_for(row: &Row, base: &str) -> char {
-    if row.kind == "directory" {
-        return '\u{f115}';
-    }
-    match base {
-        "dockerfile" => return '\u{e650}',
-        "makefile" | "justfile" => return '\u{e673}',
-        "license" | "license.md" | "license.txt" => return '\u{f02d}',
-        "readme" | "readme.md" => return '\u{f00ba}',
-        _ => {}
-    }
-    if base.starts_with(".git") {
-        return '\u{f02a2}';
-    }
-    match extension_of(base).unwrap_or("") {
-        "rs" => '\u{e68b}',
-        "py" => '\u{e606}',
-        "js" | "mjs" | "cjs" => '\u{e74e}',
-        "ts" => '\u{e628}',
-        "tsx" | "jsx" => '\u{e7ba}',
-        "json" => '\u{e60b}',
-        "toml" => '\u{e6b2}',
-        "yaml" | "yml" => '\u{e8eb}',
-        "md" => '\u{f48a}',
-        "sh" | "zsh" | "bash" => '\u{f489}',
-        "lua" => '\u{e620}',
-        "go" => '\u{e65e}',
-        "c" | "h" => '\u{e61e}',
-        "cpp" | "cc" | "hpp" => '\u{e61d}',
-        "html" => '\u{f13b}',
-        "css" => '\u{e749}',
-        "png" | "jpg" | "jpeg" | "gif" | "webp" | "ico" => '\u{f1c5}',
-        "svg" => '\u{f0559}',
-        "pdf" => '\u{f1c1}',
-        "zip" | "gz" | "tar" | "xz" | "zst" | "bz2" | "7z" => '\u{f410}',
-        "lock" => '\u{f023}',
-        "conf" | "cfg" | "ini" => '\u{f107b}',
-        "nix" => '\u{f313}',
-        "txt" => '\u{f15c}',
-        _ => '\u{f086f}',
-    }
-}
-
-fn print_table(rows: &[Row], total: Measure, lines: bool) {
-    let stdout = std::io::stdout();
-    let styled = ColorMode::Auto.enabled(stdout.is_terminal());
-    let style = Style::for_stdout_with_color(styled);
-    let prefix = if styled { 2 } else { 0 };
-    let value_header = if lines { "LINES" } else { "SIZE" };
-    let name_width = rows
-        .iter()
-        .map(|row| row.name.chars().count() + prefix)
-        .chain(["NAME".len(), "Total".len()])
-        .max()
-        .unwrap_or(4);
-    let total_text = plain_value(total, lines);
-    let values: Vec<String> = rows
-        .iter()
-        .map(|row| plain_value(row.measure, lines))
-        .collect();
-    let value_width = values
-        .iter()
-        .map(|value| value.chars().count())
-        .chain([value_header.len(), total_text.chars().count()])
-        .max()
-        .unwrap_or(4);
-
-    let palette = styled.then(Palette::from_env);
-    let mut out = BufWriter::with_capacity(128 * 1024, stdout.lock());
-    for (row, value) in rows.iter().zip(&values) {
-        let padding = " ".repeat(name_width - row.name.chars().count() - prefix);
-        let _ = match palette.as_ref() {
-            Some(palette) => {
-                let base = basename(&row.name);
-                let icon = icon_for(row, &base);
-                match palette.color(row, &base) {
-                    Some(color) => writeln!(
-                        out,
-                        "{}{padding}  {value:>value_width$}",
-                        style.code(color, &format!("{icon} {}", row.name))
-                    ),
-                    None => writeln!(out, "{icon} {}{padding}  {value:>value_width$}", row.name),
-                }
-            }
-            None => writeln!(out, "{}{padding}  {value:>value_width$}", row.name),
-        };
-    }
-    let width = name_width + value_width + 2;
-    let _ = writeln!(out, "{}", style.dim(&"─".repeat(width)));
-    let _ = writeln!(
-        out,
-        "{}",
-        style.bold(&format!(
-            "{:<name_width$}  {:>value_width$}",
-            "Total", total_text
-        ))
-    );
-    let _ = out.flush();
 }
 
 #[cfg(test)]
