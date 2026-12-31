@@ -1,5 +1,5 @@
 [Unit]
-Description=WezTerm mux server: mutual-TLS listeners for the link to macie
+Description=DotTerm mux server: mutual-TLS listeners for the link to macie
 
 [Service]
 Type=simple

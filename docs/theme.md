@@ -86,7 +86,7 @@ block cannot set its own theme.
 
 | Group | Owns |
 | --- | --- |
-| `shared` | WezTerm, Starship, Zsh, Obsidian, Neovim, Yazi, and Fastfetch |
+| `shared` | DotTerm, Starship, Zsh, Obsidian, Neovim, Yazi, and Fastfetch |
 | `linux/common` | GTK colors and settings, Quicklaunch |
 | `linux/kde` | `kdeglobals`, desktop applet state, panel presets |
 | `linux/arch`, `macos` | Platform-specific Fastfetch config and logo |

@@ -64,7 +64,7 @@ A local result contains every route that answered the concurrent probes. The
 order is the reverse of connection preference, so the route a new connection
 would select is last and is printed in bold color. Connection preference is
 `CABLE`, `WIFI`, `LAN`, then `TAILSCALE`. A remote result contains only the
-route carrying that session and adds `TLS` for a WezTerm TLS connection. Its
+route carrying that session and adds `TLS` for a DotTerm TLS connection. Its
 destination host is bold and colored.
 
 On a terminal, the remote endpoints are right-aligned across half the terminal
@@ -138,7 +138,7 @@ state change is emitted as one complete JSON object on its own line (NDJSON).
 
 SSH sessions are classified from `SSH_CONNECTION`, including the actual local
 address accepted by the server; changing the preferred route cannot rewrite an
-existing session. WezTerm TLS panes carry a validated `HWIRE_SESSION` stamp
+existing session. DotTerm TLS panes carry a validated `HWIRE_SESSION` stamp
 containing the origin, destination, and selected route. `WEZTERM_HOSTNAME`
 alone cannot prove that a pane is remote or say which mux route it uses.
 

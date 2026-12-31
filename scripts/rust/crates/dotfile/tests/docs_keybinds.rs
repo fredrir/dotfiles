@@ -400,7 +400,7 @@ return {keys=keys, disable_default_key_bindings=true}
     );
     generate(dir.path(), false).unwrap();
     let page = fs::read_to_string(dir.path().join("docs/keybinds/wezterm.md")).unwrap();
-    assert!(page.starts_with("# WezTerm Keybinds\n"));
+    assert!(page.starts_with("# DotTerm Keybinds\n"));
     assert!(page.contains("| Shared | [Shared Keybinds](#shared-keybinds) |"));
     assert!(page.contains("| Mac | [Mac Keybinds](#mac-keybinds) |"));
     assert!(

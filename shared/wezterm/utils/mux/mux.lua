@@ -5,7 +5,7 @@ local mux = {}
 ---@param home string
 ---@return string socket of the `localmux` this config serves under that home
 function mux.socket_in(home)
-  return home .. "/.local/share/wezterm/localmux.sock"
+  return home .. "/.local/share/dot-term/localmux.sock"
 end
 
 mux.localmux_socket = mux.socket_in(wezterm.home_dir)

@@ -1,7 +1,7 @@
 [package]
 name              = "mux-route"
 version.workspace = true
-description       = "The wezterm mux domain for the first route to the peer that answers"
+description       = "The dot-term mux domain for the first route to the peer that answers"
 edition.workspace = true
 license.workspace = true
 

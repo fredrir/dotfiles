@@ -49,7 +49,7 @@ was plugged in.
 | Effect | `<peer>.local` is learned on the home LAN only |
 | Unchanged | cable, direct Wi-Fi and Tailscale address literals; none of them use mDNS |
 | Still enforced | the `192.168.50.0/24` filter in `home-lan-connect`, as defence in depth |
-| Cached | pair refreshed by the LAN mux relays; see [wezterm-mux.md](wezterm-mux.md#the-lan-route) |
+| Cached | pair refreshed by the LAN mux relays; see [dot-term-mux.md](dot-term-mux.md#the-lan-route) |
 
 ```console
 $ avahi-browse -a -r -t -p | grep macie.local
@@ -160,8 +160,8 @@ macos
 │       ├── 40-cabled
 │       ├── 41-wifi
 │       └── 42-lan
-├── wezterm-mux
-│   └── wezterm-mux.service
+├── dot-term-mux
+│   └── dot-term-mux.service
 └── zsh
     └── conf.d
         └── 21-paths.arch.zsh

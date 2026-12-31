@@ -1,4 +1,4 @@
-## wezterm mux: macie ⇄ archie
+## dot-term mux: macie ⇄ archie
 
 Both machines run a `dot-term-mux-server`. Each dials the other over mutual TLS
 on the cable, direct Wi-Fi, regular LAN, or Tailscale route, in that order. No
@@ -25,16 +25,16 @@ reached through `socat`.
 | Backing tabs | Remote workspace `__backing:<origin>`; hidden from the remote's GUI |
 | Orphans | First attach after a localmux restart moves them into `__detached` |
 | `attach_mux <GUI computer>` | Fresh shell in localmux's `local` domain |
-| Failure | Source pane stays open; shell prints the error (exit 1); picker/keybind: WezTerm log |
+| Failure | Source pane stays open; shell prints the error (exit 1); picker/keybind: DotTerm log |
 | Timeout | 15s per `dot-term cli` call; shell waits 60s for the GUI's reply |
-| Prerequisite | Updated dot-term WezTerm GUI, CLI and localmux server; reload shell definitions |
+| Prerequisite | Updated DotTerm GUI, CLI and localmux server; reload shell definitions |
 | `dot-term-restart` | GUI always; each mux only when its dot-term `mux_digest` changed |
 | `dot-term-restart -d` | `git pull --ff-only` dot-term on macie and archie, deploy both, then restart |
 | `dot-term-restart -m` | Restart muxes regardless |
 | Running digest | macie: `~/.local/state/dot-term/mux-digest` from `dot-term-mux-serve`; archie: `/proc/<pid>/exe` |
 | Localmux restart | Detached; log: `~/Library/Logs/dot-term-restart.log`; failure: macOS notification |
 | Mux restart | `[Y/n]` prompt naming the machines; terminates their local sessions; remote shells return as orphans |
-| macOS Local Network | Allow `dot-term-mux-server` per WezTerm update; else cable/LAN: `No route to host` |
+| macOS Local Network | Allow `dot-term-mux-server` per DotTerm update; else cable/LAN: `No route to host` |
 
 | Route | macie `tls_servers` | macie peer-facing | archie `tls_servers` | archie peer-facing |
 | --- | --- | --- | --- | --- |
@@ -54,16 +54,16 @@ reached through `socat`.
 
 | Name | Value |
 | --- | --- |
-| WezTerm mux | `ssh-mux.lua` hosts; unix domain via `ssh -T <host> wezterm cli proxy` |
+| DotTerm mux | `ssh-mux.lua` hosts; unix domain via `ssh -T <host> dot-term cli proxy` |
 | Transport | OpenSSH: `~/.ssh/config`, ControlMaster, ProxyCommand |
-| Remote | WezTerm at the host's `wezterm` path; its mux server starts on demand |
+| Remote | DotTerm at the host's `dot_term` path; its mux server starts on demand |
 | Requires | `wezterm.mux.local_pane_layout_domains` containing `unix` (dot-term) |
 | Disconnect | ssh drop closes the local panes; shells keep running in the remote mux |
 | Plain SSH | every other literal `Host` in `~/.ssh/config`; `multiplexing = "None"` |
 | Excluded | `macie`, `archie`; they attach over TLS |
 | `dotfiles` | `ssh-mux.lua` host with this repository; proxy names `localmux`'s socket, attach mirrors `~/…` |
-| Resolution | WezTerm's SSH client at connect time; `Match exec` is unsupported there |
-| `Include` | relative to `~/.ssh`; WezTerm does not expand `~` |
+| Resolution | DotTerm's SSH client at connect time; `Match exec` is unsupported there |
+| `Include` | relative to `~/.ssh`; DotTerm does not expand `~` |
 | ProxyCommand | runs with localmux's `PATH`; the launchd job prepends `/opt/homebrew/bin` |
 | New host | restart localmux; reloading the config does not register new domains |
 
@@ -79,12 +79,12 @@ One-way: macie reaches darkie, darkie reaches nothing.
 
 | Name | Value |
 | --- | --- |
-| Transport | `ssh -T darkie env WEZTERM_UNIX_SOCKET=… wezterm cli --prefer-mux --no-auto-start proxy` over Tailscale; no port is opened for the mux |
+| Transport | `ssh -T darkie env WEZTERM_UNIX_SOCKET=… dot-term cli --prefer-mux --no-auto-start proxy` over Tailscale; no port is opened for the mux |
 | Withheld | SSH private key, mTLS certificate, age identity; none is issued to darkie |
 | `hosts.lua` | `darkie` has no `target` and no routes: no `tls_servers`, `tls_clients` or SSH mux domains |
-| Mux | `wezterm-mux.service` on `localmux.sock`; `cli` connects before it reads the config, so the proxy names that socket |
+| Mux | `dot-term-mux.service` on `localmux.sock`; `cli` connects before it reads the config, so the proxy names that socket |
 | Without a login session | `sudo loginctl enable-linger darkie` |
-| Restart | `systemctl --user restart wezterm-mux`; terminates the shells on darkie |
+| Restart | `systemctl --user restart dot-term-mux`; terminates the shells on darkie |
 | Clipboard | copy is OSC 52; `dclip -o` needs the certificate darkie does not have, so paste from the GUI |
 
 ## The LAN route
@@ -141,7 +141,7 @@ the `ui_indexed` fallback paints `#1c1c1c` instead of `#15152b`.
 ## dclip
 
 Clipboard for attached remote shells: OSC 52 reaches the GUI computer's
-clipboard on copy, but WezTerm ignores OSC 52 reads. `dclip serve` on both
+clipboard on copy, but DotTerm ignores OSC 52 reads. `dclip serve` on both
 hosts answers `dclip -o` over the same mutual TLS certificates and routes as
 the mux. Peer-facing port is 8453.
 
@@ -207,8 +207,8 @@ lsof -nP -iTCP -sTCP:LISTEN | grep 844          # exactly the intended addresses
 
 | Name | Value |
 | --- | --- |
-| Live | `~/.local/share/wezterm/mtls/{ca,cert,private_key}.pem` |
-| Encrypted | `linux/arch/wezterm-mtls/`, `macos/wezterm-mtls/` |
+| Live | `~/.local/share/dot-term/mtls/{ca,cert,private_key}.pem` |
+| Encrypted | `linux/arch/dot-term-mtls/`, `macos/dot-term-mtls/` |
 | Restored by | `./setup.sh` / `dotfile sync`, through `op` |
 | Age identity | 1Password; `identities` in `config/key.dotfile` |
 | CA key | offline; needed only to re-issue |
@@ -217,9 +217,9 @@ lsof -nP -iTCP -sTCP:LISTEN | grep 844          # exactly the intended addresses
 After a re-issue, replace the encrypted copy on that host:
 
 ```
-rm macos/wezterm-mtls/*.enc      # linux/arch/wezterm-mtls on archie, with --arch below
+rm macos/dot-term-mtls/*.enc      # linux/arch/dot-term-mtls on archie, with --arch below
 for f in ca cert private_key; do
-  dotfile secret add ~/.local/share/wezterm/mtls/$f.pem --macos --pkg wezterm-mtls
+  dotfile secret add ~/.local/share/dot-term/mtls/$f.pem --macos --pkg dot-term-mtls
 done
 ```
 
@@ -229,7 +229,7 @@ done
 | --- | --- |
 | fresh install | `./setup.sh`; reads the age identity via `op` |
 | mux certificates | restored by the same sync |
-| restart the mux on archie | `systemctl --user restart wezterm-mux` |
+| restart the mux on archie | `systemctl --user restart dot-term-mux` |
 | check | `dotfile secret doctor`, `dot-term-mtls doctor` |
 
 ## Relevant files
@@ -244,28 +244,28 @@ shared/wezterm/domain/unix.lua         localmux, default_domain, no_serve_automa
 scripts/shell/dot-term-mtls            CA, CSR, issue, install, doctor
 shared/wezterm/domain/ssh.lua          ssh_domains
 shared/wezterm/domain/ssh-hosts.lua    SSH hosts read from ~/.ssh/config
-shared/wezterm/domain/ssh-mux.lua      SSH hosts with a remote WezTerm mux
+shared/wezterm/domain/ssh-mux.lua      SSH hosts with a remote DotTerm mux
 shared/wezterm/utils/attach-mux.lua    the `ATTACH_MUX` handler
-shared/ssh/config                      the `Include` both OpenSSH and WezTerm read
+shared/ssh/config                      the `Include` both OpenSSH and DotTerm read
 shared/wezterm/utils/hwire-session.lua propagates TLS metadata to tabs and splits
-shared/zsh/49-wezterm.zsh              `mux`, `attach_mux`, the `archie`/`macie` aliases
+shared/zsh/49-dot-term.zsh             `mux`, `attach_mux`, the `archie`/`macie` aliases
 scripts/shell/dot-term-restart         GUI and stale mux restart, `-d` deploy
 scripts/rust/crates/mux-route/         which route answers, and the domain to attach over it
 scripts/rust/crates/hostkit/           the addresses those two read, and the guard on hosts.lua
 
 # Macie
-macos/wezterm-mtls/                    encrypted key, leaf, CA
-macos/launchd/com.fredrir.wezterm-mux.plist
-macos/launchd/com.fredrir.wezterm-mux-route.{cable,wifi,lan,tailscale}.plist
-macos/launchd/com.fredrir.wezterm-mux-dial.lan.plist
+macos/dot-term-mtls/                   encrypted key, leaf, CA
+macos/launchd/com.fredrir.dot-term-mux.plist
+macos/launchd/com.fredrir.dot-term-mux-route.{cable,wifi,lan,tailscale}.plist
+macos/launchd/com.fredrir.dot-term-mux-dial.lan.plist
 
 # Archie
-linux/arch/wezterm-mtls/               encrypted key, leaf, CA
-linux/arch/wezterm-mux/wezterm-mux.service
-linux/arch/wezterm-mux/wezterm-mux-route-lan.service
-linux/arch/wezterm-mux/wezterm-mux-dial-lan.service
-linux/arch/wezterm-mux-sysctl/etc/sysctl.d/30-wezterm-mux.conf
+linux/arch/dot-term-mtls/              encrypted key, leaf, CA
+linux/arch/dot-term-mux/dot-term-mux.service
+linux/arch/dot-term-mux/dot-term-mux-route-lan.service
+linux/arch/dot-term-mux/dot-term-mux-dial-lan.service
+linux/arch/dot-term-mux-sysctl/etc/sysctl.d/30-dot-term-mux.conf
 
 # Darkie
-linux/arch/wezterm-mux/wezterm-mux.service
+linux/arch/dot-term-mux/dot-term-mux.service
 ```

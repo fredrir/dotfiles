@@ -3,12 +3,12 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.fredrir.wezterm-mux-dial.lan</string>
+  <string>com.fredrir.dot-term-mux-route.lan</string>
   <key>ProgramArguments</key>
   <array>
     <string>/bin/sh</string>
     <string>-c</string>
-    <string>exec "$HOME/dotfiles/scripts/shell/dot-term-mux-route" --lan-client archie.local 8447 8443</string>
+    <string>exec "$HOME/dotfiles/scripts/shell/dot-term-mux-route" --lan-server archie.local 8443 8446</string>
   </array>
   <key>RunAtLoad</key>
   <true/>
@@ -17,8 +17,8 @@
   <key>ThrottleInterval</key>
   <integer>10</integer>
   <key>StandardOutPath</key>
-  <string>/Users/fredrir/Library/Logs/wezterm-mux-dial.lan.log</string>
+  <string>/Users/fredrir/Library/Logs/dot-term-mux-route.lan.log</string>
   <key>StandardErrorPath</key>
-  <string>/Users/fredrir/Library/Logs/wezterm-mux-dial.lan.log</string>
+  <string>/Users/fredrir/Library/Logs/dot-term-mux-route.lan.log</string>
 </dict>
 </plist>

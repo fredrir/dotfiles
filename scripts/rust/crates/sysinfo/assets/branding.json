@@ -845,6 +845,19 @@
       ]
     },
     {
+      "key": "dot_term",
+      "name": "DOTTERM",
+      "accent": "#7cff6b",
+      "mark": "D>",
+      "kinds": [
+        "terminal"
+      ],
+      "aliases": [
+        "dotterm",
+        "dot-term"
+      ]
+    },
+    {
       "key": "foot",
       "name": "FOOT",
       "accent": "#7cff6b",

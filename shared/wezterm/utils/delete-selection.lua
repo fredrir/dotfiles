@@ -45,7 +45,7 @@ return wezterm.action_callback(function(window, pane)
     if window:get_selection_text_for_pane(pane) == "" then
       window:perform_action(act.SendKey { key = "Backspace", mods = "NONE" }, pane)
     else
-      window:toast_notification("WezTerm", "Restart WezTerm with the selection editing build", nil, 3000)
+      window:toast_notification("DotTerm", "Restart DotTerm with the selection editing build", nil, 3000)
     end
     return
   end

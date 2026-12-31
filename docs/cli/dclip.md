@@ -36,4 +36,4 @@ First match wins:
 | Routes | `HWIRE_SESSION` route first, then the last that answered, then the rest |
 | Connect | 300 ms for TCP; +1 s for TLS once the peer itself answers |
 | Reply | 2.5 s after TLS |
-| Ports, relays, units | [wezterm-mux.md](../wezterm-mux.md#dclip) |
+| Ports, relays, units | [dot-term-mux.md](../dot-term-mux.md#dclip) |

@@ -28,7 +28,7 @@ fn loopback_and_wildcard_listeners_are_exported() {
 
 #[test]
 fn a_listener_bound_to_one_interface_is_not_reachable_through_localhost() {
-    assert!(exportable([listener(8443, "10.77.77.2", "wezterm-mux-server")]).is_empty());
+    assert!(exportable([listener(8443, "10.77.77.2", "dot-term-mux-server")]).is_empty());
 }
 
 #[test]

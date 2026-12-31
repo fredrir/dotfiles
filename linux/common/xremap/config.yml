@@ -14,9 +14,9 @@ keymap:
         - Ctrl-Shift-C
         - sleep: 200
         - launch: ["/bin/sh", "-c", "$DOTFILES_COMPILED/clean-copy"]
-  - name: wezterm copy and interrupt
+  - name: dot-term copy and interrupt
     application:
-      only: /(?i)^(org\.wezfurlong\.wezterm|wezterm(-gui)?)$/
+      only: /(?i)^(org\.wezfurlong\.wezterm|dot-term(-gui)?)$/
     exact_match: true
     remap:
       Ctrl-C: Ctrl-Shift-C

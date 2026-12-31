@@ -3,7 +3,7 @@ local wezterm = require "wezterm"
 ---@alias Hostname "macie" | "archie" | "darkie"
 ---@alias InterfaceName "cable" | "wifi" | "lan" | "tailscale"
 
-local pki_dir = wezterm.home_dir .. "/.local/share/wezterm/mtls/"
+local pki_dir = wezterm.home_dir .. "/.local/share/dot-term/mtls/"
 
 ---@type Pem
 local pem = {

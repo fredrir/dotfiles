@@ -61,7 +61,7 @@ end
 ---@param value any
 local function assign_option(config, key, value)
   ---The provider boundary is intentionally dynamic. Assignment must go through
-  ---the ConfigBuilder metatable so WezTerm can validate the option and value.
+  ---the ConfigBuilder metatable so DotTerm can validate the option and value.
   local dynamic_config = config --[[@as table<string, any>]]
   dynamic_config[key] = value
 end

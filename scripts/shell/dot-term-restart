@@ -11,8 +11,8 @@ APP=/Applications/DotTerm.app
 GUI=$APP/Contents/MacOS/dot-term-gui
 CLI=$HOME/.local/bin/dot-term
 SERVER=$HOME/.local/bin/dot-term-mux-server
-LOCALMUX=com.fredrir.wezterm-mux
-LOCALMUX_SOCKET=$HOME/.local/share/wezterm/localmux.sock
+LOCALMUX=com.fredrir.dot-term-mux
+LOCALMUX_SOCKET=$HOME/.local/share/dot-term/localmux.sock
 RUNNING_DIGEST=$HOME/.local/state/dot-term/mux-digest
 LOG=$HOME/Library/Logs/dot-term-restart.log
 
@@ -67,7 +67,7 @@ differs() {
 }
 
 linux_mux_stale() {
-  pid=$(systemctl --user show -p MainPID --value wezterm-mux)
+  pid=$(systemctl --user show -p MainPID --value dot-term-mux)
   running=
   if [ "$pid" != 0 ]; then
     running=$(bundle_digest "$(readlink "/proc/$pid/exe")")
@@ -124,6 +124,9 @@ notify_failure() {
 }
 
 restart_macos() {
+  launchctl print "gui/$(id -u)/$LOCALMUX" >/dev/null 2>&1 ||
+    fail "$LOCALMUX is not loaded in launchd; nothing was restarted"
+
   if [ "$deploy" = 1 ]; then
     git -C "$REPO" pull --ff-only
     ssh -n "$PEER" git -C "${REPO#"$HOME"/}" pull --ff-only
@@ -150,7 +153,7 @@ restart_macos() {
   fi
 
   if [ "$peer_mux" = 1 ]; then
-    ssh -n "$PEER" systemctl --user restart wezterm-mux
+    ssh -n "$PEER" systemctl --user restart dot-term-mux
     note "$PEER" "mux restarted"
   fi
   if [ "$local_mux" = 1 ]; then
@@ -171,7 +174,7 @@ restart_linux() {
     return
   fi
   confirm "$SELF" || fail aborted
-  systemctl --user restart wezterm-mux
+  systemctl --user restart dot-term-mux
   note "$SELF" "mux restarted"
 }
 

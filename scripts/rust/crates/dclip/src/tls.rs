@@ -11,7 +11,7 @@ use rustls::{ClientConfig, RootCertStore, ServerConfig, ServerConnection};
 use x509_cert::Certificate;
 use x509_cert::der::Decode;
 
-const PKI: &str = ".local/share/wezterm/mtls";
+const PKI: &str = ".local/share/dot-term/mtls";
 
 struct Pki {
     roots: RootCertStore,

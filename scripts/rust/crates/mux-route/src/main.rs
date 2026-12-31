@@ -15,7 +15,7 @@ const PROGRAM: &str = "mux-route";
 #[derive(Parser)]
 #[command(
     version,
-    about = "Print the wezterm mux domain for the best route to the peer"
+    about = "Print the dot-term mux domain for the best route to the peer"
 )]
 struct Cli {
     #[arg(value_name = "HOST")]

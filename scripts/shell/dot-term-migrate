@@ -1,0 +1,396 @@
+#!/bin/sh
+# One-off: move this host's mux services, mux socket and mTLS directory from
+# their wezterm-era names to the dot-term ones. Run it once per host, after
+# `dotfile sync` has linked the renamed plists or units. Delete it once macie,
+# archie and darkie are done.
+#
+# The mux server has to restart for this, so every pane on the host is closed.
+# The switch itself runs detached and survives the pane it was started from.
+
+set -eu
+
+PROGRAM=dot-term-migrate
+SELF=$(uname -n | cut -d. -f1)
+SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+
+OLD_DATA=$HOME/.local/share/wezterm
+NEW_DATA=$HOME/.local/share/dot-term
+OLD_MTLS=$OLD_DATA/mtls
+NEW_MTLS=$NEW_DATA/mtls
+OLD_SOCKET=$OLD_DATA/localmux.sock
+NEW_SOCKET=$NEW_DATA/localmux.sock
+
+CLI=$HOME/.local/bin/dot-term
+SERVER=$HOME/.local/bin/dot-term-mux-server
+MTLS_TOOL=$SCRIPT_DIR/dot-term-mtls
+DCLIP=$SCRIPT_DIR/../../.bin/dclip
+DCLIP_JOB=com.fredrir.dclip
+
+APP=/Applications/DotTerm.app
+GUI=$APP/Contents/MacOS/dot-term-gui
+AGENTS=$HOME/Library/LaunchAgents
+MAC_LOGS=$HOME/Library/Logs
+JOBS='mux mux-gc mux-dial.lan mux-route.cable mux-route.wifi mux-route.lan mux-route.tailscale'
+
+UNITS=$HOME/.config/systemd/user
+SERVICES='mux mux-route-lan mux-dial-lan'
+
+dry_run=0
+assume_yes=0
+
+usage() {
+  cat <<EOF
+usage: $PROGRAM [-n] [-y]
+
+  -n  show what would happen, change nothing
+  -y  do not ask before restarting the mux
+EOF
+}
+
+note() {
+  printf '%s: %s\n' "$PROGRAM" "$*"
+}
+
+fail() {
+  printf '%s: %s\n' "$PROGRAM" "$*" >&2
+  exit 1
+}
+
+run() {
+  if [ "$dry_run" = 1 ]; then
+    printf '  would run: %s\n' "$*"
+  else
+    "$@"
+  fi
+}
+
+confirm() {
+  [ "$assume_yes" = 0 ] || return 0
+  printf 'Restart the mux on %s? Every pane there is closed. [y/N] ' "$SELF" >&2
+  read -r answer </dev/tty || return 1
+  case $answer in
+  [Yy] | [Yy][Ee][Ss]) ;;
+  *) return 1 ;;
+  esac
+}
+
+wait_for() {
+  limit=$1
+  shift
+  tries=0
+  until "$@"; do
+    tries=$((tries + 1))
+    [ "$tries" -lt "$limit" ] || return 1
+    sleep 0.5
+  done
+}
+
+localmux_ready() {
+  WEZTERM_UNIX_SOCKET=$NEW_SOCKET "$CLI" cli --prefer-mux --no-auto-start list >/dev/null 2>&1
+}
+
+has_mtls() {
+  [ -d "$OLD_MTLS" ] || [ -d "$NEW_MTLS" ]
+}
+
+check_dclip() {
+  has_mtls || return 0
+  [ -x "$DCLIP" ] || return 0
+  LC_ALL=C grep -q 'share/dot-term/mtls' "$DCLIP" ||
+    fail "$DCLIP still reads the old mTLS directory; run 'dotfile sync' to rebuild it"
+}
+
+# Everything in the old mTLS directory ends up in the new one: moved when it
+# is missing there, dropped when it is byte-identical, refused when it differs.
+migrate_mtls() {
+  if ! has_mtls; then
+    note "mtls: none on this host"
+    return 0
+  fi
+  if [ -d "$OLD_MTLS" ]; then
+    for path in "$OLD_MTLS"/* "$OLD_MTLS"/.[!.]*; do
+      [ -e "$path" ] || continue
+      name=${path##*/}
+      if [ -e "$NEW_MTLS/$name" ] && ! cmp -s "$path" "$NEW_MTLS/$name"; then
+        fail "mtls: $path differs from $NEW_MTLS/$name; settle that by hand, nothing was restarted"
+      fi
+    done
+    run mkdir -p "$NEW_MTLS"
+    run chmod 700 "$NEW_MTLS"
+    for path in "$OLD_MTLS"/* "$OLD_MTLS"/.[!.]*; do
+      [ -e "$path" ] || continue
+      name=${path##*/}
+      if [ -e "$NEW_MTLS/$name" ]; then
+        run rm -f "$path"
+      else
+        run mv "$path" "$NEW_MTLS/$name"
+      fi
+    done
+    run rmdir "$OLD_MTLS"
+  fi
+  if [ "$dry_run" = 1 ] && [ ! -e "$NEW_MTLS/cert.pem" ]; then
+    printf '  would run: %s doctor\n' "$MTLS_TOOL"
+    return 0
+  fi
+  "$MTLS_TOOL" doctor >/dev/null ||
+    fail "mtls: '$MTLS_TOOL doctor' fails for $NEW_MTLS; nothing was restarted"
+  note "mtls: $NEW_MTLS passes doctor"
+}
+
+loaded() {
+  launchctl print "gui/$(id -u)/$1" >/dev/null 2>&1
+}
+
+not_loaded() {
+  ! loaded "$1"
+}
+
+gui_stopped() {
+  ! pgrep -qf "^$GUI"
+}
+
+# launchd acknowledges a bootout before the job is gone, and refuses to
+# bootstrap the label again until it is: the relay loops take seconds to exit.
+bootout_wait() {
+  loaded "$1" || return 0
+  launchctl bootout "gui/$(id -u)/$1" 2>/dev/null || :
+  wait_for 80 not_loaded "$1"
+}
+
+bootstrap_retry() {
+  attempts=0
+  until launchctl bootstrap "gui/$(id -u)" "$1"; do
+    attempts=$((attempts + 1))
+    [ "$attempts" -lt 10 ] || return 1
+    sleep 1
+  done
+}
+
+old_jobs_loaded() {
+  for job in $JOBS; do
+    if loaded "com.fredrir.wezterm-$job"; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+check_macos() {
+  [ -x "$SERVER" ] || fail "no mux server at $SERVER"
+  [ -e "$AGENTS/com.fredrir.dot-term-mux.plist" ] ||
+    fail "$AGENTS/com.fredrir.dot-term-mux.plist is not linked; run 'dotfile sync' first"
+  for job in $JOBS; do
+    if loaded "com.fredrir.wezterm-$job" && [ ! -e "$AGENTS/com.fredrir.dot-term-$job.plist" ]; then
+      fail "com.fredrir.wezterm-$job is loaded but its dot-term plist is not linked; run 'dotfile sync' first"
+    fi
+  done
+  check_dclip
+}
+
+switch_macos() {
+  date
+  if ! gui_stopped; then
+    pkill -f "^$GUI" || :
+    wait_for 20 gui_stopped || pkill -KILL -f "^$GUI" || :
+  fi
+
+  for job in $JOBS; do
+    bootout_wait "com.fredrir.wezterm-$job" || {
+      echo "com.fredrir.wezterm-$job did not unload"
+      return 1
+    }
+  done
+
+  for log in "$MAC_LOGS"/wezterm-mux*.log*; do
+    [ -e "$log" ] || continue
+    renamed=$MAC_LOGS/dot-term-${log##*/wezterm-}
+    [ -e "$renamed" ] || mv "$log" "$renamed"
+  done
+  if [ -e "$MAC_LOGS/wez-restart.log" ] && [ ! -e "$MAC_LOGS/dot-term-restart.log" ]; then
+    mv "$MAC_LOGS/wez-restart.log" "$MAC_LOGS/dot-term-restart.log"
+  fi
+
+  rm -f "$OLD_SOCKET" "$NEW_SOCKET"
+
+  for job in $JOBS; do
+    plist=$AGENTS/com.fredrir.dot-term-$job.plist
+    [ -e "$plist" ] || continue
+    loaded "com.fredrir.dot-term-$job" && continue
+    bootstrap_retry "$plist" || {
+      echo "could not bootstrap $plist"
+      return 1
+    }
+  done
+
+  if loaded "$DCLIP_JOB"; then
+    launchctl kickstart -k "gui/$(id -u)/$DCLIP_JOB" || :
+  fi
+
+  wait_for 60 localmux_ready || {
+    echo "localmux did not come up on $NEW_SOCKET"
+    return 1
+  }
+  echo "$SELF: mux serves $NEW_SOCKET"
+  open "$APP"
+}
+
+notify_failure() {
+  osascript -e "display notification \"$1\" with title \"$PROGRAM\""
+}
+
+migrate_macos() {
+  check_macos
+  if ! old_jobs_loaded && loaded com.fredrir.dot-term-mux; then
+    note "services: already on the dot-term labels"
+    migrate_mtls
+    run rm -f "$OLD_SOCKET"
+    return 0
+  fi
+
+  log=$MAC_LOGS/$PROGRAM.log
+  if [ "$dry_run" = 1 ]; then
+    migrate_mtls
+    for job in $JOBS; do
+      if loaded "com.fredrir.wezterm-$job"; then
+        printf '  would unload com.fredrir.wezterm-%s, then load com.fredrir.dot-term-%s\n' "$job" "$job"
+      elif [ -e "$AGENTS/com.fredrir.dot-term-$job.plist" ] && ! loaded "com.fredrir.dot-term-$job"; then
+        printf '  would load com.fredrir.dot-term-%s\n' "$job"
+      fi
+    done
+    printf '  would quit DotTerm, restart dclip, wait for %s and reopen DotTerm\n' "$NEW_SOCKET"
+    return 0
+  fi
+
+  confirm || fail aborted
+  migrate_mtls
+  note "switching in the background, log: $log"
+  failure="switch failed, see $log"
+  (
+    trap '' HUP
+    switch_macos || notify_failure "$failure"
+  ) </dev/null >>"$log" 2>&1 &
+}
+
+unit_active() {
+  systemctl --user is-active --quiet "$1" 2>/dev/null
+}
+
+old_units_active() {
+  for service in $SERVICES; do
+    if unit_active "wezterm-$service.service"; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+linked_units() {
+  for service in $SERVICES; do
+    if [ -e "$UNITS/dot-term-$service.service" ]; then
+      printf 'dot-term-%s.service ' "$service"
+    fi
+  done
+}
+
+check_linux() {
+  [ -x "$SERVER" ] || fail "no mux server at $SERVER"
+  command -v systemd-run >/dev/null 2>&1 || fail "systemd-run is missing"
+  [ -e "$UNITS/dot-term-mux.service" ] ||
+    fail "$UNITS/dot-term-mux.service is not linked; run 'dotfile sync' first"
+  for service in $SERVICES; do
+    if unit_active "wezterm-$service.service" && [ ! -e "$UNITS/dot-term-$service.service" ]; then
+      fail "wezterm-$service.service is running but its dot-term unit is not linked; run 'dotfile sync' first"
+    fi
+  done
+  check_dclip
+}
+
+switch_linux() {
+  date
+  units=$(linked_units)
+  systemctl --user daemon-reload
+  for service in $SERVICES; do
+    systemctl --user stop "wezterm-$service.service" 2>/dev/null || :
+  done
+  find "$UNITS" -name 'wezterm-mux*.service' -type l -exec rm -f {} +
+  systemctl --user reset-failed 'wezterm-mux*' 2>/dev/null || :
+  systemctl --user daemon-reload
+
+  rm -f "$OLD_SOCKET" "$NEW_SOCKET"
+  # shellcheck disable=SC2086
+  systemctl --user enable --now $units
+  systemctl --user try-restart dclip.service dclip-route-lan.service dclip-dial-lan.service 2>/dev/null || :
+
+  wait_for 60 localmux_ready || {
+    echo "localmux did not come up on $NEW_SOCKET"
+    return 1
+  }
+  echo "$SELF: mux serves $NEW_SOCKET"
+  rmdir "$OLD_DATA" 2>/dev/null || :
+}
+
+migrate_linux() {
+  check_linux
+  if ! old_units_active && unit_active dot-term-mux.service; then
+    note "services: already on the dot-term units"
+    migrate_mtls
+    run rm -f "$OLD_SOCKET"
+    return 0
+  fi
+
+  log=$HOME/.local/state/dot-term/migrate.log
+  if [ "$dry_run" = 1 ]; then
+    migrate_mtls
+    for service in $SERVICES; do
+      if unit_active "wezterm-$service.service"; then
+        printf '  would stop wezterm-%s.service\n' "$service"
+      fi
+    done
+    printf '  would enable and start: %s\n' "$(linked_units)"
+    printf '  would restart the dclip units and wait for %s\n' "$NEW_SOCKET"
+  else
+    confirm || fail aborted
+    migrate_mtls
+    mkdir -p "$(dirname "$log")"
+    note "switching in a transient unit, log: $log"
+    # The shell that runs this may live inside the mux service being stopped.
+    systemd-run --user --collect --quiet --unit="$PROGRAM-$$" \
+      "$SCRIPT_DIR/$PROGRAM" --switch "$log"
+  fi
+
+  if [ -e /etc/sysctl.d/30-wezterm-mux.conf ]; then
+    note "root-owned leftover: 'dotfile system install', then 'sudo rm /etc/sysctl.d/30-wezterm-mux.conf'"
+  fi
+}
+
+if [ "${1-}" = --switch ]; then
+  exec >>"$2" 2>&1
+  switch_linux
+  exit 0
+fi
+
+while getopts nyh opt; do
+  case $opt in
+  n) dry_run=1 ;;
+  y) assume_yes=1 ;;
+  h)
+    usage
+    exit 0
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+  esac
+done
+shift $((OPTIND - 1))
+if [ $# -ne 0 ]; then
+  usage >&2
+  exit 2
+fi
+
+case $(uname -s) in
+Darwin) migrate_macos ;;
+Linux) migrate_linux ;;
+*) fail "unsupported platform" ;;
+esac

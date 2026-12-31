@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.fredrir.wezterm-mux</string>
+  <string>com.fredrir.dot-term-mux</string>
   <key>AssociatedBundleIdentifiers</key>
   <string>com.github.wez.wezterm</string>
   <key>ProgramArguments</key>
@@ -26,8 +26,8 @@
   <key>ThrottleInterval</key>
   <integer>10</integer>
   <key>StandardOutPath</key>
-  <string>/Users/fredrir/Library/Logs/wezterm-mux.log</string>
+  <string>/Users/fredrir/Library/Logs/dot-term-mux.log</string>
   <key>StandardErrorPath</key>
-  <string>/Users/fredrir/Library/Logs/wezterm-mux.log</string>
+  <string>/Users/fredrir/Library/Logs/dot-term-mux.log</string>
 </dict>
 </plist>

@@ -1,5 +1,5 @@
 [Unit]
-Description=WezTerm mux LAN dial: reach macie's mux listener over the home LAN
+Description=DotTerm mux LAN dial: reach macie's mux listener over the home LAN
 
 [Service]
 Type=simple

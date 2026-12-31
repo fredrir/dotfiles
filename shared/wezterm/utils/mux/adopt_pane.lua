@@ -10,7 +10,7 @@ local ssh_mux = require "domain.ssh-mux"
 
 local MUX_ROUTE = dotfile.compiled_dir .. "/mux-route"
 local SOCKET = require("utils.mux.mux").localmux_socket
-local CLI = wezterm.executable_dir .. "/wezterm"
+local CLI = wezterm.executable_dir .. "/dot-term"
 local MUX_TIMEOUT_SECONDS = 15
 local ISOLATED = [[
 cd -- "$1" 2>/dev/null
@@ -88,7 +88,7 @@ local function resolve(target)
   local remote = ssh_mux.hosts[target]
   if remote then
     if not ssh_mux.supported then
-      return nil, target .. " needs a WezTerm build with unix local_pane_layout"
+      return nil, target .. " needs a DotTerm build with unix local_pane_layout"
     end
     return { domain = target, home = remote.home, mirror_cwd = remote.dotfiles }
   end
@@ -172,7 +172,7 @@ local function localmux_pane(pane)
   local metadata = pane:get_metadata() or {}
   local source = metadata.remote_pane_id
   if pane:get_domain_name() ~= "localmux" or type(source) ~= "number" then
-    return nil, "requires localmux and the updated WezTerm build"
+    return nil, "requires localmux and the updated DotTerm build"
   end
   return source
 end

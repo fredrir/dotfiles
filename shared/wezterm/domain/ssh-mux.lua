@@ -2,13 +2,13 @@ local wezterm = require "wezterm" ---@type Wezterm
 
 ---@class SshMuxHost
 ---@field home string
----@field wezterm string
+---@field dot_term string
 ---@field dotfiles? boolean has this repository: its mux is the `localmux` service, and attach mirrors `~/…`
 
 ---@type table<string, SshMuxHost>
 local hosts = {
-  darkie = { home = "/home/darkie", wezterm = "/home/darkie/.local/bin/wezterm", dotfiles = true },
-  ntnu = { home = "/home/ubuntu", wezterm = "/home/ubuntu/.local/bin/wezterm" },
+  darkie = { home = "/home/darkie", dot_term = "/home/darkie/.local/bin/dot-term", dotfiles = true },
+  ntnu = { home = "/home/ubuntu", dot_term = "/home/ubuntu/.local/bin/dot-term" },
 }
 
 ---@type boolean

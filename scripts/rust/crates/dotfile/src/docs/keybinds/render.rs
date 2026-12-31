@@ -190,7 +190,7 @@ fn title(package: &str) -> &str {
         "kde" => "KDE",
         "nvim" => "Neovim",
         "vscode" => "VS Code",
-        "wezterm" => "WezTerm",
+        "wezterm" => "DotTerm",
         "yazi" => "Yazi",
         "zsh" => "Zsh",
         _ => package,

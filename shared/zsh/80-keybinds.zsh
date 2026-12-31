@@ -16,10 +16,10 @@ selectkey() { key "$@" && selkey "$@"; }
 typeset -g _fzf_search_toggle_key=tab
 vikey '^F' search_files
 vikey '^H' search_history
-vikey $'\e[115;9u' wezterm-open-yazi
-vikey $'\e[5;30012~' wezterm-open-yazi
-vikey $'\e[5;30020~' wezterm-go-to
-vikey $'\e[5;30021~' wezterm-cd-git-root
+vikey $'\e[115;9u' dot-term-open-yazi
+vikey $'\e[5;30012~' dot-term-open-yazi
+vikey $'\e[5;30020~' dot-term-go-to
+vikey $'\e[5;30021~' dot-term-cd-git-root
 
 # Motion
 key '^W' motion-backward-kill-shell-word
@@ -56,5 +56,5 @@ selkey $'\e[200~' motion-replace-selection
 selkey '^?' motion-kill-selection
 selkey '^H' motion-kill-selection
 
-selectkey $'\e[5;30022~' wezterm-request-selection-delete
-selectkey $'\e[5;30023~' wezterm-apply-selection-delete
+selectkey $'\e[5;30022~' dot-term-request-selection-delete
+selectkey $'\e[5;30023~' dot-term-apply-selection-delete

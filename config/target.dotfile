@@ -31,7 +31,7 @@ darkie {
 
   linux/arch/cargo/config.toml = ~/.cargo/config.toml
   linux/arch/fastfetch      = ~/.config/fastfetch
-  linux/arch/wezterm-mux/wezterm-mux.service = ~/.config/systemd/user/wezterm-mux.service
+  linux/arch/dot-term-mux/dot-term-mux.service = ~/.config/systemd/user/dot-term-mux.service
 }
 
 archie {
@@ -71,9 +71,9 @@ archie {
   linux/arch/ssh            = ~/.ssh
   linux/arch/timesyncd/etc  = /etc
   linux/arch/tuning-sysctl/etc = /etc
-  linux/arch/wezterm-mtls   = ~/.local/share/wezterm/mtls
-  linux/arch/wezterm-mux    = ~/.config/systemd/user
-  linux/arch/wezterm-mux-sysctl/etc = /etc
+  linux/arch/dot-term-mtls  = ~/.local/share/dot-term/mtls
+  linux/arch/dot-term-mux   = ~/.config/systemd/user
+  linux/arch/dot-term-mux-sysctl/etc = /etc
   linux/arch/wifi-powersave/etc = /etc
   linux/arch/zram/etc       = /etc
 }
@@ -102,5 +102,5 @@ macie {
   macos/launchd         = ~/Library/LaunchAgents
   macos/ssh             = ~/.ssh
   macos/sunshine        = ~/.config/sunshine
-  macos/wezterm-mtls    = ~/.local/share/wezterm/mtls
+  macos/dot-term-mtls   = ~/.local/share/dot-term/mtls
 }

@@ -14,7 +14,7 @@ PROGRAM=dot-term-mtls
 
 CA_HOST=${DOT_TERM_MTLS_CA_HOST:-macie}
 
-MTLS_DIR=${DOT_TERM_MTLS_DIR:-$HOME/.local/share/wezterm/mtls}
+MTLS_DIR=${DOT_TERM_MTLS_DIR:-$HOME/.local/share/dot-term/mtls}
 CA_DIR=${DOT_TERM_MTLS_CA_DIR:-${MTLS_DIR}-ca}
 
 CA_CERT=$CA_DIR/ca.pem
@@ -540,7 +540,7 @@ cmd_install() {
   note "  private_key.pem $(file_mode "$INSTALLED_KEY")"
   note ""
   note "Run '$PROGRAM doctor' next, then restart the mux server."
-  note "Seal it for reinstalls: docs/wezterm-mux.md#certificates"
+  note "Seal it for reinstalls: docs/dot-term-mux.md#certificates"
 }
 
 d_ok() {

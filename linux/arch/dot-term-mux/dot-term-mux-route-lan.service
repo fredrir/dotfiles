@@ -1,5 +1,5 @@
 [Unit]
-Description=WezTerm mux LAN route: expose this host's mux listener to macie on the home LAN
+Description=DotTerm mux LAN route: expose this host's mux listener to macie on the home LAN
 
 [Service]
 Type=simple

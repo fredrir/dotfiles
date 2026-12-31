@@ -269,7 +269,7 @@
     "hport daemon": "Forwards the peer's listening ports until stopped; run by launchd or systemd.",
     "hport listeners": "Prints this machine's forwardable listeners as JSON; the peer's daemon runs it over SSH.",
     "hport setup": "Maps the peer name to 127.0.0.2, adds the macOS loopback alias, and starts the daemon.",
-    "mux-route": "Prints the WezTerm mux domain for the best route to the peer.",
+    "mux-route": "Prints the DotTerm mux domain for the best route to the peer.",
     "op-bridge": "Serves 1Password reads to archie and macie from macie, by vault tier.",
     "op-bridge daemon": "Serves reads until stopped; launchd runs it on macie, systemd on archie.",
     "op-bridge reload": "Clears both daemons' memory and refetches every `Dev` reference on macie; run after rotating a key.",

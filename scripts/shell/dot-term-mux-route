@@ -8,15 +8,15 @@ set -eu
 
 PROGRAM=dot-term-mux-route
 
-POLL_SECONDS=${WEZTERM_MUX_ROUTE_POLL_SECONDS:-5}
-SOCAT=${WEZTERM_MUX_ROUTE_SOCAT:-}
-CONNECTOR=${WEZTERM_MUX_ROUTE_CONNECTOR:-$HOME/dotfiles/scripts/shell/home-lan-connect}
+POLL_SECONDS=${DOT_TERM_MUX_ROUTE_POLL_SECONDS:-5}
+SOCAT=${DOT_TERM_MUX_ROUTE_SOCAT:-}
+CONNECTOR=${DOT_TERM_MUX_ROUTE_CONNECTOR:-$HOME/dotfiles/scripts/shell/home-lan-connect}
 
 SOCAT_CANDIDATES='/opt/homebrew/bin/socat /usr/local/bin/socat /usr/bin/socat'
 
 # A LAN peer that has aged out of the neighbour table answers the first connect
 # with EHOSTUNREACH, which would otherwise fail that one attach.
-CONNECT_RETRY=${WEZTERM_MUX_ROUTE_CONNECT_RETRY:-retry=3,interval=1}
+CONNECT_RETRY=${DOT_TERM_MUX_ROUTE_CONNECT_RETRY:-retry=3,interval=1}
 
 case $(uname -s) in
 Darwin) KEEPIDLE='setsockopt-int=6:16:10' ;;
@@ -44,7 +44,7 @@ usage_error() {
 
 resolve_socat() {
 	if [ -n "$SOCAT" ]; then
-		[ -x "$SOCAT" ] || fail "WEZTERM_MUX_ROUTE_SOCAT=$SOCAT is not executable"
+		[ -x "$SOCAT" ] || fail "DOT_TERM_MUX_ROUTE_SOCAT=$SOCAT is not executable"
 		printf '%s' "$SOCAT"
 		return
 	fi

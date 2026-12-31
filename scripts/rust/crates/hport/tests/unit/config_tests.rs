@@ -47,7 +47,7 @@ fn ports_in_the_ephemeral_range_are_left_alone() {
 fn ignored_ports_and_processes_are_left_alone() {
     let config =
         Config::parse("ignore_ports = [8443]\nignore_processes = [\"ControlCenter\"]").unwrap();
-    assert!(!config.admits(&service(8443, "wezterm-mux-server")));
+    assert!(!config.admits(&service(8443, "dot-term-mux-server")));
     assert!(!config.admits(&service(5000, "ControlCenter")));
     assert!(config.admits(&service(5000, "python")));
 }

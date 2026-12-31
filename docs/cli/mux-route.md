@@ -5,7 +5,7 @@
 <!-- cli:commands:start -->
 | Command     | Description                                                   |
 | ----------- | ------------------------------------------------------------- |
-| `mux-route` | Prints the WezTerm mux domain for the best route to the peer. |
+| `mux-route` | Prints the DotTerm mux domain for the best route to the peer. |
 <!-- cli:commands:end -->
 
 ## Flags
@@ -44,5 +44,5 @@ up    tailscale  100.124.205.100:8443 archie-tailscale
 Columns are state, route, peer socket, and the domain to attach over. A route
 that is down carries no domain. The `lan` peer address is resolved per probe by
 `home-lan-connect`, so it moves with the DHCP lease. `attach_mux` in
-`shared/zsh/49-wezterm.zsh` is the caller: see
-[wezterm-mux.md](../wezterm-mux.md).
+`shared/zsh/49-dot-term.zsh` is the caller: see
+[dot-term-mux.md](../dot-term-mux.md).

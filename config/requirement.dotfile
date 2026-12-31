@@ -38,7 +38,7 @@
     pacman  = python
   }
   optional {
-    wezterm
+    dot-term
     ncdu
     docker
     fio
@@ -67,7 +67,7 @@
 }
 
 home {
-  wezterm
+  dot-term
   age
   sops
 }
@@ -120,7 +120,6 @@ archie {
     }
   }
   yay {
-    wezterm-nightly-bin
     fan2go-git
     optional {
       y-cruncher

@@ -99,7 +99,7 @@ local bindings = {
   keybind(resize_window(true), MOD.PRIMARY, "+"),
   keybind(resize_window(false), MOD.PRIMARY, "-"),
 
-  ------ Wezterm ------
+  ------ DotTerm ------
 
   keybind("ReloadConfiguration", MOD.SYSTEM_REV, "r"),
 

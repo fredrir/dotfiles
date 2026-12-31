@@ -1,5 +1,5 @@
 mux() {
-  local mux_socket="$HOME/.local/share/wezterm/localmux.sock"
+  local mux_socket="$HOME/.local/share/dot-term/localmux.sock"
   WEZTERM_UNIX_SOCKET="$mux_socket" dot-term cli --prefer-mux --no-auto-start "$@"
 }
 
@@ -13,7 +13,7 @@ attach_mux() {
   fi
 
   if [[ -z $WEZTERM_PANE ]]; then
-    print -ru2 'attach_mux: not a wezterm pane'
+    print -ru2 'attach_mux: not a dot-term pane'
     return 1
   fi
   local target=${1:-peer}
@@ -36,7 +36,7 @@ attach_mux() {
       print -ru2 -- "$reply"
       return 1
     done
-    print -ru2 'attach_mux: no reply from wezterm'
+    print -ru2 'attach_mux: no reply from dot-term'
     return 1
   } always {
     stty "$tty_state" </dev/tty
@@ -55,7 +55,7 @@ if [[ -n $WEZTERM_PANE ]]; then
   : ${WEZTERM_HOSTNAME:=$HOST}
 
   if [[ -o interactive && $TERM != (linux|dumb) && ${WEZTERM_SHELL_SKIP_ALL-} != 1 && -z ${WEZTERM_SHELL_SKIP_USER_VARS-} ]]; then
-    _wezterm_user_var() {
+    _dot_term_user_var() {
       _b64 "$2"
       if [[ -z ${TMUX-} ]]; then
         printf -v REPLY '\e]1337;SetUserVar=%s=%s\a' "$1" "$REPLY"
@@ -65,28 +65,28 @@ if [[ -n $WEZTERM_PANE ]]; then
     }
     () {
       local REPLY name value
-      typeset -g _wezterm_prompt_vars=
+      typeset -g _dot_term_prompt_vars=
       for name value in WEZTERM_PROG '' WEZTERM_USER "$USERNAME" WEZTERM_IN_TMUX "${${TMUX:+1}:-0}" WEZTERM_HOST "$WEZTERM_HOSTNAME"; do
-        _wezterm_user_var $name "$value"
-        _wezterm_prompt_vars+=$REPLY
+        _dot_term_user_var $name "$value"
+        _dot_term_prompt_vars+=$REPLY
       done
     }
-    __wezterm_user_vars_precmd() {
+    __dot_term_user_vars_precmd() {
       local REPLY git=0
       _git_root && git=1
-      _wezterm_user_var WEZTERM_GIT "$git"
+      _dot_term_user_var WEZTERM_GIT "$git"
       print -rn -- "$REPLY"
-      _wezterm_user_var WEZTERM_JOBS "${#jobstates}"
+      _dot_term_user_var WEZTERM_JOBS "${#jobstates}"
       print -rn -- "$REPLY"
-      print -rn -- "$_wezterm_prompt_vars"
+      print -rn -- "$_dot_term_prompt_vars"
     }
-    __wezterm_user_vars_preexec() {
+    __dot_term_user_vars_preexec() {
       local REPLY
-      _wezterm_user_var WEZTERM_PROG "$1"
+      _dot_term_user_var WEZTERM_PROG "$1"
       print -rn -- "$REPLY"
     }
-    precmd_functions+=(__wezterm_user_vars_precmd)
-    preexec_functions+=(__wezterm_user_vars_preexec)
+    precmd_functions+=(__dot_term_user_vars_precmd)
+    preexec_functions+=(__dot_term_user_vars_preexec)
   fi
 fi
 
@@ -132,34 +132,34 @@ fi
 if [[ $WEZTERM_PANE_READY == 1 && -n $WEZTERM_PANE ]]; then
   unset WEZTERM_PANE_READY
   autoload -Uz add-zle-hook-widget
-  _wezterm_pane_ready() {
+  _dot_term_pane_ready() {
     zle -R
     printf '\e]1337;SetUserVar=WEZTERM_PANE_READY=MQ==\a'
-    add-zle-hook-widget -d line-init _wezterm_pane_ready
+    add-zle-hook-widget -d line-init _dot_term_pane_ready
   }
-  zle -N _wezterm_pane_ready
-  add-zle-hook-widget line-init _wezterm_pane_ready
+  zle -N _dot_term_pane_ready
+  add-zle-hook-widget line-init _dot_term_pane_ready
 fi
 
-_wezterm_reset_prompt() {
+_dot_term_reset_prompt() {
   (($+functions[_prompt_render_left])) && _prompt_render_left
   (($+functions[omz_termsupport_precmd])) && omz_termsupport_precmd
-  (($+functions[__wezterm_user_vars_precmd])) && __wezterm_user_vars_precmd
+  (($+functions[__dot_term_user_vars_precmd])) && __dot_term_user_vars_precmd
   zle reset-prompt
 }
 
-_wezterm_open_yazi() {
+_dot_term_open_yazi() {
   local yazi_status
   zle -I
   ycd
   yazi_status=$?
-  _wezterm_reset_prompt
+  _dot_term_reset_prompt
   return "$yazi_status"
 }
 
-zle -N wezterm-open-yazi _wezterm_open_yazi
+zle -N dot-term-open-yazi _dot_term_open_yazi
 
-_wezterm_cd_preview() {
+_dot_term_cd_preview() {
   local REPLY
   if (($+functions[_find_python_project_venv])); then
     _find_python_project_venv
@@ -167,12 +167,12 @@ _wezterm_cd_preview() {
     [[ -n $VIRTUAL_ENV ]] || unset VIRTUAL_ENV
   fi
 
-  _wezterm_reset_prompt
+  _dot_term_reset_prompt
   zle -R
   return 0
 }
 
-_wezterm_cd() {
+_dot_term_cd() {
   local destination=${1:-}
   if [[ -z $destination || ! -d $destination ]]; then
     zle -M "Not an existing directory: ${destination:-<unset>}"
@@ -181,12 +181,12 @@ _wezterm_cd() {
 
   [[ ${PWD:A} == "${destination:A}" ]] && return 0
 
-  local -a chpwd_functions=(_wezterm_cd_preview "${chpwd_functions[@]}")
+  local -a chpwd_functions=(_dot_term_cd_preview "${chpwd_functions[@]}")
   builtin cd -- "$destination" || return
-  _wezterm_reset_prompt
+  _dot_term_reset_prompt
 }
 
-_wezterm_go_to_dir() {
+_dot_term_go_to_dir() {
   local target=$1 name=${1%%/*}
   if [[ $target == /* ]]; then
     REPLY=$target
@@ -196,46 +196,46 @@ _wezterm_go_to_dir() {
   REPLY=${(P)name}${target#"$name"}
 }
 
-_wezterm_go_to() {
+_dot_term_go_to() {
   local target='' char REPLY
   while read -rs -t 1 -k 1 char && [[ $char != $'\a' ]]; do target+=$char; done
 
-  if ! _wezterm_go_to_dir "$target"; then
+  if ! _dot_term_go_to_dir "$target"; then
     zle -M "Invalid target: $target"
     return 1
   fi
-  _wezterm_cd "$REPLY"
+  _dot_term_cd "$REPLY"
 }
 
-zle -N wezterm-go-to _wezterm_go_to
+zle -N dot-term-go-to _dot_term_go_to
 
-_wezterm_cd_git_root() {
+_dot_term_cd_git_root() {
   local REPLY
   _git_root || return 0
-  _wezterm_cd "$REPLY"
+  _dot_term_cd "$REPLY"
 }
 
-zle -N wezterm-cd-git-root _wezterm_cd_git_root
+zle -N dot-term-cd-git-root _dot_term_cd_git_root
 
-_wezterm_selection_start() {
+_dot_term_selection_start() {
   [[ -n $WEZTERM_PANE && -z $TMUX ]] || return 0
   printf '\e]1337;SetUserVar=ZLE_EDIT=MQ==\a'
 }
 
-_wezterm_selection_finish() {
+_dot_term_selection_finish() {
   unset _WEZTERM_SELECTION_BUFFER _WEZTERM_SELECTION_CURSOR
   [[ -n $WEZTERM_PANE && -z $TMUX ]] || return 0
   printf '\e]1337;SetUserVar=ZLE_EDIT=MA==\a'
 }
 
-_wezterm_request_selection_delete() {
+_dot_term_request_selection_delete() {
   [[ -n $WEZTERM_PANE && -z $TMUX ]] || return 0
   typeset -g _WEZTERM_SELECTION_BUFFER=$BUFFER _WEZTERM_SELECTION_CURSOR=$CURSOR
   ((++_WEZTERM_SELECTION_SERIAL))
   set_user_var ZLE_SELECTION_REQUEST "$_WEZTERM_SELECTION_SERIAL:$CURSOR:$BUFFER"
 }
 
-_wezterm_apply_selection_delete() {
+_dot_term_apply_selection_delete() {
   local reply='' char serial start end
   while read -rs -t 1 -k 1 char && [[ $char != $'\a' ]]; do reply+=$char; done
   [[ $char == $'\a' ]] || return 1
@@ -245,7 +245,7 @@ _wezterm_apply_selection_delete() {
   unset _WEZTERM_SELECTION_BUFFER _WEZTERM_SELECTION_CURSOR
   start=${${reply#*:}%%:*} end=${reply##*:}
   if [[ $reply != <->:<->:<-> ]] || ((start >= end || end > $#BUFFER)); then
-    # The selection is outside this line: replay the Backspace WezTerm withheld
+    # The selection is outside this line: replay the Backspace DotTerm withheld
     zle -U $'\x7f'
     return 0
   fi
@@ -255,17 +255,17 @@ _wezterm_apply_selection_delete() {
   zle motion-kill-selection
 }
 
-zle -N wezterm-request-selection-delete _wezterm_request_selection_delete
-zle -N wezterm-apply-selection-delete _wezterm_apply_selection_delete
+zle -N dot-term-request-selection-delete _dot_term_request_selection_delete
+zle -N dot-term-apply-selection-delete _dot_term_apply_selection_delete
 autoload -Uz add-zle-hook-widget
-add-zle-hook-widget line-init _wezterm_selection_start
-add-zle-hook-widget line-finish _wezterm_selection_finish
+add-zle-hook-widget line-init _dot_term_selection_start
+add-zle-hook-widget line-finish _dot_term_selection_finish
 
 if [[ -n $WEZTERM_GO_TO ]]; then
 
   () {
     local REPLY
-    _wezterm_go_to_dir "$WEZTERM_GO_TO" && builtin cd -- "$REPLY"
+    _dot_term_go_to_dir "$WEZTERM_GO_TO" && builtin cd -- "$REPLY"
   }
   unset WEZTERM_GO_TO
 fi

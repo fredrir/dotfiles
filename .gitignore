@@ -30,11 +30,11 @@ linux/hyprland/hypr/conf.d/local.conf
 **/allowed_signers
 **/.ssh/
 
-**/wezterm/mtls/
+**/dot-term/mtls/
 **/private_key*
 *.pem
 *.csr
-!**/wezterm-mtls/*.enc
+!**/dot-term-mtls/*.enc
 
 **/*.db
 **/*.db-shm

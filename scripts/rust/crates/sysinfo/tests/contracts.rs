@@ -354,6 +354,8 @@ fn brand_registry_matches_word_boundaries_specific_brands_and_classes() {
         ("storage", "ATA WDC WD20EZRZ", "western_digital"),
         ("hyprland", "KDE Plasma", "kde"),
         ("terminal", "Ghostty", "ghostty"),
+        ("terminal", "DotTerm 20261223-231546-5bd1a6af", "dot_term"),
+        ("terminal", "dot-term-mux-server", "dot_term"),
     ] {
         assert_eq!(branding::resolve_brand(kind, &[identity]).key, key);
     }
@@ -426,6 +428,9 @@ fn module_index_ignores_errors_and_unrecognized_terminals() {
     assert_eq!(modules.len(), 1);
     assert!(collect::recognized_terminal(
         &json!({"prettyName":"GNOME Terminal"})
+    ));
+    assert!(collect::recognized_terminal(
+        &json!({"processName":"dot-term-mux-server"})
     ));
     assert!(!collect::recognized_terminal(
         &json!({"prettyName":"zellij"})
