@@ -99,7 +99,6 @@
   "[markdown]": {
     "editor.defaultFormatter": "fredrir.dotfmt",
     "editor.formatOnSave": false,
-    "files.autoSave": "off",
   },
   "[skill][chatagent][instructions][prompt]": {
     "editor.defaultFormatter": "fredrir.dotfmt"

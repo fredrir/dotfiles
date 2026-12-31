@@ -41,8 +41,8 @@ return {
     width = 256,
   },
   spaces = {
-    { accent = "#eeffd1", icon = "󰋜", id = "home", name = "ArchTeX" },
-    { accent = "#d072d5", icon = "󰌠", id = "space-87018dff62bd3e7f3182-1", name = "Pyparser" },
+    { accent = "#eeffd1", icon = "󰋜", id = "home", name = "Home" },
+    { accent = "#d072d5", icon = "󰣇", id = "space-87018dff62bd3e7f3182-1", name = "Archie" },
     { accent = "#d8fd98", icon = "", id = "space-1587418e12257e8d719302-1", name = "Div" },
     { icon = "", id = "space-87c18f6176452682bf82-1", name = "Darkie" },
   },
