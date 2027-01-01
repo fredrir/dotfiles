@@ -12,7 +12,7 @@ alias gdd="git-discard"
 # Dotfile
 alias dot="dotfile"
 alias dots="dotfile sync"
-alias dpp="dotfile sync -p"
+alias dpp="dotfile sync -p --to archie"
 
 alias pp="hwire -i"
 
