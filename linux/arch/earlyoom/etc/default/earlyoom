@@ -1,0 +1,1 @@
+EARLYOOM_ARGS="-r 3600 -n --ignore '^(init|systemd|Xorg|sshd|sshd-session|tailscaled|dot-term-mux-(se|ro)|socat)$' --prefer '^(rustc|cargo)$'"

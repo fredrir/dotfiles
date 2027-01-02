@@ -23,6 +23,7 @@ dosfstools
 drkonqi
 duf
 dust
+earlyoom
 efibootmgr
 ethtool
 fastfetch

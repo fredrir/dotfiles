@@ -20,6 +20,7 @@ if [[ $OSTYPE == linux* ]]; then
   [[ -z $XDG_RUNTIME_DIR && -d /run/user/$UID ]] && export XDG_RUNTIME_DIR="/run/user/$UID"
   [[ -z $DBUS_SESSION_BUS_ADDRESS && -S $XDG_RUNTIME_DIR/bus ]] && export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
   export USER="${USER:-$USERNAME}" LOGNAME="${LOGNAME:-$USERNAME}" SHELL="${SHELL:-${commands[zsh]}}"
+  [[ -o login && $WEZTERM_EXECUTABLE == */dot-term-mux-server ]] && print 200 >|/proc/self/oom_score_adj
   [[ -z $LANG && -r /etc/locale.conf ]] && () {
     setopt local_options all_export
     source /etc/locale.conf
