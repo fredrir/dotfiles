@@ -27,8 +27,6 @@
 }
 
 darkie {
-  config/dclip/archie  = ~/.config/systemd/user
-
   linux/arch/cargo/config.toml = ~/.cargo/config.toml
   linux/arch/fastfetch      = ~/.config/fastfetch
   linux/arch/dot-term-mux/dot-term-mux.service = ~/.config/systemd/user/dot-term-mux.service
@@ -43,7 +41,6 @@ archie {
   shared/git/.gitconfig  = ~/.gitconfig
 
   # dotfiles/scripts
-  config/dclip/archie      = ~/.config/systemd/user
   config/hport/archie      = ~/.config/systemd/user
   config/op-bridge/archie  = ~/.config/systemd/user
 
@@ -87,7 +84,6 @@ macie {
   shared/git/.gitconfig  = ~/.gitconfig
 
   # dotfiles/scripts
-  config/dclip/macie      = ~/Library/LaunchAgents
   config/hport/macie      = ~/Library/LaunchAgents
   config/op-bridge/macie  = ~/Library/LaunchAgents
 

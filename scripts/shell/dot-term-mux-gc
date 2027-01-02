@@ -15,13 +15,7 @@ dot-term-mux-route.wifi.log
 dot-term-mux-route.tailscale.log
 dot-term-mux-route.lan.log
 dot-term-mux-dial.lan.log
-dot-term-mux-gc.log
-dclip.log
-dclip-route.cable.log
-dclip-route.wifi.log
-dclip-route.tailscale.log
-dclip-route.lan.log
-dclip-dial.lan.log'
+dot-term-mux-gc.log'
 
 PER_PID_PATTERNS='agent.*
 gui-sock-*

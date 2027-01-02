@@ -197,13 +197,13 @@ if has_cmd hexcat || has_cmd bat; then
   }
 fi
 
-has_cmd dot-code-server && has_cmd dclip && copy-file-pretty() {
+has_cmd dot-code-server && has_cmd dot-term && copy-file-pretty() {
   setopt localoptions pipefail
   local -a args=("$@")
   if ((${args[(I)-n]})); then
-    print-file-pretty "${args[@]}" | dclip
+    print-file-pretty "${args[@]}" | dot-term copy
   else
-    dot-code-server markdown "${(@)args:#-f}" | dclip
+    dot-code-server markdown "${(@)args:#-f}" | dot-term copy
   fi
 }
 

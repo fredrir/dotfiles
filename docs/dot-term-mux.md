@@ -85,7 +85,7 @@ One-way: macie reaches darkie, darkie reaches nothing.
 | Mux | `dot-term-mux.service` on `localmux.sock`; `cli` connects before it reads the config, so the proxy names that socket |
 | Without a login session | `sudo loginctl enable-linger darkie` |
 | Restart | `systemctl --user restart dot-term-mux`; terminates the shells on darkie |
-| Clipboard | copy is OSC 52; `dclip -o` needs the certificate darkie does not have, so paste from the GUI |
+| Clipboard | OSC 52 both ways through the mux; needs no certificate |
 
 ## The LAN route
 
@@ -138,39 +138,19 @@ Attached shells start under `env -i`; `attach-mux.lua` restores only:
 `COLORTERM=truecolor` is required: without it `ui-theme` detects `Ansi256` and
 the `ui_indexed` fallback paints `#1c1c1c` instead of `#15152b`.
 
-## dclip
+## Clipboard
 
-Clipboard for attached remote shells: OSC 52 reaches the GUI computer's
-clipboard on copy, but DotTerm ignores OSC 52 reads. `dclip serve` on both
-hosts answers `dclip -o` over the same mutual TLS certificates and routes as
-the mux. Peer-facing port is 8453.
-
-| Route | macie `dclip serve` | macie peer-facing | archie `dclip serve` | archie peer-facing |
-| --- | --- | --- | --- | --- |
-| cable | 127.0.0.1:8453 | 10.77.77.1:8453 | 10.77.77.2:8453 | 10.77.77.2:8453 |
-| wifi | 127.0.0.1:8454 | 10.77.78.1:8453 | 10.77.78.2:8453 | 10.77.78.2:8453 |
-| lan | 127.0.0.1:8457 | `<macie-lan>`:8453 | 127.0.0.1:8457 | `<archie-lan>`:8453 |
-| tailscale | 127.0.0.1:8456 | 100.75.71.79:8453 | 100.124.205.100:8453 | 100.124.205.100:8453 |
+Attached remote shells share the GUI computer's clipboard: DotTerm carries
+OSC 52 both ways through the mux, so no port or certificate is involved.
 
 | Name | Value |
 | --- | --- |
-| LAN dial | `127.0.0.1:8458` → `<peer-lan>:8453`, sourced from `<own-lan>` |
-| Relays | `dot-term-mux-route`, as for the mux |
-| Logs | macie: `~/Library/Logs/dclip*.log`; archie: `journalctl --user -u dclip` |
-| Restart | `launchctl kickstart -k gui/$(id -u)/com.fredrir.dclip`, `systemctl --user restart dclip` |
-| nvim | `utils/clipboard.lua`, same modes as `dclip`; non-native copy is nvim's OSC 52 plus `~/.cache/nvim/clipboard` |
-| nvim paste | ssh and no clipboard: the cache; mux: the cache within 1 s of a yank, else `dclip -o` |
-| dot-git | Copy selected paths and commit hashes with `dclip` |
-
-```
-config/dclip/macie/com.fredrir.dclip.plist
-config/dclip/macie/com.fredrir.dclip-route.{cable,wifi,lan,tailscale}.plist
-config/dclip/macie/com.fredrir.dclip-dial.lan.plist
-config/dclip/archie/dclip.service
-config/dclip/archie/dclip-route-lan.service
-config/dclip/archie/dclip-dial-lan.service
-scripts/rust/crates/dclip/
-```
+| Copy | OSC 52 write; `dot-term copy` sends standard input |
+| Paste | OSC 52 query; `dot-term paste` prints the answer |
+| Allowed | Reads only from the pane being typed into; any other gets an empty answer |
+| nvim | `vim.g.clipboard = "osc52"` in DotTerm panes |
+| zsh | `CP` and `copy-file-pretty` pipe to `dot-term copy` |
+| dot-git | Copies with its own OSC 52 |
 
 ## Why the two halves differ
 

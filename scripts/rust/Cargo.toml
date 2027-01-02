@@ -2,7 +2,6 @@
 resolver = "2"
 members = [
   "crates/bench-workloads",
-  "crates/dclip",
   "crates/dot-code/case",
   "crates/dot-code/core",
   "crates/dot-code/diagnostics",

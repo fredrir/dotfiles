@@ -1,5 +1,5 @@
 alias -g NV='| nvim -R -'
-alias -g CP="| dclip"
+alias -g CP="| dot-term copy"
 
 f() {
   fd -H -t file "$1"

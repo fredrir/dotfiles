@@ -117,7 +117,10 @@ local bindings = {
 
   keybind(adopt_pane.toggle "darkie", MOD.UNIQUE_REV, "d"),
   keybind(adopt_pane.toggle "darkie", MOD.SYSTEM_REV, "d"),
+
   keybind(adopt_pane.toggle "darkie", MOD.CTRL, "Enter"),
+
+  keybind(adopt_pane.toggle "ntnu", MOD.CTRL .. "|SHIFT", "Enter"),
 
   -- Open Editors --
   keybind(open_vscode.cwd, MOD.SUPER_REV, "o"),
